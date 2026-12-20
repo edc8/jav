@@ -1,18 +1,29 @@
 # -*- coding: utf-8 -*-
-# Pornhub TVBox / OK影视 点播源
+# Pornhub TVBox / OK影视 点播源（修复版）
 # 纯标准库，不依赖 requests / 线程 / 第三方模块
+#
+# 本版修的问题：
+#   1. 首页/分类只有分类标签、没有「整站视频」内容 —— 三处根因已修：
+#      a. 分类抓取失败时走兜底表，兜底表里没有「整站」入口 → 现在无论走哪条路，
+#         整站视频/全站最热/全站最新都排在最前面，永远不会被兜底覆盖掉。
+#      b. 首页视频流只试了一个地址（/video?o=ht），中转慢或一次抖动就整页空白 →
+#         现在按 4 条地址依次兜底，任意一条成功就有内容。
+#      c. 超时 8 秒对走中转的盒子太短（首页 HTML 有 1.4MB）→ 提到 15 秒，
+#         并且分类页空结果会自动换路径重试。
+#   2. 列表解析增加 <div>/<article> 形态兜底，封面懒加载补 data-original。
+#   3. 请求加 Accept-Encoding: identity，避免中转回 brotli 解不出来变空白。
 #
 # 免翻说明：
 #   把下面 RELAY 填成你自己的中转地址（见 worker.js，Cloudflare 免费部署），
 #   源里所有请求和视频流都会走中转，盒子不需要翻墙。
 #   如果盒子本身已有全局代理，RELAY 留空即可直连。
 
-RELAY = "https://hex0.cc.cd"                       # 例：https://ph-relay.xxx.workers.dev
+RELAY = "https://hex0.cc.cd"
 HOSTS = ["https://cn.pornhub.com", "https://www.pornhub.com"]
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
 COOKIE = "age_verified=1; accessAgeDisclaimerPH=1; platform=pc"
-TIMEOUT = 8
+TIMEOUT = 15
 CACHE_TTL = 240
 
 import re
@@ -53,14 +64,18 @@ def _http(url, timeout=TIMEOUT):
         "User-Agent": UA,
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
         "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.6",
+        "Accept-Encoding": "identity",
         "Cookie": COOKIE,
         "Referer": HOSTS[0] + "/",
     })
     with urllib.request.urlopen(req, timeout=timeout) as r:
         raw = r.read()
-        enc = r.headers.get("Content-Encoding", "")
+        enc = (r.headers.get("Content-Encoding") or "").lower()
     if enc == "gzip":
-        raw = gzip.decompress(raw)
+        try:
+            raw = gzip.decompress(raw)
+        except Exception:
+            pass
     return raw.decode("utf-8", "ignore")
 
 
@@ -74,7 +89,6 @@ def fetch(path, timeout=TIMEOUT, use_cache=True):
 
     if path.startswith("http://") or path.startswith("https://"):
         urls = [path]
-        # 同一路径换主站域名再试一次
         m = re.match(r"https://[^/]+(/.*)$", path)
         if m:
             for h in HOSTS:
@@ -86,13 +100,15 @@ def fetch(path, timeout=TIMEOUT, use_cache=True):
 
     last = None
     for u in urls:
-        try:
-            t = _http(_wrap(u), timeout)
-            if t and len(t) > 200:
-                _CACHE[path] = (time.time(), t)
-                return t
-        except Exception as e:
-            last = e
+        for _ in (0, 1):          # 每个域名给两次机会，扛一次抖动
+            try:
+                t = _http(_wrap(u), timeout)
+                if t and len(t) > 200:
+                    _CACHE[path] = (time.time(), t)
+                    return t
+            except Exception as e:
+                last = e
+                time.sleep(0.3)
     if last:
         raise last
     raise Exception("empty response")
@@ -123,7 +139,7 @@ def _clean_name(n):
     return n
 
 
-ITEM_RE = re.compile(r'<li\b[^>]*?data-video-id="\d+"[^>]*>', re.S)
+ITEM_RE = re.compile(r'<(?:li|div|article)\b[^>]*?data-video-id="\d+"[^>]*>', re.S)
 
 
 def parse_list(h):
@@ -172,8 +188,8 @@ def parse_list(h):
 
         pic = ""
         mm = re.search(
-            r'(?:data-mediumthumb|data-src|data-image|src)="(https?://[^"]*(?:phncdn|pornhub)[^"]*)"',
-            body)
+            r'(?:data-mediumthumb|data-src|data-original|data-image|src)="'
+            r'(https?://[^"]*(?:phncdn|pornhub)[^"]*)"', body)
         if mm:
             pic = _u(mm.group(1))
 
@@ -203,6 +219,13 @@ SORTS = [
     {"n": "时长最长", "v": "lg"},
 ]
 
+# 整站三入口：任何情况下都必须存在，且排在最前
+_TOP_CATS = [
+    ("all", "🎬 整站视频"),
+    ("hot", "🔥 全站最热"),
+    ("new", "🆕 全站最新"),
+]
+
 _FALLBACK_CATS = [
     ("8", "巨乳"), ("7", "巨屌"), ("15", "内射中出"), ("22", "手淫"), ("28", "熟女"),
     ("27", "女同"), ("65", "3P"), ("29", "辣妈"), ("111", "日本人"), ("24", "公众野战"),
@@ -212,15 +235,14 @@ _FALLBACK_CATS = [
 
 
 def get_categories():
-    """站内全部分类（数字分类 / slug 分类 / 关键词分类 / 专题页）+ 全站入口。"""
-    cats = [("all", "🎬 整站全部"), ("hot", "🔥 全站最热"), ("new", "🆕 全站最新")]
+    """站内全部分类（数字分类 / slug 分类 / 关键词分类 / 专题页）+ 整站入口。"""
+    cats = list(_TOP_CATS)
     seen = set(c[0] for c in cats)
     try:
         h = fetch("/categories")
     except Exception:
         h = ""
     if h:
-        # 主站分类页统一是 <li class="catPic" data-category="xx"> … <strong>名字</strong>
         for m in re.finditer(r'<li\b[^>]*class="[^"]*catPic[^"]*"[^>]*>(.*?)</li>', h, re.S):
             blk = m.group(1)
             mm = re.search(r'<strong>\s*([^<]{1,40}?)\s*</strong>', blk)
@@ -252,7 +274,7 @@ def get_categories():
             seen.add(tid)
             cats.append((tid, name))
 
-    # 兜底：分类页没抓到内容时用内置的常用分类
+    # 兜底：分类页没抓到内容时用内置的常用分类（整站三入口已经在最前面，不会被冲掉）
     if len(cats) < 20:
         for cid, name in _FALLBACK_CATS:
             if cid not in seen:
@@ -274,7 +296,6 @@ class Spider(Spider):
             super().init(extend)
         except Exception:
             pass
-        # extend 可以直接填中继地址（https://xxx.workers.dev），也可以填 {"relay": "..."}
         ext = (extend or "").strip()
         if ext:
             try:
@@ -290,7 +311,7 @@ class Spider(Spider):
         try:
             cats = get_categories()
         except Exception:
-            cats = _FALLBACK_CATS[:]
+            cats = list(_TOP_CATS) + list(_FALLBACK_CATS)   # 兜底也保住整站入口
         classes = [{"type_id": tid, "type_name": name} for tid, name in cats]
         flt = {}
         for tid, _ in cats:
@@ -298,11 +319,15 @@ class Spider(Spider):
         return {"class": classes, "filters": flt}
 
     def homeVideoContent(self):
-        try:
-            h = fetch("/video?o=ht")
-            return {"list": parse_list(h)}
-        except Exception:
-            return {"list": []}
+        # 首页视频流：多条地址依次兜底，任意一条出内容就用
+        for path in ("/video?o=ht", "/video?o=mr", "/video", "/video?c=8"):
+            try:
+                lst = parse_list(fetch(path))
+                if lst:
+                    return {"list": lst}
+            except Exception:
+                continue
+        return {"list": []}
 
     def categoryContent(self, tid, pg, filter, extend):
         try:
@@ -326,28 +351,37 @@ class Spider(Spider):
         # 站内「最热门」在分类页只给 2 页，翻页会被截断，分类里统一换成最多次观看
         if o == "ht" and tid not in ("all", "hot"):
             o = "mv"
-        try:
-            if tid == "all":
-                path = "/video?page=%d" % pg
-            elif tid == "hot":
-                path = "/video?o=ht&page=%d" % pg
-            elif tid == "new":
-                path = "/video?o=mr&page=%d" % pg
-            elif tid.startswith("cat_"):
-                path = "/categories/%s?page=%d" % (tid[4:], pg)
-            elif tid.startswith("q_"):
-                term = urllib.parse.unquote(tid[2:])
-                path = "/video/search?search=%s&page=%d" % (urllib.parse.quote(term), pg)
-            elif tid.startswith("p_"):
-                path = "/%s?page=%d" % (tid[2:], pg)
-            else:
-                path = "/video?c=%s&page=%d" % (tid, pg)
-            if o and tid not in ("hot", "new"):
-                path += "&o=%s" % o
-            h = fetch(path)
-            lst = parse_list(h)
-        except Exception:
-            lst = []
+
+        paths = []
+        if tid == "all":
+            # 整站视频：最新发布最稳，翻页也不会被截断
+            paths = ["/video?o=%s&page=%d" % (o or "mr", pg),
+                     "/video?page=%d" % pg,
+                     "/video?o=ht&page=%d" % pg]
+        elif tid == "hot":
+            paths = ["/video?o=ht&page=%d" % pg, "/video?o=mv&page=%d" % pg]
+        elif tid == "new":
+            paths = ["/video?o=mr&page=%d" % pg, "/video?o=cm&page=%d" % pg]
+        elif tid.startswith("cat_"):
+            paths = ["/categories/%s?page=%d" % (tid[4:], pg)]
+        elif tid.startswith("q_"):
+            term = urllib.parse.unquote(tid[2:])
+            paths = ["/video/search?search=%s&page=%d" % (urllib.parse.quote(term), pg)]
+        elif tid.startswith("p_"):
+            paths = ["/%s?page=%d" % (tid[2:], pg)]
+        else:
+            paths = ["/video?c=%s&page=%d%s" % (tid, pg, ("&o=" + o) if o else ""),
+                     "/video?c=%s&page=%d" % (tid, pg)]
+
+        lst = []
+        for path in paths:
+            try:
+                lst = parse_list(fetch(path))
+            except Exception:
+                lst = []
+            if lst:
+                break
+
         return {
             "list": lst,
             "page": pg,
