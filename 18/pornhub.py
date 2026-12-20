@@ -139,73 +139,179 @@ def _clean_name(n):
     return n
 
 
-ITEM_RE = re.compile(r'<(?:li|div|article)\b[^>]*?data-video-id="\d+"[^>]*>', re.S)
+ITEM_RE = re.compile(
+    r'<(?:li|div|article)\b[^>]*data-video-id=["\']\d+["\'][^>]*>',
+    re.I | re.S
+)
+VIEWKEY_RE = re.compile(
+    r'(?:href|data-href)=["\'][^"\']*?viewkey=([0-9a-zA-Z]+)',
+    re.I
+)
+
+
+def _absolute_url(url):
+    """将封面地址补成绝对地址；最终仍由 _wrap 走用户中转。"""
+    url = _u(url)
+    if not url:
+        return ""
+    if url.startswith('//'):
+        return 'https:' + url
+    if url.startswith('/'):
+        return HOSTS[0] + url
+    return url
+
+
+def _extract_card_fields(body):
+    """从一段视频卡片 HTML 中提取标题、封面和时长。"""
+    title = ''
+    title_patterns = (
+        r'data-title=["\']([^"\']{2,300})',
+        r'title=["\']([^"\']{2,300})',
+        r'alt=["\']([^"\']{2,300})',
+    )
+    for pat in title_patterns:
+        m = re.search(pat, body, re.I | re.S)
+        if m:
+            title = _u(re.sub(r'\s+', ' ', m.group(1)))
+            if title:
+                break
+
+    pic = ''
+    image_patterns = (
+        r'data-mediumthumb=["\']([^"\']+)',
+        r'data-mediathumb=["\']([^"\']+)',
+        r'data-thumb=["\']([^"\']+)',
+        r'data-src=["\']([^"\']+)',
+        r'data-original=["\']([^"\']+)',
+        r'data-image=["\']([^"\']+)',
+        r'data-lazy-src=["\']([^"\']+)',
+        r'poster=["\']([^"\']+)',
+        r'src=["\']([^"\']+)',
+    )
+    for pat in image_patterns:
+        for m in re.finditer(pat, body, re.I | re.S):
+            candidate = _absolute_url(m.group(1))
+            low = candidate.lower()
+            if candidate and ('phncdn' in low or 'pornhub' in low):
+                pic = candidate
+                break
+        if pic:
+            break
+
+    duration = ''
+    dm = re.search(
+        r'class=["\'][^"\']*duration[^"\']*["\'][^>]*>\s*([0-9:]{3,12})',
+        body, re.I | re.S
+    )
+    if dm:
+        duration = dm.group(1)
+    return title, pic, duration
 
 
 def parse_list(h):
-    # 只取主列表区域，避开侧边栏推荐
-    start = 0
-    for marker in ('id="videoCategory"', 'id="videoSearchResult"',
-                   'id="videoSectionUser"', 'id="relatedVideoSection"'):
-        i = h.find(marker)
-        if i > 0:
-            start = i
+    """兼容旧 data-video-id 卡片及新版仅含 viewkey 的视频链接。"""
+    if not h:
+        return []
+    h = _html.unescape(h)
+
+    # 只截取主视频区；找不到标记时解析整页，避免误截导致空列表。
+    for marker in (
+        'id="videoCategory"', 'id="videoSearchResult"',
+        'id="videoSectionUser"', 'id="videoSection"',
+        'id="relatedVideoSection"'
+    ):
+        pos = h.find(marker)
+        if pos >= 0:
+            h = h[pos:]
             break
-    if start:
-        end = h.find('id="bottomVideos"', start)
-        if end == -1:
-            end = h.find('<div class="pagination', start)
-        if end == -1:
-            end = len(h)
-        h = h[start:end]
 
-    ms = list(ITEM_RE.finditer(h))
-    out = []
-    seen = set()
-    for i, m in enumerate(ms):
-        end = ms[i + 1].start() if i + 1 < len(ms) else min(len(h), m.end() + 3000)
-        body = h[m.end():end]
-        tag = m.group(0)
+    candidates = []
+    seen_positions = set()
 
-        vk = ""
-        mm = re.search(r'data-video-vkey="([0-9a-zA-Z]+)"', tag)
-        if mm:
-            vk = mm.group(1)
-        if not vk:
-            mm = re.search(r'viewkey=([0-9a-zA-Z]+)', body)
-            if mm:
-                vk = mm.group(1)
-        if not vk or vk in seen:
+    # 旧版卡片：先从卡片属性或卡片内部的 viewkey 取 ID。
+    card_matches = list(ITEM_RE.finditer(h))
+    for idx, match in enumerate(card_matches):
+        next_pos = card_matches[idx + 1].start() if idx + 1 < len(card_matches) else min(len(h), match.start() + 7000)
+        body = h[match.start():max(match.end(), next_pos)]
+        vm = re.search(r'data-video-vkey=["\']([0-9a-zA-Z]+)', match.group(0), re.I)
+        if not vm:
+            vm = re.search(r'viewkey=([0-9a-zA-Z]+)', body, re.I)
+        if vm:
+            key = vm.group(1)
+            if key not in seen_positions:
+                candidates.append((match.start(), key, body))
+                seen_positions.add(key)
+
+    # 新版卡片：不要求 data-video-id，只要链接中存在 viewkey 即可。
+    for match in VIEWKEY_RE.finditer(h):
+        key = match.group(1)
+        if key in seen_positions:
             continue
+        # 以链接为中心取有限窗口，避免把整页其他视频的图片/标题混进来。
+        left = max(0, match.start() - 1800)
+        right = min(len(h), match.end() + 1800)
+        body = h[left:right]
+        candidates.append((match.start(), key, body))
+        seen_positions.add(key)
 
-        title = ""
-        for pat in (r'title="([^"]{2,220})"', r'alt="([^"]{2,220})"'):
-            mm = re.search(pat, body)
-            if mm:
-                title = _u(mm.group(1))
-                if len(title) > 1:
-                    break
-
-        pic = ""
-        mm = re.search(
-            r'(?:data-mediumthumb|data-src|data-original|data-image|src)="'
-            r'(https?://[^"]*(?:phncdn|pornhub)[^"]*)"', body)
-        if mm:
-            pic = _u(mm.group(1))
-
-        dur = ""
-        mm = re.search(r'class="duration"[^>]*>([0-9:]{3,12})<', body)
-        if mm:
-            dur = mm.group(1)
-
-        seen.add(vk)
+    candidates.sort(key=lambda x: x[0])
+    out = []
+    emitted = set()
+    for pos, key, body in candidates:
+        if not key or key in emitted:
+            continue
+        title, pic, duration = _extract_card_fields(body)
         out.append({
-            "vod_id": vk,
-            "vod_name": title or vk,
-            "vod_pic": _wrap(pic),
-            "vod_remarks": dur,
+            'vod_id': key,
+            'vod_name': title or key,
+            'vod_pic': _wrap(pic),
+            'vod_remarks': duration,
         })
+        emitted.add(key)
+
     return out
+
+
+def self_check():
+    """离线自检：不访问网站、不修改中转配置。返回检查结果字典。"""
+    results = {}
+    try:
+        # 新版 viewkey 链接 + 懒加载封面
+        sample_new = (
+            '<div class="video-item"><a href="/view_video.php?viewkey=abc123" '
+            'title="Sample video"></a><img data-src="https://img.phncdn.com/test.jpg">'
+            '<span class="duration">12:34</span></div>'
+        )
+        got = parse_list(sample_new)
+        results['new_viewkey'] = bool(got and got[0].get('vod_id') == 'abc123')
+        results['lazy_cover'] = bool(got and 'hex0.cc.cd' in got[0].get('vod_pic', ''))
+
+        # 旧版 data-video-id + data-video-vkey
+        sample_old = (
+            '<li data-video-id="123" data-video-vkey="old456">'
+            '<a title="Old sample"></a><img data-mediumthumb="https://img.phncdn.com/old.jpg">'
+            '</li>'
+        )
+        old = parse_list(sample_old)
+        results['old_card'] = bool(old and old[0].get('vod_id') == 'old456')
+
+        # 中转必须保持原配置并正确编码目标 URL
+        wrapped = _wrap('https://example.com/a?b=1')
+        results['relay_wrap'] = (not RELAY) or wrapped.startswith(RELAY.rstrip('/') + '/?u=')
+        results['relay_target_encoded'] = (not RELAY) or ('https%3A%2F%2Fexample.com' in wrapped)
+
+        # 基本接口结构
+        spider = Spider()
+        home = spider.homeContent(False)
+        results['home_categories'] = bool(isinstance(home, dict) and home.get('class'))
+        results['home_top_entries'] = bool(
+            isinstance(home, dict) and len(home.get('class', [])) >= 3
+            and [x.get('type_id') for x in home.get('class', [])[:3]] == ['all', 'hot', 'new']
+        )
+    except Exception as exc:
+        results['exception'] = str(exc)
+    results['ok'] = all(v for k, v in results.items() if k != 'exception') and 'exception' not in results
+    return results
 
 
 # ---------------------------------------------------------------- 分类
@@ -320,7 +426,7 @@ class Spider(Spider):
 
     def homeVideoContent(self):
         # 首页视频流：多条地址依次兜底，任意一条出内容就用
-        for path in ("/video?o=ht", "/video?o=mr", "/video", "/video?c=8"):
+        for path in ("/video?o=ht", "/video?o=mr", "/video?o=mv", "/video", "/video?c=8"):
             try:
                 lst = parse_list(fetch(path))
                 if lst:
@@ -526,8 +632,8 @@ class Spider(Spider):
         return {"list": lst, "page": pg, "pagecount": 999, "limit": len(lst), "total": 999999}
 
     def playerContent(self, flag, id, vipFlags):
-        url = id or ""
-        if url and not url.startswith("http"):
+        url = str(id or "").strip()
+        if url and not url.startswith("http") and not url.startswith("//"):
             url = "https://" + url.lstrip("/")
         if RELAY and "://" in url and "/?u=" not in url:
             url = _wrap(url)
