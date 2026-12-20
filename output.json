@@ -1883,15 +1883,6 @@
             "filterable": 1
         },
         {
-            "key": "py_pornhub",
-            "name": "🐍 pornhub",
-            "type": 3,
-            "api": "https://gh-proxy.org/https://raw.githubusercontent.com/edc8/jav/main/18/pornhub.py",
-            "searchable": 1,
-            "quickSearch": 1,
-            "filterable": 1
-        },
-        {
             "key": "py_xiaonanniang",
             "name": "🐍 xiaonanniang",
             "type": 3,
