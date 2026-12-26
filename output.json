@@ -1541,6 +1541,15 @@
             "filterable": 1
         },
         {
+            "key": "py_XNXX（墙）",
+            "name": "🐍 XNXX（墙）",
+            "type": 3,
+            "api": "https://gh-proxy.org/https://raw.githubusercontent.com/edc8/jav/main/18/XNXX（墙）.py",
+            "searchable": 1,
+            "quickSearch": 1,
+            "filterable": 1
+        },
+        {
             "key": "py_jiaoshou",
             "name": "🐍 jiaoshou",
             "type": 3,
