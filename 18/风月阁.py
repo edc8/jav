@@ -44,10 +44,11 @@ class Spider(BaseSpider):
 
     def isVideoFormat(self, url):
         low = (url or "").lower()
-        return any(k in low for k in (".m3u8", ".mp4", ".flv", ".mkv", ".ts"))
+        return "abc90.com" in low or any(k in low for k in (".m3u8", ".mp4", ".flv", ".mkv", ".ts"))
 
     def manualVideoCheck(self):
-        return False
+        # 媒体地址由父页面JS传给xgplayer, 嗅探时用 isVideoFormat 自定义判断
+        return True
 
     # ---------- 工具 ----------
     def _fetch(self, url, referer=None):
@@ -137,7 +138,8 @@ class Spider(BaseSpider):
         return max((int(x) for x in nums), default=1)
 
     def _extract_media(self, page):
-        """从页面提取直链: player_aaaa / rawUrl / 裸 m3u8|mp4"""
+        """从页面提取直链: player_aaaa / rawUrl / 裸m3u8|mp4 / base64编码的直链。
+        多个候选时优先 abc90 媒体域名（探站水印 gcd.abc90.com）。"""
         if not page:
             return ""
         page = page.replace("\\/", "/")
@@ -155,16 +157,23 @@ class Spider(BaseSpider):
                     return self._abs(url)
             except Exception:
                 pass
-        for pat in (
-            r"""rawUrl\s*=\s*['"]([^'"]+\.m3u8[^'"]*)['"]""",
-            r"""["'](https?://[^"']+\.m3u8[^"']*)["']""",
-            r"""["'](//[^"']+\.m3u8[^"']*)["']""",
-            r"""["'](https?://[^"']+\.mp4[^"']*)["']""",
-        ):
-            m = re.search(pat, page, re.I)
-            if m:
-                return self._abs(html_lib.unescape(m.group(1)))
-        return ""
+        candidates = []
+        for text in (page, urllib.parse.unquote(page)):
+            candidates += re.findall(r"https?://[^\s\"\'<>]+\.(?:m3u8|mp4)[^\s\"\'<>]*", text, re.I)
+            candidates += ["https:" + u for u in
+                           re.findall(r"(//[^\s\"\'<>]+\.(?:m3u8|mp4)[^\s\"\'<>]*)", text, re.I)]
+        # base64 藏的直链
+        for blob in re.findall(r"[A-Za-z0-9+/=]{40,}", page):
+            try:
+                decoded = base64.b64decode(blob + "=" * (-len(blob) % 4)).decode("utf-8", "ignore")
+            except Exception:
+                continue
+            candidates += re.findall(r"https?://[^\s\"\'<>]+\.(?:m3u8|mp4)[^\s\"\'<>]*", decoded, re.I)
+        candidates = [html_lib.unescape(c) for c in dict.fromkeys(candidates)]
+        if not candidates:
+            return ""
+        candidates.sort(key=lambda u: ("abc90.com" not in u, -len(u)))
+        return self._abs(candidates[0])
 
     # ---------- 蜂蜜接口 ----------
     def homeContent(self, filter):
@@ -225,8 +234,13 @@ class Spider(BaseSpider):
     def playerContent(self, flag, id, vipFlags):
         url = self._abs(str(id).strip())
         if not self.isVideoFormat(url):
-            # 播放页: 先提取直链, 提取不到交壳嗅探
+            # 播放页提取直链, 提取不到去详情页提取, 都没有交壳嗅探播放页
             media = self._extract_media(self._fetch(url))
+            if not media:
+                id_m = re.search(r"/vodplay/(\d+)/", url)
+                if id_m:
+                    media = self._extract_media(
+                        self._fetch("%s/%s.html" % (self.host, id_m.group(1))))
             if media:
                 url = media
         return {
