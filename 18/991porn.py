@@ -98,7 +98,21 @@ def parse_listing(page_html, page_url):
             continue
         img = re.search(r"<img\b[^>]*>", inner, re.I)
         img_tag = img.group(0) if img else ""
-        pic = _attr(img_tag, "data-src") or _attr(img_tag, "src")
+        pic = (
+            _attr(img_tag, "data-src")
+            or _attr(img_tag, "data-original")
+            or _attr(img_tag, "data-lazy-src")
+            or _attr(img_tag, "src")
+        )
+        if not pic:
+            srcset = _attr(img_tag, "srcset")
+            pic = srcset.split(",")[0].strip().split(" ")[0] if srcset else ""
+        if not pic:
+            bg = re.search(r"background(?:-image)?\s*:[^;]*url\(([^)]+)\)", inner, re.I)
+            pic = bg.group(1).strip("\"' ") if bg else ""
+        # 占位图/懒加载的空白图不算封面
+        if pic.startswith("data:") or "placeholder" in pic or "blank" in pic:
+            pic = ""
         title_node = re.search(
             r"""class=["'][^"']*video-title[^"']*["'][^>]*>(.*?)</""", inner, re.I | re.S
         )
@@ -181,16 +195,19 @@ def parse_detail_meta(page_html, page_url):
 
 class Spider(_BaseSpider):
     def __init__(self):
-        self.host = "https://www.91porn.com"
+        self.host = "https://91porn.com"
         self.cookie = ""
         self._opener = None
+        self._warmed = False
         self._detail_cache = {}  # viewkey -> (timestamp, html),省额度也省时间
         self.header = {
             "User-Agent": (
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
                 "(KHTML, like Gecko) Chrome/131.0 Safari/537.36"
             ),
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
             "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.7",
+            "Cache-Control": "no-cache",
             "Referer": self.host + "/",
         }
 
@@ -229,6 +246,7 @@ class Spider(_BaseSpider):
 
     # ---- 网络:兼容新版 FongMi self.net、经典 self.fetch、纯标准库 ----
     def _get(self, url):
+        errors = []
         net = getattr(self, "net", None)
         if net is not None and hasattr(net, "req"):
             try:
@@ -236,28 +254,98 @@ class Spider(_BaseSpider):
                     url,
                     {"headers": self.header, "timeout": 15000, "cookie": True},
                 )
-                if isinstance(resp, dict):
-                    return resp.get("content") or ""
-                return getattr(resp, "content", "") or getattr(resp, "text", "")
-            except Exception:
-                pass
+                content = (
+                    resp.get("content") or ""
+                    if isinstance(resp, dict)
+                    else getattr(resp, "content", "") or getattr(resp, "text", "")
+                )
+                if content:
+                    return content
+                errors.append("net返回空内容")
+            except Exception as exc:
+                errors.append("net:{}".format(type(exc).__name__))
         fetch = getattr(self, "fetch", None)
         if callable(fetch):
             try:
-                return fetch(url, headers=self.header).text
-            except Exception:
-                pass
-        import http.cookiejar
-        import urllib.request
+                content = fetch(url, headers=self.header).text
+                if content:
+                    return content
+                errors.append("fetch返回空内容")
+            except Exception as exc:
+                errors.append("fetch:{}".format(type(exc).__name__))
+        try:
+            import http.cookiejar
+            import urllib.request
 
-        if self._opener is None:
-            self._opener = urllib.request.build_opener(
-                urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar())
-            )
-        req = urllib.request.Request(url, headers=self.header)
-        with self._opener.open(req, timeout=20) as resp:
-            charset = resp.headers.get_content_charset() or "utf-8"
-            return resp.read().decode(charset, "ignore")
+            if self._opener is None:
+                self._opener = urllib.request.build_opener(
+                    urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar())
+                )
+            req = urllib.request.Request(url, headers=self.header)
+            with self._opener.open(req, timeout=20) as resp:
+                charset = resp.headers.get_content_charset() or "utf-8"
+                return resp.read().decode(charset, "ignore")
+        except Exception as exc:
+            errors.append("urllib:{}".format(type(exc).__name__))
+            raise RuntimeError("请求失败({})".format(", ".join(errors)))
+
+    def _warmup(self):
+        """先访问首页建立站点会话 Cookie,再请求列表页。"""
+        if self._warmed:
+            return
+        self._warmed = True
+        try:
+            self._get("{}/index.php?_vkb={}".format(self.host, int(time.time() * 1000)))
+        except Exception:
+            pass
+
+    @staticmethod
+    def _diagnose(page_html, exc=None):
+        """列表为空时给出可读原因,方便定位是网络、验证还是解析问题。"""
+        if exc is not None:
+            return "网络请求失败:{}。请确认电视/FongMi所在网络能打开站点首页".format(exc)
+        text = page_html or ""
+        if not text.strip():
+            return "站点返回空页面,可能是网络不通或被拦截"
+        lowered = text.lower()
+        if any(
+            marker in lowered
+            for marker in ("cf-chl-", "challenge-platform", "人机验证", "verify you are human", "滑块验证")
+        ):
+            return "站点返回了人机验证页,需要先在浏览器完成验证并填入Cookie"
+        if "viewkey=" in lowered:
+            return "页面里有视频链接但解析出0条,请把这一行提示发回来修解析"
+        title_match = re.search(r"<title[^>]*>(.*?)</title>", text, re.I | re.S)
+        title = _strip_tags(title_match.group(1)) if title_match else ""
+        return "站点返回的不是列表页(页面标题:{})。可能需要登录、换镜像域名,或当前网络打不开站点".format(
+            title or "无"
+        )
+
+    def _listing(self, url, pg):
+        self._warmup()
+        try:
+            page_html = self._get(url)
+            videos = parse_listing(page_html, url)
+            reason = "" if videos else self._diagnose(page_html)
+        except Exception as exc:
+            videos, reason = [], self._diagnose("", exc)
+        if videos:
+            return self._page_result(videos, pg)
+        # 用一条诊断卡片代替空白页,用户能直接看到卡在哪一步。
+        result = self._page_result(
+            [
+                {
+                    "vod_id": encode_vod_id("", "列表为空", ""),
+                    "vod_name": "⚠ 列表为空",
+                    "vod_pic": "",
+                    "vod_remarks": reason,
+                }
+            ],
+            pg,
+        )
+        result["msg"] = reason
+        result["pagecount"] = int(pg or 1)
+        return result
 
     def _detail_url(self, vod_id):
         vod_id = str(vod_id or "")
@@ -297,14 +385,10 @@ class Spider(_BaseSpider):
         return {"list": self.categoryContent("mr", "1", False, {})["list"]}
 
     def categoryContent(self, tid, pg, filter, extend):
-        url = "{}/v.php?category={}&viewtype=basic&page={}".format(
-            self.host, quote(str(tid)), int(pg or 1)
+        url = "{}/v.php?category={}&viewtype=basic&page={}&_vkb={}".format(
+            self.host, quote(str(tid)), int(pg or 1), int(time.time() * 1000)
         )
-        try:
-            videos = parse_listing(self._get(url), url)
-        except Exception:
-            videos = []
-        return self._page_result(videos, pg)
+        return self._listing(url, pg)
 
     def detailContent(self, ids):
         result = []
@@ -335,11 +419,7 @@ class Spider(_BaseSpider):
             "{}/search_result.php?search_id={}&search_type=search_videos&page={}"
             .format(self.host, quote(str(key)), int(pg or 1))
         )
-        try:
-            videos = parse_listing(self._get(url), url)
-        except Exception:
-            videos = []
-        return self._page_result(videos, pg)
+        return self._listing(url, pg)
 
     def playerContent(self, flag, id, vipFlags):
         viewkey, _, _ = decode_vod_id(id)
@@ -350,5 +430,10 @@ class Spider(_BaseSpider):
             stream = ""
         if stream:
             return {"parse": 0, "url": stream, "header": self.header}
-        # 没解析到直链(可能要登录/验证):交给 FongMi 网页嗅探兜底。
-        return {"parse": 1, "url": url, "header": self.header}
+        # 没解析到直链(可能要登录/验证/已达上限):交给 FongMi 网页嗅探兜底。
+        return {
+            "parse": 1,
+            "url": url,
+            "header": self.header,
+            "msg": "未解析到播放地址,可能需要登录、过验证,或已达每日观看上限",
+        }
