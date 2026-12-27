@@ -17,7 +17,7 @@ class Spider(Spider):
         return "苹果视频"
     
     def init(self, extend=""):
-        self.host = "https://618636.xyz"
+        self.host = "https://618606.xyz"
         self.api_host = "https://h5.xxoo168.org"
         self.headers = {
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
@@ -60,20 +60,20 @@ class Spider(Spider):
         result = {}
         # 分类定义
         classes = [
-            {'type_id': '618636.xyz_37', 'type_name': '国产AV'},
-            {'type_id': '618636.xyz_43', 'type_name': '探花AV'},
-            {'type_id': '618636.xyz_40', 'type_name': '网黄UP主'},
-            {'type_id': '618636.xyz_49', 'type_name': '绿帽淫妻'},
-            {'type_id': '618636.xyz_44', 'type_name': '国产传媒'},
-            {'type_id': '618636.xyz_41', 'type_name': '福利姬'},
-            {'type_id': '618636.xyz_39', 'type_name': '字幕'},
-            {'type_id': '618636.xyz_45', 'type_name': '水果派'},
-            {'type_id': '618636.xyz_42', 'type_name': '主播直播'},
-            {'type_id': '618636.xyz_38', 'type_name': '欧美'},
-            {'type_id': '618636.xyz_66', 'type_name': 'FC2'},
-            {'type_id': '618636.xyz_46', 'type_name': '性爱教学'},
-            {'type_id': '618636.xyz_48', 'type_name': '三及片'},
-            {'type_id': '618636.xyz_47', 'type_name': '动漫'}
+            {'type_id': '618606.xyz_37', 'type_name': '国产AV'},
+            {'type_id': '618606.xyz_43', 'type_name': '探花AV'},
+            {'type_id': '618606.xyz_40', 'type_name': '网黄UP主'},
+            {'type_id': '618606.xyz_49', 'type_name': '绿帽淫妻'},
+            {'type_id': '618606.xyz_44', 'type_name': '国产传媒'},
+            {'type_id': '618606.xyz_41', 'type_name': '福利姬'},
+            {'type_id': '618606.xyz_39', 'type_name': '字幕'},
+            {'type_id': '618606.xyz_45', 'type_name': '水果派'},
+            {'type_id': '618606.xyz_42', 'type_name': '主播直播'},
+            {'type_id': '618606.xyz_38', 'type_name': '欧美'},
+            {'type_id': '618606.xyz_66', 'type_name': 'FC2'},
+            {'type_id': '618606.xyz_46', 'type_name': '性爱教学'},
+            {'type_id': '618606.xyz_48', 'type_name': '三及片'},
+            {'type_id': '618606.xyz_47', 'type_name': '动漫'}
         ]
         result['class'] = classes
         
@@ -101,20 +101,20 @@ class Spider(Spider):
         """分类定义 - 兼容性方法"""
         return {
             'class': [
-                {'type_id': '618636.xyz_37', 'type_name': '国产AV'},
-                {'type_id': '618636.xyz_43', 'type_name': '探花AV'},
-                {'type_id': '618636.xyz_40', 'type_name': '网黄UP主'},
-                {'type_id': '618636.xyz_49', 'type_name': '绿帽淫妻'},
-                {'type_id': '618636.xyz_44', 'type_name': '国产传媒'},
-                {'type_id': '618636.xyz_41', 'type_name': '福利姬'},
-                {'type_id': '618636.xyz_39', 'type_name': '字幕'},
-                {'type_id': '618636.xyz_45', 'type_name': '水果派'},
-                {'type_id': '618636.xyz_42', 'type_name': '主播直播'},
-                {'type_id': '618636.xyz_38', 'type_name': '欧美'},
-                {'type_id': '618636.xyz_66', 'type_name': 'FC2'},
-                {'type_id': '618636.xyz_46', 'type_name': '性爱教学'},
-                {'type_id': '618636.xyz_48', 'type_name': '三及片'},
-                {'type_id': '618636.xyz_47', 'type_name': '动漫'}
+                {'type_id': '618606.xyz_37', 'type_name': '国产AV'},
+                {'type_id': '618606.xyz_43', 'type_name': '探花AV'},
+                {'type_id': '618606.xyz_40', 'type_name': '网黄UP主'},
+                {'type_id': '618606.xyz_49', 'type_name': '绿帽淫妻'},
+                {'type_id': '618606.xyz_44', 'type_name': '国产传媒'},
+                {'type_id': '618606.xyz_41', 'type_name': '福利姬'},
+                {'type_id': '618606.xyz_39', 'type_name': '字幕'},
+                {'type_id': '618606.xyz_45', 'type_name': '水果派'},
+                {'type_id': '618606.xyz_42', 'type_name': '主播直播'},
+                {'type_id': '618606.xyz_38', 'type_name': '欧美'},
+                {'type_id': '618606.xyz_66', 'type_name': 'FC2'},
+                {'type_id': '618606.xyz_46', 'type_name': '性爱教学'},
+                {'type_id': '618606.xyz_48', 'type_name': '三及片'},
+                {'type_id': '618606.xyz_47', 'type_name': '动漫'}
             ]
         }
 
@@ -503,9 +503,9 @@ class Spider(Spider):
                 if not vod_id:
                     vod_id = str(hash(link) % 1000000)
                 
-                final_vod_id = f"618636.xyz_{vod_id}"
+                final_vod_id = f"618606.xyz_{vod_id}"
                 if category_id:
-                    final_vod_id = f"618636.xyz_{category_id}_{vod_id}"
+                    final_vod_id = f"618606.xyz_{category_id}_{vod_id}"
             
             # 提取标题 - 修复选择器
             title_elem = element.xpath('.//span[@class="title km-script"]/text()')

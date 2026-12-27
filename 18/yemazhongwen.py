@@ -43,6 +43,7 @@ _CACHE_FILE = "野马视频site.txt"
 
 # 旧域名已失效（变为跳转页），备用域名列表
 _BACKUP_DOMAINS = [
+    "https://www.yemajh.xyz",
     "https://www.yemahp.xyz",
     "https://www.yemahq.xyz",
     "https://www.yemahr.xyz",
@@ -87,7 +88,7 @@ def decrypt_magnet(bin_str):
 
 class Spider(Spider):
     def __init__(self):
-        self.siteUrl = "https://www.yemahp.xyz"
+        self.siteUrl = "https://www.yemajh.xyz"
         self.userAgent = (
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
             "AppleWebKit/537.36 (KHTML, like Gecko) "
@@ -181,11 +182,17 @@ class Spider(Spider):
         """依次探测备用域名，返回第一个有真实内容的域名"""
         for domain in _BACKUP_DOMAINS:
             try:
+                from urllib.parse import urlparse
+                host = urlparse(domain).hostname
+                if host:
+                    self.session.cookies.set("verified", "true", domain=host, path="/")
                 resp = self.session.get(domain, headers=self._get_headers(), timeout=8, verify=False)
                 if resp.status_code == 200 and not self._is_redirect_page(resp.text, domain):
                     if "video.php" in resp.text or "list.php" in resp.text:
-                        print(f"[INFO] 找到可用域名: {domain}")
-                        return domain
+                        final = urlparse(resp.url)
+                        found = f"{final.scheme}://{final.netloc}" if final.netloc else domain
+                        print(f"[INFO] 找到可用域名: {found}")
+                        return found
             except Exception:
                 continue
         # 所有备用域名都失败，返回第一个作为兜底

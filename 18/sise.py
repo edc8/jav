@@ -47,6 +47,7 @@ IMG_HOST = "https://4sbase64.dt188.site"
 # 域名自适应配置
 # ==========================================
 _DOMAIN_CANDIDATES = [
+    "https://www.f6p2s.cc",
     "https://www.r3e2o.top",
     "https://r3e2o.top",
 ]
