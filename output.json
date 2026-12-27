@@ -1946,15 +1946,6 @@
             "filterable": 1
         },
         {
-            "key": "py_梦TV",
-            "name": "🐍 梦TV",
-            "type": 3,
-            "api": "https://gh-proxy.org/https://raw.githubusercontent.com/edc8/jav/main/18/梦TV.py",
-            "searchable": 1,
-            "quickSearch": 1,
-            "filterable": 1
-        },
-        {
             "key": "py_AVxingqiu",
             "name": "🐍 AVxingqiu",
             "type": 3,
