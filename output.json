@@ -425,15 +425,6 @@
             "filterable": 1
         },
         {
-            "key": "py_hemayingshi",
-            "name": "🐍 hemayingshi",
-            "type": 3,
-            "api": "https://gh-proxy.org/https://raw.githubusercontent.com/edc8/jav/main/18/hemayingshi.py",
-            "searchable": 1,
-            "quickSearch": 1,
-            "filterable": 1
-        },
-        {
             "key": "py_xiangjiaoshipin",
             "name": "🐍 xiangjiaoshipin",
             "type": 3,
