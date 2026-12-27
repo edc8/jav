@@ -1019,15 +1019,6 @@
             "filterable": 1
         },
         {
-            "key": "py_mitaoAV",
-            "name": "🐍 mitaoAV",
-            "type": 3,
-            "api": "https://gh-proxy.org/https://raw.githubusercontent.com/edc8/jav/main/18/mitaoAV.py",
-            "searchable": 1,
-            "quickSearch": 1,
-            "filterable": 1
-        },
-        {
             "key": "py_好莱污影院 ",
             "name": "🐍 好莱污影院 ",
             "type": 3,
@@ -1158,15 +1149,6 @@
             "name": "🐍 草草",
             "type": 3,
             "api": "https://gh-proxy.org/https://raw.githubusercontent.com/edc8/jav/main/18/草草.py",
-            "searchable": 1,
-            "quickSearch": 1,
-            "filterable": 1
-        },
-        {
-            "key": "py_meiridaluandou",
-            "name": "🐍 meiridaluandou",
-            "type": 3,
-            "api": "https://gh-proxy.org/https://raw.githubusercontent.com/edc8/jav/main/18/meiridaluandou.py",
             "searchable": 1,
             "quickSearch": 1,
             "filterable": 1
