@@ -1,30 +1,23 @@
 # -*- coding: utf-8 -*-
+# 风月阁 - 蜂蜜(FongMi)/TVBox Python 点播源
+# 站点: https://qjnl.ydg3.beauty （原 cedgwc.ydg9.skin 跳转至此，2026-12-28 真实IP核对）
 import re
 import json
 import gzip
-import html as html_lib
 import base64
+import html as html_lib
 import urllib.parse
 import urllib.request
 
-# PyramidStore/TVBox标准: 继承base.spider基类
-# 四壳协议: 独立class即可
-# 双兼容: 尝试导入基类，失败则用本地最小基类
-try:
-    from base.spider import Spider as _BaseSpider
-except ImportError:
-    class _BaseSpider:
-        def init(self, extend=""):
-            pass
+from base.spider import Spider as BaseSpider
 
 
-class Spider(_BaseSpider):
+class Spider(BaseSpider):
     def __init__(self):
-        # cedgwc.ydg9.skin 现跳转到 qjnl.ydg3.beauty（2026-12-28 真实IP核对，同淫荡阁）
-        self.rawSite = "https://qjnl.ydg3.beauty"
-        self.siteUrl = "https://qjnl.ydg3.beauty"
-        self.HOST = self.siteUrl
-        self.ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+        super().__init__()
+        self.host = "https://qjnl.ydg3.beauty"
+        self.ua = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                   "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
         self.classes = [
             {"type_id": "20", "type_name": "国产视频"},
             {"type_id": "21", "type_name": "日韩有码"},
@@ -34,39 +27,47 @@ class Spider(_BaseSpider):
             {"type_id": "25", "type_name": "欧美变态"},
             {"type_id": "26", "type_name": "三级伦理"},
         ]
-        self.filters = {}
-        for c in self.classes:
-            self.filters[c["type_id"]] = []
 
-    def _get(self, url, referer=None):
+    def getName(self):
+        return "风月阁"
+
+    def init(self, extend=""):
+        try:
+            ext = json.loads(extend) if isinstance(extend, str) and extend else extend
+            if isinstance(ext, dict) and ext.get("host"):
+                self.host = str(ext["host"]).rstrip("/")
+        except Exception:
+            pass
+
+    def getDependence(self):
+        return []
+
+    def isVideoFormat(self, url):
+        low = (url or "").lower()
+        return any(k in low for k in (".m3u8", ".mp4", ".flv", ".mkv", ".ts"))
+
+    def manualVideoCheck(self):
+        return False
+
+    # ---------- 工具 ----------
+    def _fetch(self, url, referer=None):
         try:
             headers = {
                 "User-Agent": self.ua,
                 "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
                 "Accept-Language": "zh-CN,zh;q=0.9",
+                "Referer": referer or (self.host + "/"),
             }
-            if referer:
-                headers["Referer"] = referer
             req = urllib.request.Request(url, headers=headers)
-            resp = urllib.request.urlopen(req, timeout=10)
-            self._last_url = resp.geturl()
-            data = resp.read()
-            if resp.headers.get("Content-Encoding") == "gzip":
-                data = gzip.decompress(data)
-            return data.decode("utf-8", errors="ignore")
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                data = resp.read()
+                if resp.headers.get("Content-Encoding") == "gzip":
+                    data = gzip.decompress(data)
+                return data.decode("utf-8", errors="ignore")
         except Exception:
             return ""
 
-    def _url(self, path):
-        if path.startswith("http"):
-            return path
-        if path == "/":
-            return self.siteUrl + "/"
-        if path.startswith("/"):
-            return self.rawSite + path
-        return self.siteUrl + "/" + path
-
-    def _abs(self, url, base=""):
+    def _abs(self, url, base=None):
         url = (url or "").strip().replace("\\/", "/")
         if not url:
             return ""
@@ -74,277 +75,150 @@ class Spider(_BaseSpider):
             return "https:" + url
         if url.startswith("http"):
             return url
-        return urllib.parse.urljoin(base or (self.rawSite + "/"), url)
+        return urllib.parse.urljoin(base or (self.host + "/"), url)
 
-    def _extract_media(self, text):
-        if not text:
-            return ""
-        text = text.replace("\\/", "/")
-        # 苹果CMS player_aaaa: url 字段, encrypt 1=URL编码 2=base64+URL编码
-        pm = re.search(r'player_aaaa\s*=\s*(\{.*?\})\s*(?:;|</script>)', text, re.S)
-        if pm:
-            try:
-                data = json.loads(pm.group(1))
-                u = str(data.get("url") or "")
-                enc = str(data.get("encrypt") or "0")
-                if enc == "2" and u:
-                    u = base64.b64decode(u).decode("utf-8", "ignore")
-                if enc in ("1", "2") and u:
-                    u = urllib.parse.unquote(u)
-                if u and (".m3u8" in u or ".mp4" in u):
-                    return self._abs(u)
-            except Exception:
-                pass
-        for pat in (
-            r"rawUrl\s*=\s*['\"]([^'\"]+\.m3u8[^'\"]*)['\"]",
-            r'["\'](https?://[^"\']+\.m3u8[^"\']*)["\']',
-            r'["\'](//[^"\']+\.m3u8[^"\']*)["\']',
-            r'["\'](https?://[^"\']+\.mp4[^"\']*)["\']',
-        ):
-            m = re.search(pat, text, re.I)
-            if m:
-                return self._abs(html_lib.unescape(m.group(1)))
-        return ""
+    @staticmethod
+    def _text(s):
+        return html_lib.unescape(re.sub(r"<[^>]+>", "", s or "")).strip()
 
-    def _resolve_play_url(self, detail_url, html_text):
-        # 详情阶段只做本地解析，不额外发请求，避免详情超时变空；
-        # 抓不到直链就给播放页地址，播放时再提取/嗅探
-        media = self._extract_media(html_text)
-        if media:
-            return media
-        m = re.search(r'href=["\']([^"\']*vodplay/[^"\']+)["\']', html_text or "", re.I)
-        if m:
-            return self._abs(html_lib.unescape(m.group(1)), detail_url)
-        id_m = re.search(r'/(\d+)\.html', detail_url or "")
-        if id_m:
-            return "%s/vodplay/%s/1/1.html" % (self.rawSite, id_m.group(1))
-        return detail_url
-
-    def _parse(self, html):
-        if not html:
+    def _parse_list(self, page):
+        """列表页: <a href="/{id}.html" style="background-image:url(封面)"> + 标题链接"""
+        if not page:
             return []
-        result = []
-        title_map = {}
-        for m in re.finditer(r'<a\s+[^>]*href="/(\d+)\.html"[^>]*>([^<]+)</a>', html):
-            vid = m.group(1)
-            if vid not in title_map:
-                title_map[vid] = m.group(2).strip()
-        seen = set()
-        for m in re.finditer(r'<a\s+[^>]*href="/(\d+)\.html"[^>]*>', html):
+        titles = {}
+        for m in re.finditer(r'<a\s+[^>]*href="/(\d+)\.html"[^>]*>([^<]+)</a>', page):
+            titles.setdefault(m.group(1), m.group(2).strip())
+        result, seen = [], set()
+        for m in re.finditer(r'<a\s+[^>]*href="/(\d+)\.html"[^>]*>', page):
             vid = m.group(1)
             if vid in seen:
                 continue
-            tag = m.group(0)
-            cover_m = re.search(r"background-image:\s*url\(['\"]?([^'\")]+)", tag)
-            if not cover_m:
+            cover = re.search(r"background-image:\s*url\(['\"]?([^'\")]+)", m.group(0))
+            if not cover:
                 continue
             seen.add(vid)
             result.append({
                 "vod_id": vid,
-                "vod_name": title_map.get(vid, ""),
-                "vod_pic": cover_m.group(1),
-                "vod_remarks": "",
+                "vod_name": self._text(titles.get(vid, "")),
+                "vod_pic": self._abs(cover.group(1)),
+                "vod_remarks": "高清",
             })
         return result
 
-    def _pagecount(self, html, prefix):
-        if not html:
+    @staticmethod
+    def _pagecount(page, prefix):
+        if not page:
             return 1
-        m = re.search(r'href="(' + re.escape(prefix) + r'[^"]*)"[^>]*>\s*尾页', html)
+        m = re.search(r'href="(' + re.escape(prefix) + r'[^"]*)"[^>]*>\s*尾页', page)
         if m:
-            n = re.search(r'[/-](\d+)\.html', m.group(1))
+            n = re.search(r"[/-](\d+)\.html", m.group(1))
             if n:
                 return int(n.group(1))
-        nums = re.findall(r'href="' + re.escape(prefix) + r'[^\"]*[/-](\d+)\.html"', html)
-        if nums:
-            return max(int(x) for x in nums)
-        return 1
+        nums = re.findall(r'href="' + re.escape(prefix) + r'[^\"]*[/-](\d+)\.html"', page)
+        return max((int(x) for x in nums), default=1)
 
-    # ===== 接口(双协议兼容: *args接受两种调用方式) =====
+    def _extract_media(self, page):
+        """从页面提取直链: player_aaaa / rawUrl / 裸 m3u8|mp4"""
+        if not page:
+            return ""
+        page = page.replace("\\/", "/")
+        pm = re.search(r"player_aaaa\s*=\s*(\{.*?\})\s*(?:;|</script>)", page, re.S)
+        if pm:
+            try:
+                data = json.loads(pm.group(1))
+                url = str(data.get("url") or "")
+                enc = str(data.get("encrypt") or "0")
+                if enc == "2" and url:
+                    url = base64.b64decode(url).decode("utf-8", "ignore")
+                if enc in ("1", "2") and url:
+                    url = urllib.parse.unquote(url)
+                if ".m3u8" in url or ".mp4" in url:
+                    return self._abs(url)
+            except Exception:
+                pass
+        for pat in (
+            r"""rawUrl\s*=\s*['"]([^'"]+\.m3u8[^'"]*)['"]""",
+            r"""["'](https?://[^"']+\.m3u8[^"']*)["']""",
+            r"""["'](//[^"']+\.m3u8[^"']*)["']""",
+            r"""["'](https?://[^"']+\.mp4[^"']*)["']""",
+        ):
+            m = re.search(pat, page, re.I)
+            if m:
+                return self._abs(html_lib.unescape(m.group(1)))
+        return ""
 
-    def init(self, extend=""):
-        try:
-            if extend:
-                if isinstance(extend, str):
-                    ext = json.loads(extend)
-                elif isinstance(extend, dict):
-                    ext = extend
-                else:
-                    ext = {}
-                if ext.get("siteUrl"):
-                    self.siteUrl = ext["siteUrl"].rstrip("/")
-                    self.rawSite = self.siteUrl
-                    self.HOST = self.siteUrl
-        except Exception:
-            pass
-        return
-
-    def getName(self):
-        return "风月阁"
-
-    # 四壳: homeContent(self)
-    # PyramidStore: homeContent(self, filter)
-    def homeContent(self, *args):
-        vod_list = []
-        try:
-            html = self._get(self.siteUrl + "/", referer=self.siteUrl + "/")
-            if html:
-                vod_list = self._parse(html)[:24]
-        except Exception:
-            vod_list = []
-        result = {
-            "class": self.classes,
-            "filters": self.filters,
-            "list": vod_list,
-        }
-        return result
+    # ---------- 蜂蜜接口 ----------
+    def homeContent(self, filter):
+        return {"class": self.classes, "filters": {}}
 
     def homeVideoContent(self):
-        html = self._get(self.siteUrl + "/", referer=self.siteUrl + "/")
-        lst = self._parse(html)[:24]
-        return {"page": 1, "pagecount": 1, "limit": len(lst), "total": len(lst), "list": lst}
+        page = self._fetch(self.host + "/vodtype/20.html")
+        return {"list": self._parse_list(page)[:24]}
 
-    # 四壳: categoryContent(self, tid, page, filter, extend)
-    # PyramidStore: categoryContent(self, tid, pg, filter, extend)
-    def categoryContent(self, *args):
-        tid = str(args[0]) if len(args) > 0 else "20"
-        try:
-            p = int(args[1]) if len(args) > 1 else 1
-        except Exception:
-            p = 1
-        if p <= 1:
-            url = self._url("/vodtype/%s.html" % tid)
-        else:
-            url = self._url("/vodtype/%s-%s.html" % (tid, p))
-        html = self._get(url, referer=self.siteUrl + "/")
-        lst = self._parse(html)
-        pc = self._pagecount(html, "/vodtype/%s" % tid)
-        return {"page": p, "pagecount": pc, "limit": 72, "total": pc * 72, "list": lst}
+    def categoryContent(self, tid, pg, filter, extend):
+        pg = max(1, int(pg)) if str(pg).isdigit() else 1
+        path = "/vodtype/%s.html" % tid if pg == 1 else "/vodtype/%s-%d.html" % (tid, pg)
+        page = self._fetch(self.host + path)
+        lst = self._parse_list(page)
+        pc = self._pagecount(page, "/vodtype/%s" % tid)
+        return {"list": lst, "page": pg, "pagecount": pc, "limit": 72, "total": pc * 72}
 
     def detailContent(self, ids):
-        if isinstance(ids, str):
-            ids = [ids]
-        elif isinstance(ids, tuple):
-            ids = list(ids)
         result = []
         for vid in ids:
-            try:
-                html = self._get(self._url("/%s.html" % vid), referer=self.siteUrl + "/")
-                if not html:
-                    continue
-                title = ""
-                tm = re.search(r'<div class="song-info"[^>]*>\s*<h3>(.*?)</h3>', html, re.DOTALL)
-                if tm:
-                    title = re.sub(r'<[^>]+>', '', tm.group(1)).strip()
-                else:
-                    pt = re.search(r'<title>(.*?)</title>', html)
-                    if pt:
-                        title = pt.group(1).split("-")[0].strip()
-                pic = ""
-                pm = re.search(r'background-image:\s*url\([\'"]?([^\'")]+)', html)
-                if pm:
-                    pic = pm.group(1)
-                # 直链 -> iframe -> 播放页 -> 壳嗅探兜底
-                detail_url = self._url("/%s.html" % vid)
-                final_detail_url = getattr(self, "_last_url", "") or detail_url
-                try:
-                    play_target = self._resolve_play_url(final_detail_url, html)
-                except Exception:
-                    play_target = final_detail_url
-                play_url = "第01集$" + play_target
-                result.append({
-                    "vod_id": str(vid),
-                    "vod_name": title,
-                    "vod_pic": pic,
-                    "vod_remarks": "高清",
-                    "vod_content": title,
-                    "vod_play_from": "在线播放",
-                    "vod_play_url": play_url,
-                })
-            except Exception:
+            vid = str(vid).strip()
+            detail_url = "%s/%s.html" % (self.host, vid)
+            page = self._fetch(detail_url)
+            if not page:
                 continue
+            tm = re.search(r'<div class="song-info"[^>]*>\s*<h3>(.*?)</h3>', page, re.S)
+            if tm:
+                name = self._text(tm.group(1))
+            else:
+                pt = re.search(r"<title>(.*?)</title>", page, re.S)
+                name = self._text(pt.group(1)).split("-")[0].strip() if pt else ""
+            pm = re.search(r"background-image:\s*url\(['\"]?([^'\")]+)", page)
+            pic = self._abs(pm.group(1)) if pm else ""
+            cm = re.search(r"简介：(.*?)</p>", page, re.S)
+            content = self._text(cm.group(1)) if cm else name
+            # 详情只做本地解析: 有直链用直链, 没有给播放页地址, 播放时再提取/嗅探
+            play_id = self._extract_media(page) or "%s/vodplay/%s/1/1.html" % (self.host, vid)
+            result.append({
+                "vod_id": vid,
+                "vod_name": name,
+                "vod_pic": pic,
+                "vod_remarks": "高清",
+                "vod_content": content,
+                "vod_play_from": "在线播放",
+                "vod_play_url": "第01集$" + play_id,
+            })
         return {"list": result}
 
-    # 四壳: searchContent(self, wd, page)
-    # PyramidStore: searchContent(self, key, quick) 或 (self, key, quick, pg)
-    def searchContent(self, *args):
-        wd = str(args[0]) if len(args) > 0 else ""
-        p = 1
-        if len(args) >= 2:
-            try:
-                p = int(args[1])
-            except Exception:
-                pass
-        if len(args) >= 3:
-            try:
-                p = int(args[2])
-            except Exception:
-                pass
-        ew = urllib.parse.quote(wd)
-        if p <= 1:
-            url = self._url("/s/index.html?wd=%s" % ew)
-        else:
-            url = self._url("/s/%s/page/%s.html" % (ew, p))
-        html = self._get(url, referer=self.siteUrl + "/")
-        lst = self._parse(html)
-        pc = self._pagecount(html, "/s/%s/page" % ew)
-        # PyramidStore直接返回list, 四壳返回dict
-        # 为兼容两种, 返回dict(四壳标准), PyramidStore会取list字段
-        return {"page": p, "pagecount": pc, "limit": 72, "total": pc * 72, "list": lst}
+    def searchContent(self, key, quick, pg="1"):
+        pg = max(1, int(pg)) if str(pg).isdigit() else 1
+        ew = urllib.parse.quote(str(key))
+        path = "/s/index.html?wd=%s" % ew if pg == 1 else "/s/%s/page/%d.html" % (ew, pg)
+        page = self._fetch(self.host + path)
+        lst = self._parse_list(page)
+        pc = self._pagecount(page, "/s/%s/page" % ew)
+        return {"list": lst, "page": pg, "pagecount": pc, "limit": 72, "total": pc * 72}
 
     def playerContent(self, flag, id, vipFlags):
-        stream_url = self._abs(str(id).strip())
-        is_media = any(k in stream_url.lower() for k in (".m3u8", ".mp4", ".flv", ".mkv"))
-        if not is_media and stream_url:
-            media = self._extract_media(self._get(stream_url, referer=self.rawSite + "/"))
+        url = self._abs(str(id).strip())
+        if not self.isVideoFormat(url):
+            # 播放页: 先提取直链, 提取不到交壳嗅探
+            media = self._extract_media(self._fetch(url))
             if media:
-                stream_url = media
-                is_media = True
+                url = media
         return {
-            # 直链直接播；播放页/iframe 页交给壳嗅探
-            "parse": 0 if is_media else 1,
+            "parse": 0 if self.isVideoFormat(url) else 1,
             "jx": 0,
-            "url": stream_url,
-            "format": "application/x-mpegURL" if is_media else "",
-            "header": {
-                "User-Agent": self.ua,
-                "Referer": self.rawSite + "/",
-                "Origin": self.rawSite,
-            },
+            "url": url,
+            "header": {"User-Agent": self.ua, "Referer": self.host + "/"},
         }
 
-    def localProxy(self, flag, id):
-        if not id or ".m3u8" not in id:
-            return [404, "text/plain", ""]
-        try:
-            headers = {"User-Agent": self.ua, "Referer": self.rawSite + "/"}
-            req = urllib.request.Request(id, headers=headers)
-            resp = urllib.request.urlopen(req, timeout=10)
-            data = resp.read()
-            if resp.headers.get("Content-Encoding") == "gzip":
-                data = gzip.decompress(data)
-            return [200, "application/vnd.apple.mpegurl", data.decode("utf-8", errors="ignore")]
-        except Exception:
-            return [404, "text/plain", ""]
-
-    def isVideoFormat(self, url):
-        if not url:
-            return False
-        for ext in [".m3u8", ".mp4", ".ts", ".flv", ".mkv"]:
-            if ext in url.lower():
-                return True
-        return False
-
-    def manualVideoCheck(self):
-        return False
-
-    def getDependence(self):
-        return []
+    def localProxy(self, param):
+        return [404, "text/plain", ""]
 
     def destroy(self):
         pass
-
-    def action(self, action, str):
-        if action == "proxy":
-            return self.localProxy("", str)
-        return ""
