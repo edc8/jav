@@ -169,8 +169,8 @@ class Spider(SpiderBase):
                 media = self._extract_media(ires.get("text", ""))
                 if media:
                     return media
-                # 直链仍找不到就把 iframe 播放页交给壳嗅探
-                return iframe_url
+                # 直链仍找不到就把播放页交给壳嗅探（裸 iframe 页可能无媒体参数）
+                return play_page
         # 兜底：播放页交给壳嗅探（playerContent 里 parse=1）
         return play_page
 

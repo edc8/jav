@@ -189,6 +189,21 @@ class Spider(SpiderBase):
         if not text:
             return ""
         text = text.replace("\\/", "/")
+        # 苹果CMS player_aaaa: url 字段, encrypt 1=URL编码 2=base64+URL编码
+        pm = re.search(r'player_aaaa\s*=\s*(\{.*?\})\s*(?:;|</script>)', text, re.S)
+        if pm:
+            try:
+                data = json.loads(pm.group(1))
+                u = str(data.get("url") or "")
+                enc = str(data.get("encrypt") or "0")
+                if enc == "2" and u:
+                    u = base64.b64decode(u).decode("utf-8", "ignore")
+                if enc in ("1", "2") and u:
+                    u = urllib.parse.unquote(u)
+                if u and (".m3u8" in u or ".mp4" in u):
+                    return self._abs(u)
+            except Exception:
+                pass
         for pat in (
             r"rawUrl\s*=\s*['\"]([^'\"]+\.m3u8[^'\"]*)['\"]",
             r'["\'](https?://[^"\']+\.m3u8[^"\']*)["\']',
@@ -210,7 +225,8 @@ class Spider(SpiderBase):
             iframe_url = self._abs(html_lib.unescape(iframe_m.group(1)), detail_url)
             if iframe_url:
                 media = self._extract_media(self._get(iframe_url, referer=detail_url))
-                return media or iframe_url
+                if media:
+                    return media
         # 播放页 /vodplay/{id}/1/1.html
         id_m = re.search(r'/(\d+)\.html', detail_url or "")
         if id_m:
@@ -224,7 +240,8 @@ class Spider(SpiderBase):
                 iframe_url = self._abs(html_lib.unescape(iframe_m.group(1)), play_page)
                 if iframe_url:
                     media = self._extract_media(self._get(iframe_url, referer=play_page))
-                    return media or iframe_url
+                    if media:
+                        return media
             if page_text:
                 return play_page
         return detail_url
@@ -345,7 +362,7 @@ class Spider(SpiderBase):
             "parse": 0 if is_media else 1,
             "jx": 0,
             "url": stream_url,
-            "format": "application/x-mpegURL",
+            "format": "application/x-mpegURL" if is_media else "",
             "header": {
                 "User-Agent": self.ua,
                 "Referer": self.rawSite + "/",
