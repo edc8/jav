@@ -12,7 +12,7 @@ except:
         def searchContent(self, key, quick=False, pg="1"): return {}
         def playerContent(self, flag, id, vipFlags=None): return {}
         def localProxy(self, param): return [404, "text/plain", ""]
-        def getDependence(self): return ""
+        def getDependence(self): return []
         def isVideoFormat(self, url): return False
         def manualVideoCheck(self): return False
 
@@ -34,7 +34,7 @@ class Spider(BaseSpider):
         self.skip_tids = {"83"}
 
     def getDependence(self):
-        return ""
+        return []
 
     def _get(self, url, retry=2):
         import urllib.request

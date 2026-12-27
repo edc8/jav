@@ -361,7 +361,7 @@ class Spider(Spider):
         }
 
     def getDependence(self, *args):
-        return ""
+        return []
 
     def localProxy(self, *args):
         return [404, "text/plain", ""]

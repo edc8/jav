@@ -74,7 +74,7 @@ except Exception:
             return "狼友天堂"
 
         def getDependence(self):
-            return ""
+            return []
 
 
 # ============================================================

@@ -42,7 +42,7 @@ class Spider(_BaseSpider):
             pass
 
     def getDependence(self):
-        return ""
+        return []
 
     def homeContent(self, *args):
         result = {"class": self.categories, "filters": self.filter_dict, "list": []}

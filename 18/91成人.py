@@ -106,6 +106,7 @@ class Spider(Spider):
         self.rawSite = "https://yjuyg-91207-zmo5ae.miupiupiupiav131b72.top"
         self.HOST = self.siteUrl
         self._session = None
+        self._blocked = False
 
     def init(self, extend=""):
         if extend and isinstance(extend, str):
@@ -137,20 +138,38 @@ class Spider(Spider):
                 })
         return self._session
 
+    _HEADERS = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+        "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
+    }
+
     def _fetch(self, url, timeout=15):
+        headers = dict(self._HEADERS)
+        headers["Referer"] = self.siteUrl + "/"
         try:
-            resp = self._get_session().get(url, timeout=timeout, allow_redirects=True)
+            resp = self._get_session().get(url, headers=headers, timeout=timeout, allow_redirects=True)
             if resp.status_code == 200:
+                return resp.text
+            if resp.status_code == 403 and "区域" in (resp.text or ""):
+                self._blocked = True
+            if resp.text and "voddetail" in resp.text:
                 return resp.text
         except Exception:
             pass
         # curl_cffi / requests 都不可用时用 urllib 兜底，别让整源空白
         try:
-            import urllib.request
-            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-            with urllib.request.urlopen(req, timeout=timeout) as r:
-                if r.status == 200:
+            import urllib.request, urllib.error
+            req = urllib.request.Request(url, headers=headers)
+            try:
+                with urllib.request.urlopen(req, timeout=timeout) as r:
                     return r.read().decode("utf-8", "ignore")
+            except urllib.error.HTTPError as e:
+                body = e.read().decode("utf-8", "ignore")
+                if e.code == 403 and "区域" in body:
+                    self._blocked = True
+                if "voddetail" in body:
+                    return body
         except Exception:
             pass
         return ""
@@ -170,7 +189,7 @@ class Spider(Spider):
     def _parse_videos(self, html):
         """从HTML中解析视频列表 (封面src属性, 标题alt属性)"""
         vod_list = []
-        pattern = r'<a[^>]*href="/voddetail/(\d+)/"[^>]*>(.*?)</a>'
+        pattern = r'<a[^>]*href="/voddetail/(\d+)/?"[^>]*>(.*?)</a>'
         for vid, content in re.findall(pattern, html, re.S):
             # 封面
             cover_m = re.search(r'src="([^"]+\.(?:jpg|png|jpeg|webp))"', content)
@@ -180,6 +199,8 @@ class Spider(Spider):
             # 标题 (alt属性)
             title_m = re.search(r'alt="([^"]+)"', content)
             title = title_m.group(1) if title_m else ""
+            if not title:
+                title = re.sub(r'<[^>]+>', '', content).strip()
             if not title or is_minor(title):
                 continue
             vod_list.append({
@@ -202,6 +223,12 @@ class Spider(Spider):
         # 首页在/light/子路径
         html = self._fetch(self.siteUrl + "/light/")
         result["list"] = self._parse_videos(html) if html else []
+        if not result["list"]:
+            # 首页抓不到时用第一个分类兜底
+            html = self._fetch(f"{self.siteUrl}/t/1/")
+            result["list"] = self._parse_videos(html) if html else []
+        if not result["list"] and getattr(self, "_blocked", False):
+            result["msg"] = "站点区域限制(403)，换个VPN节点/地区再试"
         return result
 
     # ==================== 2. categoryContent ====================
@@ -225,6 +252,8 @@ class Spider(Spider):
         result["limit"] = 54
         result["total"] = max_page * 54
         result["list"] = vod_list
+        if not vod_list and getattr(self, "_blocked", False):
+            result["msg"] = "站点区域限制(403)，换个VPN节点/地区再试"
         return result
 
     # ==================== 3. detailContent ====================

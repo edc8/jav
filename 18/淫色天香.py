@@ -359,7 +359,7 @@ class Spider(_BaseSpider):
 
     # ---- 壳启动即调 ----
     def getDependence(self):
-        return ""
+        return []
 
     def getName(self):
         return SITE["name"]

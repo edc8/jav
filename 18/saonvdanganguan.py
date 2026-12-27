@@ -207,7 +207,7 @@ class Spider(_BaseSpider):
 
     # ---------- 生命周期 ----------
     def getDependence(self):
-        return ""
+        return []
 
     def init(self, extend=""):
         try:

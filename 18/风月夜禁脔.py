@@ -70,7 +70,7 @@ class Spider(_BaseSpider):
         self._preferred_fp = CFFI_FP
 
     def getDependence(self):
-        return ""
+        return []
 
     def init(self, extend=""):
         if isinstance(extend, dict):

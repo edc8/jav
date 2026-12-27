@@ -275,7 +275,7 @@ class Spider(_BaseSpider):
         return False
 
     def getDependence(self):
-        return ""
+        return []
 
     def destroy(self):
         pass

@@ -51,7 +51,7 @@ class Spider(_BaseSpider):
         self._cache_time = {}
 
     def getDependence(self):
-        return ""
+        return []
 
     def init(self, extend=""):
         if isinstance(extend, dict):

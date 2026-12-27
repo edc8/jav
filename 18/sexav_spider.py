@@ -79,7 +79,7 @@ class Spider(_BaseSpider):
         ]
 
     def getDependence(self):
-        return ""
+        return []
 
     def init(self, extend):
         try:

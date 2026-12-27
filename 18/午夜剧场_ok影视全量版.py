@@ -142,7 +142,7 @@ except Exception:
         def manualVideoCheck(self):
             return False
         def getDependence(self):
-            return ""
+            return []
         def getName(self):
             return self.__class__.__name__
 
