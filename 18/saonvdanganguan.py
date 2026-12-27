@@ -186,13 +186,20 @@ def _parse_video_items(html):
     return uniq
 
 
-class Spider(object):
+try:
+    from base.spider import Spider as _BaseSpider
+except Exception:
+    class _BaseSpider:
+        pass
+
+class Spider(_BaseSpider):
     """骚女档案馆"""
 
     _detail_cache = {}
     _detail_cache_ts = {}
 
     def __init__(self):
+        super().__init__()
         self.http = _Http()
         self.s = self.http.s if HAS_REQUESTS else None
         self.session = self.s

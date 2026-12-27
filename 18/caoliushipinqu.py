@@ -208,9 +208,14 @@ class Spider(BaseSpider):
         self.session.verify = False
         self.session.headers.update(self._get_headers())
         _start_proxy()
-        text = self._fetch(self.host)
-        if text:
-            self._load_categories(text)
+        def _bg_warm():
+            try:
+                text = self._fetch(self.host)
+                if text:
+                    self._load_categories(text)
+            except Exception:
+                pass
+        threading.Thread(target=_bg_warm, daemon=True).start()
 
     def _get_headers(self, referer=None):
         headers = {
@@ -273,7 +278,8 @@ class Spider(BaseSpider):
                 seen.add(name)
                 tid = href.split('/')[-1].split('-')[0]
                 cats.append({'type_id': tid, 'type_name': name})
-        self._categories_cache = cats
+        if cats:
+            self._categories_cache = cats
         self._log(f'加载分类: {len(cats)} 个')
 
     # ----- 列表解析（仅视频）-----
@@ -303,7 +309,7 @@ class Spider(BaseSpider):
     def homeContent(self, filter):
         try:
             text = self._fetch(self.host)
-            if text and self._categories_cache is None:
+            if text and not self._categories_cache:
                 self._load_categories(text)
             cats = self._categories_cache or []
             return {

@@ -226,7 +226,13 @@ def get_type_mid_for_id(item_id):
 #  WebHTV / CatVod Python Spider
 # ═══════════════════════════════════════════════════════════════════
 
-class Spider(object):
+try:
+    from base.spider import Spider as _BaseSpider
+except Exception:
+    class _BaseSpider:
+        pass
+
+class Spider(_BaseSpider):
     """9g88x.com WebHTV Python Spider
 
     接口方法被 WebHTV 的 Java 层 (chaquo.Spider) 通过 app.py 桥接调用。
@@ -237,6 +243,7 @@ class Spider(object):
     """
 
     def __init__(self):
+        super().__init__()
         self.extend = ""
 
     # ── 基础接口 ──────────────────────────────────────────────

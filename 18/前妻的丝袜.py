@@ -11,7 +11,8 @@ import urllib.parse
 try:
     from curl_cffi import requests as curl_requests
     HAS_CURL_CFFI = True
-except ImportError:
+except Exception:
+    curl_requests = None
     HAS_CURL_CFFI = False
 
 try:
@@ -107,11 +108,19 @@ class Spider(Spider):
         return self._session
 
     def _fetch(self, url, timeout=15):
-        session = self._get_session()
         try:
-            resp = session.get(url, timeout=timeout, allow_redirects=True)
+            resp = self._get_session().get(url, timeout=timeout, allow_redirects=True)
             if resp.status_code == 200:
                 return resp.text
+        except Exception:
+            pass
+        # curl_cffi / requests 都不可用时用 urllib 兜底，别让整源空白
+        try:
+            import urllib.request
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                if r.status == 200:
+                    return r.read().decode("utf-8", "ignore")
         except Exception:
             pass
         return ""

@@ -164,11 +164,21 @@ class Spider(BaseSpider):
         }
         return {"list": [vod]}
 
-    def searchContent(self, key, quick):
-        url = self.siteUrl + "/a/index.php/vod/search/wd/" + urllib.parse.quote(key) + ".html"
+    def searchContent(self, key, quick, page='1'):
+        try:
+            page = max(1, int(page))
+        except Exception:
+            page = 1
+        wd = urllib.parse.quote(key)
+        if page > 1:
+            url = self.siteUrl + "/a/index.php/vod/search/page/%d/wd/%s.html" % (page, wd)
+        else:
+            url = self.siteUrl + "/a/index.php/vod/search/wd/" + wd + ".html"
         r = self.session.get(url, timeout=15)
         r.encoding = r.apparent_encoding
-        return {"list": self.parseList(r.text)}
+        videos = self.parseList(r.text)
+        return {"page": page, "pagecount": page + 1 if videos else page,
+                "limit": len(videos), "total": len(videos), "list": videos}
 
     def playerContent(self, flag, id, vipFlags):
         r = self.session.get(id, timeout=15)

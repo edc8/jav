@@ -349,7 +349,7 @@ class Spider(Spider):
         except:
             return {'parse': 0, 'url': '', 'position': '0'}
 
-    def searchContent(self, key, quick):
+    def searchContent(self, key, quick, page='1'):
         url = f'{HOST}search/?q={quote(key)}'
         html = self._html(url)
         blocks = re.findall(

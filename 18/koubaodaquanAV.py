@@ -68,7 +68,13 @@ class _Parser(HTMLParser):
             self._text.append(data)
 
 
-class Spider:
+try:
+    from base.spider import Spider as _BaseSpider
+except Exception:
+    class _BaseSpider:
+        pass
+
+class Spider(_BaseSpider):
     host = 'https://knm111.top'
     ua = 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/126 Mobile Safari/537.36'
     referer = host + '/'
@@ -82,6 +88,7 @@ class Spider:
     }
 
     def __init__(self):
+        super().__init__()
         self.s = None
         self.session = None
         self.sess = None

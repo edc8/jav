@@ -5,14 +5,18 @@ import re
 from html import unescape
 from urllib.parse import quote
 
-from base.spider import Spider as BaseSpider
+try:
+    from base.spider import Spider as BaseSpider
+except Exception:
+    class BaseSpider:
+        pass
 
 
 class Spider(BaseSpider):
     def init(self, extend=""):
         self.base = "https://www.xnxx.com"
         self.headers = {
-            "User-Agent": self.net.getUserAgent(),
+            "User-Agent": self.net.getUserAgent() if getattr(self, "net", None) else "Mozilla/5.0",
             "Referer": self.base + "/",
             "Accept": "text/html,application/xhtml+xml,*/*;q=0.8",
             "Accept-Language": "en-US,en;q=0.9",
@@ -30,7 +34,7 @@ class Spider(BaseSpider):
         ]
 
     def homeContent(self, filter):
-        return {"class": list(self.classes)}
+        return {"class": list(self.classes), "filters": {}}
 
     def categoryContent(self, tid, pg, filter, extend):
         pg = str(pg or "1")
@@ -40,8 +44,10 @@ class Spider(BaseSpider):
         items = self._parse_list(html) if html else []
         # site pages are open-ended; approximate so UI can continue
         limit = 36
-        total = int(pg) * limit + (limit if len(items) >= limit else 0)
-        return self.page(items, pg, limit, total)
+        page = int(pg)
+        return {"list": items, "page": page,
+                "pagecount": page + 1 if len(items) >= limit else page,
+                "limit": limit, "total": 0}
 
     def searchContent(self, key, quick, pg="1"):
         pg = str(pg or "1")
@@ -53,8 +59,10 @@ class Spider(BaseSpider):
         html = self._text(url)
         items = self._parse_list(html) if html else []
         limit = 36
-        total = int(pg) * limit + (limit if len(items) >= limit else 0)
-        return self.page(items, pg, limit, total)
+        page = int(pg)
+        return {"list": items, "page": page,
+                "pagecount": page + 1 if len(items) >= limit else page,
+                "limit": limit, "total": 0}
 
     def detailContent(self, ids):
         if not ids:
@@ -62,8 +70,7 @@ class Spider(BaseSpider):
         out = []
         for raw in ids:
             path = str(raw).strip()
-            if not path.startswith("/"):
-                path = "/video-" + path
+            path = self._norm_path(path)
             html = self._text(self.base + path)
             name = path.rsplit("/", 1)[-1].replace("_", " ")
             pic = ""
@@ -88,9 +95,7 @@ class Spider(BaseSpider):
         return {"list": out}
 
     def playerContent(self, flag, id, vipFlags):
-        path = str(id or "").strip()
-        if not path.startswith("/"):
-            path = "/video-" + path
+        path = self._norm_path(str(id or "").strip())
         html = self._text(self.base + path)
         url = self._play_url(html)
         if not url:
@@ -103,6 +108,14 @@ class Spider(BaseSpider):
                 "Referer": self.base + "/",
             },
         }
+
+    def _norm_path(self, path):
+        if path.startswith("http://") or path.startswith("https://"):
+            from urllib.parse import urlparse
+            path = urlparse(path).path or "/"
+        if not path.startswith("/"):
+            path = "/video-" + path
+        return path
 
     # ----- helpers (evidence-backed) -----
 

@@ -118,8 +118,8 @@ SITE = {
 
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
-TIMEOUT = 15
-RETRY = 3
+TIMEOUT = 10
+RETRY = 2
 CACHE_TTL = 60        # 页面短 TTL 缓存(秒):抵消壳对同一页的重复调用
 PIC_CACHE_TTL = 600   # 封面字节缓存(秒)
 PIC_TIMEOUT = 10      # 封面抓取超时(秒)
@@ -379,11 +379,13 @@ class Spider(_BaseSpider):
         except Exception:
             cfg = {}
         self.ext = cfg
-        # 预热:TLS 握手 + 首屏进缓存,避免壳首次 homeContent 时握手未就绪 → 分类空白
-        try:
-            self._fetch("/")
-        except Exception:
-            pass
+        # 预热放后台，避免 init 同步抓首页在慢站时卡死壳加载
+        def _bg_warm():
+            try:
+                self._fetch("/")
+            except Exception:
+                pass
+        threading.Thread(target=_bg_warm, daemon=True).start()
         self._warmed = True
         return ""
 
@@ -591,7 +593,8 @@ class Spider(_BaseSpider):
 
         try:
             if self._pool is not None:
-                results = list(self._pool.map(probe, dyn))
+                # 探活加总时限，超时保守保留全部分类，别让首页一直等
+                results = list(self._pool.map(probe, dyn, timeout=20))
             else:
                 results = [probe(c) for c in dyn]
         except Exception:

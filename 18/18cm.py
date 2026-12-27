@@ -2,9 +2,15 @@
 # -*- coding: utf-8 -*-
 import sys, re, json, base64, urllib.request, urllib.parse
 
-class Spider:
-    def __init__(self):
+try:
+    from base.spider import Spider as _BaseSpider
+except Exception:
+    class _BaseSpider:
         pass
+
+class Spider(_BaseSpider):
+    def __init__(self):
+        super().__init__()
 
     def getName(self):
         return "18CM视频站"

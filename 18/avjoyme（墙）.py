@@ -191,8 +191,8 @@ class Spider(BaseSpider):
         }
         return {'list': [vod]}
 
-    def searchContent(self, key, quick):
-        return self.searchContentPage(key, quick, '1')
+    def searchContent(self, key, quick, page='1'):
+        return self.searchContentPage(key, quick, page or '1')
 
     def searchContentPage(self, key, quick, page):
         """搜索"""

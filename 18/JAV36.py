@@ -2,7 +2,13 @@
 import re
 import requests
 
-class Spider():
+try:
+    from base.spider import Spider as _BaseSpider
+except Exception:
+    class _BaseSpider:
+        pass
+
+class Spider(_BaseSpider):
     def getName(self):
         return 'JAV36'
 

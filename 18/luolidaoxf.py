@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-import sys, re, json, urllib.parse, os, time
+import sys, re, json, urllib.parse, os, time, threading
 sys.path.append('..')
 try:
     from base.spider import Spider as _B
@@ -9,8 +9,37 @@ try:
     import requests
     from requests.packages.urllib3.exceptions import InsecureRequestWarning
     requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
-except ImportError:
+except Exception:
     requests = None
+
+class _UrllibResp:
+    def __init__(self, status_code, text):
+        self.status_code = status_code
+        self.text = text
+    def json(self):
+        return json.loads(self.text)
+
+class _UrllibSession:
+    """requests 缺失时的最小兜底，只实现本源用到的 get/post。"""
+    def __init__(self):
+        self.headers = {}
+        self.verify = False
+    def _open(self, url, data=None, params=None, timeout=10):
+        import urllib.request, ssl
+        if params:
+            url += ('&' if '?' in url else '?') + urllib.parse.urlencode(params)
+        body = urllib.parse.urlencode(data).encode() if isinstance(data, dict) else data
+        req = urllib.request.Request(url, data=body, headers=dict(self.headers))
+        ctx = ssl._create_unverified_context()
+        try:
+            with urllib.request.urlopen(req, timeout=timeout, context=ctx) as r:
+                return _UrllibResp(r.status, r.read().decode('utf-8', 'ignore'))
+        except urllib.error.HTTPError as e:
+            return _UrllibResp(e.code, e.read().decode('utf-8', 'ignore'))
+    def get(self, url, params=None, timeout=10, verify=False):
+        return self._open(url, params=params, timeout=timeout)
+    def post(self, url, data=None, params=None, timeout=10, verify=False):
+        return self._open(url, data=data, params=params, timeout=timeout)
 
 U = "Mozilla/5.0 (Linux; Android 12; TFY-AN00 Build/HONORTFY-AN00; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/92.0.4515.105 Mobile Safari/537.36 uni-app Html5Plus/1.0 (Immersed/33.0)"
 DOMAIN_API = "https://lwncnss3api.cc/api/getapi.php"
@@ -31,8 +60,14 @@ BACKUP_DOMAINS = [
 ]
 
 class Spider(_B):
+    token = ""
+    s = None
+    domains = []
+    working_domains = []
+
     def init(self, e=""):
-        self.s = requests.Session()
+        self.token = ""
+        self.s = requests.Session() if requests is not None else _UrllibSession()
         self.s.headers.update({
             "User-Agent": U, 
             "Accept-Encoding": "gzip",
@@ -48,7 +83,7 @@ class Spider(_B):
         if len(self.domains) < 3:
             self.domains.extend(BACKUP_DOMAINS)
             self.domains = list(set(self.domains))  # 去重
-        self._register()
+        threading.Thread(target=self._register, daemon=True).start()
 
     def getName(self):
         return "萝莉岛"
@@ -216,7 +251,7 @@ class Spider(_B):
                 continue
         return False
 
-    def _request_api(self, path, method='post', data=None, params=None):
+    def _request_api(self, path, method='post', data=None, params=None, _depth=0):
         """通用API请求方法，自动轮询域名"""
         # 先尝试找到工作域名
         domain = self._find_working_domain()
@@ -248,7 +283,9 @@ class Spider(_B):
         # 如果当前域名失败，从工作域名列表中移除并重试
         if domain in self.working_domains:
             self.working_domains.remove(domain)
-        return self._request_api(path, method, data, params)
+        if _depth >= 2:
+            return None
+        return self._request_api(path, method, data, params, _depth + 1)
 
     def _register(self):
         """注册/获取设备的交互 Token"""
@@ -327,16 +364,21 @@ class Spider(_B):
                         "vod_pic": item.get("vod_pic", ""),
                         "vod_remarks": item.get("vod_class", "") or item.get("vod_remarks", "")
                     })
-                return {"list": videos, "page": pg}
+                page = int(pg or 1)
+                return {"list": videos, "page": page,
+                        "pagecount": page + 1 if videos else page,
+                        "limit": 30, "total": 0}
         except Exception as e:
             print('[CATEGORY]', e)
         
-        return {"list": []}
+        return {"list": [], "page": int(pg or 1), "pagecount": int(pg or 1), "limit": 30, "total": 0}
 
     def detailContent(self, ids):
         """获取视频详情及播放链接"""
+        if not ids:
+            return {"list": []}
         payload = {
-            "id": str(ids[0]),
+            "id": str(ids[0] if isinstance(ids, (list, tuple)) else ids),
             "token": self.token,
             "channel": ""
         }
@@ -370,7 +412,7 @@ class Spider(_B):
         return {
             "parse": 0,
             "url": id,
-            "header": json.dumps({"User-Agent": U})
+            "header": {"User-Agent": U}
         }
 
     def searchContent(self, key, quick=False, pg=1):
@@ -378,4 +420,4 @@ class Spider(_B):
         return {"list": []}
 
     def localProxy(self, param):
-        pass
+        return [404, "text/plain", ""]

@@ -23,10 +23,15 @@ class _AESCBC:
             from Crypto.Cipher import AES
             return AES.new(key, AES.MODE_CBC, iv).encrypt(_AESCBC.pad(data))
         except Exception:
-            from cryptography.hazmat.backends import default_backend
-            from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
-            enc = Cipher(algorithms.AES(key), modes.CBC(iv), backend=default_backend()).encryptor()
-            return enc.update(_AESCBC.pad(data)) + enc.finalize()
+            pass
+        try:
+            from Cryptodome.Cipher import AES
+            return AES.new(key, AES.MODE_CBC, iv).encrypt(_AESCBC.pad(data))
+        except Exception:
+            pass
+        from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+        enc = Cipher(algorithms.AES(key), modes.CBC(iv)).encryptor()
+        return enc.update(_AESCBC.pad(data)) + enc.finalize()
 
     @staticmethod
     def decrypt(data, key, iv):
@@ -34,10 +39,15 @@ class _AESCBC:
             from Crypto.Cipher import AES
             plain = AES.new(key, AES.MODE_CBC, iv).decrypt(data)
         except Exception:
-            from cryptography.hazmat.backends import default_backend
-            from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
-            dec = Cipher(algorithms.AES(key), modes.CBC(iv), backend=default_backend()).decryptor()
-            plain = dec.update(data) + dec.finalize()
+            plain = None
+        if plain is None:
+            try:
+                from Cryptodome.Cipher import AES
+                plain = AES.new(key, AES.MODE_CBC, iv).decrypt(data)
+            except Exception:
+                from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+                dec = Cipher(algorithms.AES(key), modes.CBC(iv)).decryptor()
+                plain = dec.update(data) + dec.finalize()
         return _AESCBC.unpad(plain)
 
     @staticmethod

@@ -113,7 +113,13 @@ def _norm_ids(ids):
 
 # ────────────────────────────── Spider 类 ──────────────────────────────
 
-class Spider:
+try:
+    from base.spider import Spider as _BaseSpider
+except Exception:
+    class _BaseSpider:
+        pass
+
+class Spider(_BaseSpider):
     """玩蛋吧 — HTML 抓取版"""
 
     def getDependence(self):

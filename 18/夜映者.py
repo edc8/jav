@@ -95,8 +95,8 @@ SITE = {
 
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36")
-TIMEOUT = 15
-RETRY = 3
+TIMEOUT = 10
+RETRY = 2
 PER_PAGE = 20
 LOGIN_TTL = 3600        # 登录态复用时长(秒);过期自动重登
 CACHE_TTL = 60          # 页面/接口短 TTL 缓存(秒)
@@ -196,17 +196,19 @@ class Spider(_BaseSpider):
         if acc:
             self.account, self.password = acc, pwd
         self.visitor = str(cfg.get("visitorId") or "").strip() or self._new_visitor()
-        # 有账号就登录(拿 XSRF-TOKEN + 服务端按 visitor 绑会话)
-        if self.account and self.password:
+        # 登录+分类预热放后台，避免 init 同步联网在 WAF/慢站时卡死壳加载；
+        # 播放时有 _ensure_login 兜底，homeContent 时分类也会再拉
+        def _bg_warm():
+            if self.account and self.password:
+                try:
+                    self._login()
+                except Exception:
+                    pass
             try:
-                self._login()
+                self._catalog()
             except Exception:
                 pass
-        # 预热:拉一次分类(同时验证 API 通不通)
-        try:
-            self._catalog()
-        except Exception:
-            pass
+        threading.Thread(target=_bg_warm, daemon=True).start()
         self._warmed = True
         return ""
 

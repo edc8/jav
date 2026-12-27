@@ -107,7 +107,7 @@ class Spider(Spider):
         return {"class": classes, "filters": filters, "list": data, "type": '影视'}
 
     def homeVideoContent(self):
-        pass
+        return {"list": []}
 
     _PARENT_DEFAULT = {
         'guochan': '23',

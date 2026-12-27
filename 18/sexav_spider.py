@@ -3,8 +3,15 @@ import json
 import requests
 from urllib.parse import quote
 
-class Spider:
+try:
+    from base.spider import Spider as _BaseSpider
+except Exception:
+    class _BaseSpider:
+        pass
+
+class Spider(_BaseSpider):
     def __init__(self):
+        super().__init__()
         self.base = "https://gucj-jxex-sugi.sexav-107.com"
         self.session = requests.Session()
         self.session.headers.update({
@@ -137,7 +144,7 @@ class Spider:
             return {"list": []}
         return {"list": [vod]}
 
-    def searchContent(self, key, quick):
+    def searchContent(self, key, quick, page='1'):
         try:
             html = self._fetch(f"{self.base}/s/wd/{quote(key)}/")
             videos = self._parse_list(html)

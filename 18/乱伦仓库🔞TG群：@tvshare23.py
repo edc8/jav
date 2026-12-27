@@ -108,9 +108,14 @@ class Spider(BaseSpider):
         self.session.verify = False
         self.session.headers.update(self._get_headers())
         _start_proxy()
-        text = self._fetch(self.host + '/vod/')
-        if text:
-            self._load_categories(text)
+        def _bg_warm():
+            try:
+                text = self._fetch(self.host + '/vod/')
+                if text:
+                    self._load_categories(text)
+            except Exception:
+                pass
+        threading.Thread(target=_bg_warm, daemon=True).start()
 
     def _get_headers(self, referer=None):
         headers = {
@@ -179,9 +184,10 @@ class Spider(BaseSpider):
                     continue
                 seen.add(display_name)
                 cats.append({'type_id': tid, 'type_name': display_name})
-        self._categories_cache = cats
+        if cats:
+            self._categories_cache = cats
         self._log(f'加载分类: {len(cats)} 个')
-        return cats
+        return self._categories_cache or cats
 
     def _get_category_name(self, tid):
         for cat in self._categories_cache or []:

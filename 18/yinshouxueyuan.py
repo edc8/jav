@@ -127,8 +127,15 @@ def _extract_poster(source, host):
     return _fix_url(match.group(1), host) if match else ""
 
 
-class Spider:
+try:
+    from base.spider import Spider as _BaseSpider
+except Exception:
+    class _BaseSpider:
+        pass
+
+class Spider(_BaseSpider):
     def __init__(self):
+        super().__init__()
         self.host = "https://xn--b4w04e.ysxysp.buzz"
         self.name = "淫兽穴院"
         self.timeout = 20

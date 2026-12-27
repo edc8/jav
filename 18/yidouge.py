@@ -16,6 +16,7 @@ class Spider(BaseSpider):
         }
         self.session=requests.Session()
         self.session.headers.update(self.headers)
+        self._cats_cache=[]
 
     def isVideoFormat(self, url):
         return False
@@ -97,10 +98,14 @@ class Spider(BaseSpider):
             html=self._html("/")
             cats=self._cats(html)
             vods=self._list(html)
-        except requests.RequestException:
+        except Exception:
             cats=[]
             vods=[]
-        return {"class":cats,"list":vods}
+        if cats:
+            self._cats_cache=cats
+        else:
+            cats=getattr(self,"_cats_cache",[]) or []
+        return {"class":cats,"filters":{},"list":vods}
 
     def homeVideoContent(self):
         try:

@@ -8,8 +8,37 @@ except ImportError:
     class _B: pass
 try:
     import requests
-except ImportError:
+except Exception:
     requests = None
+
+class _UrllibSession:
+    def __init__(self):
+        self.headers = {}
+    def get(self, url, headers=None, timeout=15, allow_redirects=True):
+        import urllib.request, ssl
+        hd = dict(self.headers)
+        if headers:
+            hd.update(headers)
+        req = urllib.request.Request(url, headers=hd)
+        ctx = ssl._create_unverified_context()
+        class _R:
+            pass
+        r = _R()
+        try:
+            with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
+                r.status_code = resp.status
+                r.url = resp.geturl()
+                r.text = resp.read().decode('utf-8', 'ignore')
+                r.content = r.text.encode()
+        except Exception:
+            r.status_code = 0
+            r.url = url
+            r.text = ''
+            r.content = b''
+        return r
+
+def _new_session():
+    return requests.Session() if requests is not None else _UrllibSession()
 
 U = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
 IMG_HOST = "https://4sbase64.dt188.site"
@@ -25,7 +54,7 @@ _ENTER_PATH = "/enter.html"
 
 def _discover_domain(candidates=None, timeout=10):
     candidates = candidates or _DOMAIN_CANDIDATES
-    session = requests.Session()
+    session = _new_session()
     session.headers.update({"User-Agent": U, "Referer": ""})
     for domain in candidates:
         try:
@@ -80,20 +109,29 @@ def _py_aes_decrypt(ciphertext):
         pt = unpad(cipher.decrypt(ct), AES.block_size)
         result = pt.decode('utf-8')
         return result.strip().strip('"').strip("'")
-    except ImportError:
-        try:
-            from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
-            from cryptography.hazmat.primitives import padding
-            cipher = Cipher(algorithms.AES(key), modes.CBC(iv))
-            decryptor = cipher.decryptor()
-            ct = base64.b64decode(ciphertext)
-            pt = decryptor.update(ct) + decryptor.finalize()
-            unpadder = padding.PKCS7(128).unpadder()
-            pt = unpadder.update(pt) + unpadder.finalize()
-            result = pt.decode('utf-8')
-            return result.strip().strip('"').strip("'")
-        except ImportError:
-            print("[R3]缺少加密库，请安装: pip install pycryptodome")
+    except Exception:
+        pass
+    try:
+        from Cryptodome.Cipher import AES
+        from Cryptodome.Util.Padding import unpad
+        cipher = AES.new(key, AES.MODE_CBC, iv)
+        ct = base64.b64decode(ciphertext)
+        pt = unpad(cipher.decrypt(ct), AES.block_size)
+        result = pt.decode('utf-8')
+        return result.strip().strip('"').strip("'")
+    except Exception:
+        pass
+    try:
+        from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+        from cryptography.hazmat.primitives import padding
+        cipher = Cipher(algorithms.AES(key), modes.CBC(iv))
+        decryptor = cipher.decryptor()
+        ct = base64.b64decode(ciphertext)
+        pt = decryptor.update(ct) + decryptor.finalize()
+        unpadder = padding.PKCS7(128).unpadder()
+        pt = unpadder.update(pt) + unpadder.finalize()
+        result = pt.decode('utf-8')
+        return result.strip().strip('"').strip("'")
     except Exception:
         pass
 
@@ -156,7 +194,7 @@ SUB = [
 
 class Spider(_B):
     def init(self, ext=""):
-        self.s = requests.Session()
+        self.s = _new_session()
         self.s.headers.update({"User-Agent": U})
         self.cache = {}
         

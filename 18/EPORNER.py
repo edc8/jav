@@ -6,7 +6,11 @@ import re
 import urllib.parse
 from base64 import b64decode, b64encode
 sys.path.append('..')
-from base.spider import Spider
+try:
+    from base.spider import Spider
+except Exception:
+    class Spider:
+        pass
 
 class Spider(Spider):
     def init(self, extend=""):
@@ -23,8 +27,8 @@ class Spider(Spider):
     def getName(self):
         return "EP涩"
 
-    def isVideoFormat(self, url): 
-        return True
+    def isVideoFormat(self, url):
+        return bool(url) and any(x in str(url).lower() for x in ('.m3u8', '.mp4', '.ts', '.mkv', '.webm'))
 
     def manualVideoCheck(self): 
         return False
@@ -40,6 +44,7 @@ class Spider(Spider):
             {"type_id": "/top-rated/", "type_name": "最高评分"},
             {"type_id": "/cat/4k-porn/", "type_name": "4K"},
         ]
+        result['filters'] = {}
         return result
 
     def homeVideoContent(self):
@@ -51,7 +56,7 @@ class Spider(Spider):
     def categoryContent(self, tid, pg, filter, extend):
         result = {}
         params = self._map_tid_to_api(tid)
-        videos = self._api_search(page=int(pg), **params)
+        videos = self._api_search(page=int(pg or 1), **params)
         result['list'] = videos
         result['page'] = pg
         result['pagecount'] = 9999
@@ -61,7 +66,7 @@ class Spider(Spider):
 
     def searchContent(self, key, quick, pg="1"):
         result = {}
-        videos = self._api_search(query=key or "all", page=int(pg), order="latest", gay="0")
+        videos = self._api_search(query=key or "all", page=int(pg or 1), order="latest", gay="0")
         result['list'] = videos
         result['page'] = pg
         result['pagecount'] = 9999
@@ -70,12 +75,16 @@ class Spider(Spider):
         return result
 
     def detailContent(self, ids):
-        result = {}
-        url = ids[0]
+        result = {"list": []}
+        if not ids:
+            return result
+        url = ids[0] if isinstance(ids, (list, tuple)) else ids
         if not url.startswith('http'): 
             url = self.host + url
         r = self.fetch(url, headers=self.headers)
-        root = self.html(r.text)
+        root = self.html(r.text or "<html></html>")
+        if root is None:
+            root = self.html("<html></html>")
         og_title = root.xpath('//meta[@property="og:title"]/@content')
         if og_title:
             title = og_title[0].replace(' - EPORNER', '').strip()
@@ -104,7 +113,10 @@ class Spider(Spider):
 
     def playerContent(self, flag, id, vipFlags):
         result = {}
-        url = self.d64(id)
+        try:
+            url = self.d64(id)
+        except Exception:
+            url = id if str(id).startswith('http') else ''
         if not url.startswith('http'):
             url = self.host + url
         r = self.fetch(url, headers=self.headers)
@@ -121,7 +133,12 @@ class Spider(Spider):
                 'Accept': 'application/json, text/javascript, */*; q=0.01'
             }
             resp = self.fetch(xhr_url, headers=xhr_headers)
-            data = json.loads(resp.text)
+            try:
+                data = json.loads(resp.text)
+            except Exception:
+                data = {}
+            if not isinstance(data, dict):
+                data = {}
             if data.get("available", True):
                 sources_block = data.get("sources", {})
                 sources = sources_block.get("mp4", {})
@@ -146,6 +163,8 @@ class Spider(Spider):
                         'Origin': self.host,
                         'Accept': '*/*'
                     }
+        if not result.get("url"):
+            result = {"parse": 1, "url": url, "header": {"User-Agent": self.headers['User-Agent'], "Referer": self.host + '/'}}
         return result
 
     def encode_base_n(self, num, n, table=None):
@@ -179,12 +198,21 @@ class Spider(Spider):
             headers = self.headers
         if timeout is None:
             timeout = self.timeout
+        last_err = None
         for _ in range(self.retries + 1):
-            resp = requests.get(url, headers=headers, timeout=timeout, verify=False, cookies=getattr(self, 'cookies', None))
-            resp.encoding = 'utf-8'
-            return resp
-            time.sleep(1)
-        raise Exception("Fetch failed")
+            try:
+                resp = requests.get(url, headers=headers, timeout=timeout, verify=False, cookies=getattr(self, 'cookies', None))
+                resp.encoding = 'utf-8'
+                return resp
+            except Exception as e:
+                last_err = e
+                time.sleep(1)
+        class _EmptyResp:
+            text = ""
+            content = b""
+            status_code = 0
+            headers = {}
+        return _EmptyResp()
 
     def _parse_video_list(self, root):
         videos = []
@@ -236,7 +264,12 @@ class Spider(Spider):
             q["gay"] = gay
         url = base + "?" + urllib.parse.urlencode(q)
         r = self.fetch(url, headers={**self.headers, 'X-Requested-With': 'XMLHttpRequest'})
-        data = json.loads(r.text)
+        try:
+            data = json.loads(r.text)
+        except Exception:
+            return []
+        if not isinstance(data, dict):
+            return []
         return self._parse_api_list(data)
 
     def _parse_api_list(self, data: dict):

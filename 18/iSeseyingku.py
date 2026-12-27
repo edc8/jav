@@ -7,8 +7,15 @@ except Exception:
     _requests = None
 
 
-class Spider:
+try:
+    from base.spider import Spider as _BaseSpider
+except Exception:
+    class _BaseSpider:
+        pass
+
+class Spider(_BaseSpider):
     def __init__(self):
+        super().__init__()
         self.site = "https://830556.iseseav101.buzz"
         self.name = "iSese影库"
         self.header = {

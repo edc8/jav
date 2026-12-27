@@ -11,17 +11,24 @@
    备用域名：yemahp / yemahq / yemahr / yemahs / yemaht (.xyz)
 """
 
-import requests
+try:
+    import requests
+except Exception:
+    requests = None
 import re
 import base64
 import json
 import sys
 import os
 import time
-import urllib3
+try:
+    import urllib3
+except Exception:
+    urllib3 = None
 from urllib.parse import quote, urljoin, unquote
 
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+if urllib3 is not None:
+    urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 sys.path.append("../../")
 try:
@@ -87,12 +94,13 @@ class Spider(Spider):
             "Chrome/120.0.0.0 Safari/537.36"
         )
         self.timeout = 15
-        self.session = requests.Session()
-        self.session.headers.update({
-            "User-Agent": self.userAgent,
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
-            "Accept-Language": "zh-CN,zh;q=0.9",
-        })
+        self.session = requests.Session() if requests is not None else None
+        if self.session is not None:
+            self.session.headers.update({
+                "User-Agent": self.userAgent,
+                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
+                "Accept-Language": "zh-CN,zh;q=0.9",
+            })
         self._domain_resolved = False
         self._ensure_verified_cookie()
 
@@ -131,6 +139,8 @@ class Spider(Spider):
         return False
 
     def _fetch_with_fallback(self, url, headers=None, retries=2):
+        if self.session is None:
+            return None
         if headers is None:
             headers = self._get_headers()
         for attempt in range(retries):
@@ -158,7 +168,7 @@ class Spider(Spider):
                         resp.raise_for_status()
                         print(f"[INFO] 已切换到: {self.siteUrl}")
                 return resp
-            except requests.exceptions.RequestException as e:
+            except Exception as e:
                 if attempt < retries - 1:
                     print(f"[WARN] 请求失败，重试 {attempt + 1}: {url}")
                     time.sleep(1)
@@ -631,12 +641,16 @@ class Spider(Spider):
             "vod_director": "",
             "vod_content": "",
             "vod_play_from": "默认",
-            "vod_play_url": f"播放${m3u8}" if m3u8 else "",
+            "vod_play_url": f"播放${m3u8}" if m3u8 else f"播放${video_id}",
         }
         result["list"] = [vod]
         return result
 
     def searchContent(self, key, quick, pg=1):
+        try:
+            pg = max(1, int(pg))
+        except Exception:
+            pg = 1
         result = {"list": []}
         url = f"{self.siteUrl}/fontsearch.php?query={quote(key)}&classid=39&orderby=newstime"
         if pg > 1:
@@ -659,14 +673,24 @@ class Spider(Spider):
             "User-Agent": self.userAgent,
             "Referer": self.siteUrl,
         }
-        if self.isVideoFormat(id):
+        if id.startswith("magnet:"):
+            result["parse"] = 0
+            result["url"] = id
+            result["header"] = headers
+        elif self.isVideoFormat(id):
+            result["parse"] = 0
+            result["url"] = id
+            result["header"] = headers
+        elif id.startswith("http"):
             result["parse"] = 0
             result["url"] = id
             result["header"] = headers
         else:
-            play_url = id if id.startswith("http") else urljoin(self.siteUrl, id)
-            result["parse"] = 0
-            result["url"] = play_url
+            # id 是视频 id（详情没抓到 m3u8 时的兜底集数），重新解析
+            classid, _, vid = id.partition("-")
+            m3u8 = self._get_video_m3u8(classid or "39", vid or id)
+            result["parse"] = 0 if m3u8 else 1
+            result["url"] = m3u8 or f"{self.siteUrl}/video.php?classid={classid or '39'}&id={vid or id}"
             result["header"] = headers
         return result
 
@@ -689,7 +713,7 @@ class Spider(Spider):
         if action == "proxy":
             url = param.get("url")
             if not url:
-                return None
+                return [404, "text/plain", ""]
             headers = {
                 "User-Agent": self.userAgent,
                 "Referer": self.siteUrl,
@@ -712,7 +736,7 @@ class Spider(Spider):
             except Exception as e:
                 print(f"[ERROR] localProxy failed: {e}")
                 return [500, "text/plain", str(e)]
-        return None
+        return [404, "text/plain", ""]
 
 
 def test():

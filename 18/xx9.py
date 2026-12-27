@@ -5,12 +5,21 @@ import json
 import time
 import base64
 
-from base.spider import Spider
+import sys
+sys.path.append('..')
+try:
+    from base.spider import Spider
+except Exception:
+    class Spider:
+        pass
 
 try:
     from Crypto.Cipher import AES
 except Exception:
-    from Cryptodome.Cipher import AES
+    try:
+        from Cryptodome.Cipher import AES
+    except Exception:
+        AES = None
 
 
 class Spider(Spider):
@@ -97,14 +106,21 @@ class Spider(Spider):
             return b
         return b[:-b[-1]]
 
+    def _aes_ecb(self, data, key, encrypt=True):
+        if AES is not None:
+            c = AES.new(key.encode('utf-8'), AES.MODE_ECB)
+            return c.encrypt(data) if encrypt else c.decrypt(data)
+        from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+        cipher = Cipher(algorithms.AES(key.encode('utf-8')), modes.ECB())
+        ctx = cipher.encryptor() if encrypt else cipher.decryptor()
+        return ctx.update(data) + ctx.finalize()
+
     def _enc(self, obj, key):
         raw = json.dumps(obj, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
-        c = AES.new(key.encode('utf-8'), AES.MODE_ECB)
-        return base64.b64encode(c.encrypt(self._pad(raw))).decode()
+        return base64.b64encode(self._aes_ecb(self._pad(raw), key, True)).decode()
 
     def _dec(self, b64, key):
-        c = AES.new(key.encode('utf-8'), AES.MODE_ECB)
-        raw = self._unpad(c.decrypt(base64.b64decode(b64)))
+        raw = self._unpad(self._aes_ecb(base64.b64decode(b64), key, False))
         return raw.decode('utf-8')
 
     def _mktime(self):

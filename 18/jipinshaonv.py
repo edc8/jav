@@ -78,12 +78,19 @@ def _looks_like_token(v):
     return bool(re.match(r"^[A-Za-z0-9_-]{24,}$", str(v or "")))
 
 
-class Spider(object):
+try:
+    from base.spider import Spider as _BaseSpider
+except Exception:
+    class _BaseSpider:
+        pass
+
+class Spider(_BaseSpider):
     """HKL/CatVod 兼容 Spider。部分运行器要求继承 base.spider.Spider，
     此处用鸭子类型实现同名接口；若你有 base.spider 环境，可改为 `from base.spider
     import Spider as Base` 并 `class Spider(Base)`。"""
 
     def __init__(self):
+        super().__init__()
         self.host = "https://xn--0809-kb2g560h.jpsn47.top/jpsn"
         self.name = "极品少女_JPSN"
         self.ext = ""

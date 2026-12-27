@@ -8,11 +8,18 @@ try:
 except Exception:
     _requests = None
 
-class Spider:
+try:
+    from base.spider import Spider as _BaseSpider
+except Exception:
+    class _BaseSpider:
+        pass
+
+class Spider(_BaseSpider):
     def getName(self):
         return self.name
 
     def __init__(self, t4_api="", **kwargs):
+        super().__init__()
         self.t4_api = t4_api or kwargs.get("t4_api", "")
         self.site = "https://xrpm.eu.cc"
         self.name = "向上影院"
@@ -171,7 +178,9 @@ class Spider:
         for tid, parsed in self._filter_cache.items():
             if parsed:
                 filters[tid] = parsed
-        self._category_tree = (cats, filters)
+        if cats:
+            self._preset_cats = cats
+        self._category_tree = (cats or self._preset_cats, filters)
         vod_list = self._extract_list(html)
         out = {"class": cats or self._preset_cats, "list": vod_list}
         if filters:

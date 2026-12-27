@@ -82,7 +82,7 @@ class Spider(Spider):
         return result
 
     def homeVideoContent(self):
-        return {}
+        return {"list": []}
 
     def categoryContent(self, tid, pg, filter, extend):
         result = {}

@@ -3,9 +3,13 @@
 
 import json
 import re
-from urllib.parse import unquote, urljoin
+from urllib.parse import unquote, urljoin, quote
 
-from base.spider import Spider as BaseSpider
+try:
+    from base.spider import Spider as BaseSpider
+except Exception:
+    class BaseSpider:
+        pass
 
 
 class Spider(BaseSpider):
@@ -19,7 +23,7 @@ class Spider(BaseSpider):
         self.options = options if isinstance(options, dict) else {}
         self.base = str(self.options.get("base_url") or "https://boutiquefire.xyz").rstrip("/")
         self.headers = {
-            "User-Agent": self.net.getUserAgent(),
+            "User-Agent": self.net.getUserAgent() if getattr(self, "net", None) else "Mozilla/5.0",
             "Referer": self.base + "/",
             "Accept": "application/json, text/html, */*;q=0.8",
             "X-Requested-With": "XMLHttpRequest",
@@ -32,7 +36,8 @@ class Spider(BaseSpider):
                 {"type_id": "0", "type_name": "最新"},
                 {"type_id": "20", "type_name": "国产视频"},
                 {"type_id": "21", "type_name": "中文字幕"},
-            ]
+            ],
+            "filters": {},
         }
 
     def categoryContent(self, tid, pg, filter, extend):
@@ -42,7 +47,27 @@ class Spider(BaseSpider):
             items, total, limit = self._list_ajax(pg)
         else:
             items, total, limit = self._list_type_html(tid, pg)
-        return self.page(items, pg, limit, total)
+        page = int(pg)
+        if total and limit:
+            pagecount = (total + limit - 1) // limit
+        else:
+            pagecount = page + 1 if items else page
+        return {"list": items, "page": page, "pagecount": max(pagecount, page),
+                "limit": limit, "total": total}
+
+    def searchContent(self, key, quick, pg="1"):
+        pg = str(pg or "1")
+        wd = quote(str(key or "").strip())
+        if pg == "1":
+            path = "/index.php/vod/search/wd/%s.html" % wd
+        else:
+            path = "/index.php/vod/search/wd/%s/page/%s.html" % (wd, pg)
+        html = self._text(self.base + path)
+        items = self._parse_cards(html) if html else []
+        page = int(pg)
+        return {"list": items, "page": page,
+                "pagecount": page + 1 if items else page,
+                "limit": len(items) or 48, "total": 0}
 
     def detailContent(self, ids):
         if not ids:
@@ -113,11 +138,17 @@ class Spider(BaseSpider):
             )
         except Exception:
             data = None
-        if not isinstance(data, dict) or int(data.get("code") or 0) != 1:
+        try:
+            code = int(data.get("code") or 0) if isinstance(data, dict) else 0
+        except Exception:
+            code = 0
+        if not isinstance(data, dict) or code != 1:
             return [], 0, 10
         rows = data.get("list") or []
         items = []
         for row in rows:
+            if not isinstance(row, dict):
+                continue
             vid = str(row.get("vod_id") or "").strip()
             if not vid:
                 continue
@@ -129,7 +160,10 @@ class Spider(BaseSpider):
                     "vod_remarks": str(row.get("vod_remarks") or ""),
                 }
             )
-        total = int(data.get("total") or len(items))
+        try:
+            total = int(data.get("total") or len(items))
+        except Exception:
+            total = len(items)
         return items, total, 10
 
     def _list_type_html(self, tid, pg):
@@ -140,6 +174,14 @@ class Spider(BaseSpider):
         html = self._text(self.base + path)
         if not html:
             return [], 0, 48
+        items = self._parse_cards(html)
+        total = 0
+        m = re.search(r"共计\s*(\d+)\s*个视频", html)
+        if m:
+            total = int(m.group(1))
+        return items, total, 48
+
+    def _parse_cards(self, html):
         items = []
         seen = set()
         for block in re.split(r'class="[^"]*video[^"]*"', html)[1:]:
@@ -161,13 +203,7 @@ class Spider(BaseSpider):
                 pic = self._abs(m.group(1))
             seen.add(vid)
             items.append({"vod_id": vid, "vod_name": name, "vod_pic": pic})
-        total = 0
-        m = re.search(r"共计\s*(\d+)\s*个视频", html)
-        if m:
-            total = int(m.group(1))
-        if total <= 0:
-            total = len(items)
-        return items, total, 48
+        return items
 
     def _player_url(self, html):
         if not html:

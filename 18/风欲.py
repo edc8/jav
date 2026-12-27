@@ -28,24 +28,24 @@ warnings.filterwarnings("ignore")
 try:
     import requests as _req
     _HAS_REQ = True
-except ImportError:
+except Exception:
     _HAS_REQ = False
 
 try:
     import httpx as _httpx
     _HAS_HTTPX = True
-except ImportError:
+except Exception:
     _HAS_HTTPX = False
 
 try:
     from bs4 import BeautifulSoup
     _HAS_BS4 = True
-except ImportError:
+except Exception:
     _HAS_BS4 = False
 
 try:
     from base.spider import Spider as BaseSpider
-except ImportError:
+except Exception:
     class BaseSpider:
         pass
 

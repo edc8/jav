@@ -548,4 +548,4 @@ class Spider(BaseSpider):
             return None
 
     def liveContent(self, url):
-        pass
+        return ""

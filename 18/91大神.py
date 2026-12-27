@@ -112,7 +112,7 @@ class Spider(Spider):
             return resp
         except Exception as e:
             print(f"[ERROR] fetch {url} failed: {e}")
-            return None
+            return [404, "text/plain", ""]
 
     def _parse_list_page(self, html_text: str) -> list:
         """解析列表页HTML，提取视频条目"""
@@ -261,6 +261,10 @@ class Spider(Spider):
         return result
 
     def categoryContent(self, tid, pg, filter, extend):
+        try:
+            pg = max(1, int(pg))
+        except Exception:
+            pg = 1
         result = {"list": [], "page": pg, "pagecount": 0, "limit": _PAGE_SIZE, "total": 0}
 
         if tid == "0" or not tid:
@@ -347,7 +351,7 @@ class Spider(Spider):
             "vod_director": "",
             "vod_content": title,
             "vod_play_from": "默认",
-            "vod_play_url": "",
+            "vod_play_url": f"播放${video_id}",
         }
 
         if m3u8:
@@ -357,6 +361,10 @@ class Spider(Spider):
         return result
 
     def searchContent(self, key, quick, pg=1):
+        try:
+            pg = max(1, int(pg))
+        except Exception:
+            pg = 1
         result = {"list": []}
         url = self.siteUrl + f"/?s={quote(key)}"
         if pg > 1:
@@ -391,10 +399,19 @@ class Spider(Spider):
             result["parse"] = 0
             result["url"] = id
             result["header"] = headers
-        else:
-            # id 是 m3u8 直链
+        elif id.startswith("http"):
             result["parse"] = 0
             result["url"] = id
+            result["header"] = headers
+        else:
+            # id 是视频 id（详情页没抓到 m3u8 时的兜底集数），重新抓详情解析
+            m3u8 = ""
+            resp = self.fetch(self.siteUrl + f"/content-{id}.html")
+            if resp:
+                m = re.search(r"url:\s*'([^']+\.m3u8[^']*)'", resp.text)
+                m3u8 = m.group(1) if m else ""
+            result["parse"] = 0 if m3u8 else 1
+            result["url"] = m3u8 or (self.siteUrl + f"/content-{id}.html")
             result["header"] = headers
         return result
 

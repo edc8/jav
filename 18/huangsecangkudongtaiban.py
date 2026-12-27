@@ -63,8 +63,15 @@ class Spider(BaseSpider):
         super().__init__()
         self._debug = True
         self._categories_cache = list(self.DEFAULT_CATEGORIES)
-        self.host = self._detect_working_host()
-        self._log(f'当前域名: {self.host}')
+        # 先用首选域名立即返回，探测放后台，避免壳加载时同步探 6 个域名卡死
+        self.host = self.HOSTS[0]
+        def _bg_detect():
+            try:
+                self.host = self._detect_working_host()
+                self._log(f'当前域名: {self.host}')
+            except Exception:
+                pass
+        threading.Thread(target=_bg_detect, daemon=True).start()
 
     def _log(self, msg):
         if self._debug: print(f'[hsck] {msg}')
@@ -74,12 +81,12 @@ class Spider(BaseSpider):
         for host in self.HOSTS:
             try:
                 # 先测首页
-                r = self.session.get(host, timeout=8, verify=False, allow_redirects=True)
+                r = self.session.get(host, timeout=3, verify=False, allow_redirects=True)
                 if r.status_code == 200 and len(r.text) > 2000:
                     final_host = r.url.rstrip('/')
                     # 再测一个内页，看是否会被重定向到首页（壳站特征）
                     test_url = f'{final_host}/vodtype/1-1.html'
-                    r2 = self.session.get(test_url, timeout=8, verify=False, allow_redirects=True)
+                    r2 = self.session.get(test_url, timeout=3, verify=False, allow_redirects=True)
                     # 如果内页最终URL变成纯域名（路径丢失），说明是壳站，跳过
                     if r2.url.rstrip('/').endswith(('.com', '.xyz', '.net', '.us', '.cc')) and urlparse(r2.url).path in ('', '/'):
                         self._log(f'探测到壳站(内页301丢路径): {host} -> {r2.url}')
@@ -106,11 +113,14 @@ class Spider(BaseSpider):
         self.session.verify = False
         self.session.headers.update(self._get_headers())
         _start_proxy()
-        text = self._fetch(self.host + '/')
-        if text and len(text) > 2000:
-            self._update_categories(text)
-        else:
-            self._log('首页加载失败或内容太短，使用默认分类')
+        def _bg_warm():
+            try:
+                text = self._fetch(self.host + '/')
+                if text and len(text) > 2000:
+                    self._update_categories(text)
+            except Exception:
+                pass
+        threading.Thread(target=_bg_warm, daemon=True).start()
 
     def _get_headers(self, referer=None):
         return {
@@ -130,7 +140,7 @@ class Spider(BaseSpider):
         for attempt in range(retries):
             try:
                 headers = self._get_headers(referer or self.host + '/')
-                r = self.session.get(url, headers=headers, timeout=15, verify=False)
+                r = self.session.get(url, headers=headers, timeout=10, verify=False)
                 # 【修复】检测是否被重定向到不同域名（壳站跳转）
                 final_url = r.url
                 parsed_final = urlparse(final_url)
@@ -144,7 +154,7 @@ class Spider(BaseSpider):
                     if parsed_final.path in ('', '/'):
                         corrected_url = urljoin(new_host, parsed_req.path + ('?' + parsed_req.query if parsed_req.query else ''))
                         self._log(f'路径丢失，修正URL: {corrected_url}')
-                        r = self.session.get(corrected_url, headers=self._get_headers(referer or new_host + '/'), timeout=15, verify=False)
+                        r = self.session.get(corrected_url, headers=self._get_headers(referer or new_host + '/'), timeout=10, verify=False)
                         final_url = r.url
                 if r.status_code == 200 and len(r.text) > 1000:
                     r.encoding = 'utf-8'
@@ -160,7 +170,7 @@ class Spider(BaseSpider):
             if h == self.host: continue
             try:
                 new_url = urljoin(h, urlparse(url).path + ('?'+urlparse(url).query if urlparse(url).query else ''))
-                r = self.session.get(new_url, headers=self._get_headers(referer or h+'/'), timeout=15)
+                r = self.session.get(new_url, headers=self._get_headers(referer or h+'/'), timeout=10)
                 if r.status_code == 200 and len(r.text) > 1000:
                     self.host = h
                     r.encoding = 'utf-8'
@@ -425,7 +435,7 @@ class Spider(BaseSpider):
             for retry in range(3):
                 try:
                     self._log(f'请求 count.php (重试{retry}): id={aid}, sid={asid}, nid={anid}')
-                    r = self.session.post(count_url, data=data, headers=headers, timeout=15)
+                    r = self.session.post(count_url, data=data, headers=headers, timeout=10)
                     self._log(f'count.php 响应: {r.status_code}, 内容: {r.text[:200]}')
                     if r.status_code == 200:
                         try:

@@ -16,9 +16,14 @@ except ImportError:
 try:
     from curl_cffi import requests as _cf_requests
     _HAS_CFFI = True
-except ImportError:
+    _py_requests = None
+except Exception:
+    _cf_requests = None
     _HAS_CFFI = False
-    import requests as _py_requests
+    try:
+        import requests as _py_requests
+    except Exception:
+        _py_requests = None
 
 UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2 Mobile/15E148 Safari/604.1"
 NAV_HEADERS = {
@@ -235,7 +240,7 @@ class Spider(_BaseSpider):
         if _HAS_CFFI:
             self._session = _cf_requests.Session()
             self._session.headers.update(NAV_HEADERS)
-        else:
+        elif _py_requests is not None:
             self._session = _py_requests.Session()
             self._session.headers.update(NAV_HEADERS)
         return self._session
@@ -264,10 +269,21 @@ class Spider(_BaseSpider):
             except Exception:
                 pass
         try:
-            r = self._session.get(url, timeout=timeout, allow_redirects=True)
-            if r.status_code == 200:
-                self._cache_put(cache_key, r.text)
-                return r.text
+            if self._session is not None:
+                r = self._session.get(url, timeout=timeout, allow_redirects=True)
+                if r.status_code == 200:
+                    self._cache_put(cache_key, r.text)
+                    return r.text
+        except Exception:
+            pass
+        try:
+            import urllib.request
+            req = urllib.request.Request(url, headers=dict(NAV_HEADERS, **{"User-Agent": UA}))
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                if r.status == 200:
+                    text = r.read().decode("utf-8", "ignore")
+                    self._cache_put(cache_key, text)
+                    return text
         except Exception:
             pass
         return ""

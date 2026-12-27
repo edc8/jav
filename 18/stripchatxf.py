@@ -57,7 +57,7 @@ class Spider(Spider):
     def isVideoFormat(self, url): pass
     def manualVideoCheck(self): pass
     def destroy(self): pass
-    def homeVideoContent(self): pass
+    def homeVideoContent(self): return {"list": []}
 
     def datetime_utc8(self, s, fmt): return (datetime.strptime(s, '%Y-%m-%dT%H:%M:%SZ') + timedelta(hours=8)).strftime(fmt)
 

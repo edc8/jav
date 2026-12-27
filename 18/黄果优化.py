@@ -34,7 +34,7 @@ try:
     import requests as rq
     rq.packages.urllib3.disable_warnings()
 except Exception:
-    pass
+    rq = None
 
 try:
     from bs4 import BeautifulSoup
@@ -740,7 +740,7 @@ class Spider(Spider):
         # （<a> 文本含"正在播放"等状态词、图标字符、HTML 实体，不可靠）
         eps = []
         seen = set()
-        ep_re = (r'href="(/video/' + re.escape(vid)
+        ep_re = (r'href="(/video/' + re.escape(vid or '')
                  + r'/[^"]*?)"[^>]*>(.*?)</a>')
         _ep_num_re = re.compile(r'/(?:ep-?|episode-?|p|play-?)(\d+)/?', re.I)
         _fallback_seq = [0]

@@ -129,7 +129,13 @@ def _norm_ids(ids):
     if isinstance(ids, (list, tuple)): return [str(i) for i in ids]
     return [str(ids)]
 
-class Spider:
+try:
+    from base.spider import Spider as _BaseSpider
+except Exception:
+    class _BaseSpider:
+        pass
+
+class Spider(_BaseSpider):
     def getDependence(self): return []
     def init(self, extend=""):
         self.extend = {}

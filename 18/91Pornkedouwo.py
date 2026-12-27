@@ -197,7 +197,9 @@ class Spider(BaseSpider):
             time.sleep(3)
             text = self._fetch(self.host)
         if text:
-            self._cached_categories = self._load_categories(text)
+            _cats = self._load_categories(text)
+            if _cats:
+                self._cached_categories = _cats
 
     def _get_headers(self, referer=None):
         h = {
@@ -333,13 +335,15 @@ class Spider(BaseSpider):
     def homeContent(self, filter):
         try:
             text = self._fetch(self.host)
-            if text: self._cached_categories = self._load_categories(text)
+            cats_new = self._load_categories(text) if text else []
+            if cats_new:
+                self._cached_categories = cats_new
             cats = self._cached_categories or []
             items = self._get_list(cats[0]['type_id'], 1) if cats else []
-            return {'class': cats, 'list': items}
+            return {'class': cats, 'filters': {}, 'list': items}
         except Exception as e:
             self._log(f'homeContent: {e}')
-            return {'class': [], 'list': []}
+            return {'class': self._cached_categories or [], 'filters': {}, 'list': []}
 
     def homeVideoContent(self):
         if self._cached_categories:

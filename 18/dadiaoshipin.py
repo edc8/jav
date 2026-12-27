@@ -97,7 +97,7 @@ class Spider(BaseSpider):
 
     def __init__(self):
         super().__init__()
-        self._categories_cache = None
+        self._categories_cache = []
         self._zone_map = {}
         self._sub_cat_names = {}
         self._debug = True
@@ -128,9 +128,14 @@ class Spider(BaseSpider):
         self.session.verify = False
         self.session.headers.update(self._get_headers())
         _start_proxy()
-        text = self._fetch(self.host)
-        if text:
-            self._load_categories(text)
+        def _bg_warm():
+            try:
+                text = self._fetch(self.host)
+                if text:
+                    self._load_categories(text)
+            except Exception:
+                pass
+        threading.Thread(target=_bg_warm, daemon=True).start()
 
     def _get_headers(self, referer=None):
         headers = {
@@ -178,8 +183,8 @@ class Spider(BaseSpider):
         if not text:
             self._log('首页HTML为空，无法加载分类')
             return []
-        self._zone_map = {}
-        self._sub_cat_names = {}
+        _zone_map = {}
+        _sub_cat_names = {}
 
         # 按 zone-tag 与 cate-items 顺序配对提取
         zone_names = re.findall(r'<div class="zone-tag">\s*(.*?)\s*</div>', text)
@@ -196,9 +201,9 @@ class Spider(BaseSpider):
                     if not name:
                         continue
                     tids.append(tid)
-                    self._sub_cat_names[tid] = name
+                    _sub_cat_names[tid] = name
                 if tids:
-                    self._zone_map[zone_name] = tids
+                    _zone_map[zone_name] = tids
                     self._log(f'区域[{zone_name}]: {len(tids)} 个子分类')
         else:
             self._log('区域配对失败，启用兜底提取')
@@ -208,13 +213,16 @@ class Spider(BaseSpider):
                 if not name or tid in seen_tid:
                     continue
                 seen_tid.add(tid)
-                self._sub_cat_names[tid] = name
-            if self._sub_cat_names:
-                all_tids = list(self._sub_cat_names.keys())
-                self._zone_map['全部视频'] = all_tids
+                _sub_cat_names[tid] = name
+            if _sub_cat_names:
+                all_tids = list(_sub_cat_names.keys())
+                _zone_map['全部视频'] = all_tids
                 self._log(f'兜底提取: {len(all_tids)} 个分类归入"全部视频"')
 
-        self._categories_cache = list(self._zone_map.keys())
+        if _zone_map:
+            self._zone_map = _zone_map
+            self._sub_cat_names = _sub_cat_names
+            self._categories_cache = list(_zone_map.keys())
         self._log(f'分类加载完成: 共 {len(self._categories_cache)} 个区域')
         return self._categories_cache
 

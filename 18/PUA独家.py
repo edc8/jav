@@ -206,7 +206,8 @@ class Spider(Spider):
                     continue
                 seen.add(tid)
                 classes.append({"type_id": tid, "type_name": tname})
-        return classes
+        # 导航抓不到时用代码里已知的首页分类 11 兜底，别让首页空白
+        return classes or [{"type_id": "11", "type_name": "全部"}]
 
     def categoryContent(self, tid, pg, *args):
         """分类内容"""

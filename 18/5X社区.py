@@ -3,7 +3,10 @@
 import sys, re, json, time, base64, hashlib, threading, http.server, socket, struct
 from urllib.parse import urljoin, quote, unquote
 from concurrent.futures import ThreadPoolExecutor
-import requests
+try:
+    import requests
+except Exception:
+    requests = None
 
 sys.path.append('..')
 try:
@@ -675,9 +678,15 @@ class Spider(Spider):
 
     def _raww(self, url, hd, timeout, box):
         try:
-            r = self._sess().get(url, headers=hd, timeout=(5, timeout), allow_redirects=True)
-            r.encoding = 'utf-8'
-            t = r.text if r.status_code == 200 else ''
+            if requests is None:
+                import urllib.request as _ur
+                req = _ur.Request(url, headers=hd)
+                with _ur.urlopen(req, timeout=timeout) as resp:
+                    t = resp.read().decode('utf-8', 'ignore') if resp.status == 200 else ''
+            else:
+                r = self._sess().get(url, headers=hd, timeout=(5, timeout), allow_redirects=True)
+                r.encoding = 'utf-8'
+                t = r.text if r.status_code == 200 else ''
             if t and len(t) > 2000 and not box[0]:
                 box[0] = t
         except Exception:
@@ -819,7 +828,8 @@ class Spider(Spider):
         r = {'class': [self._ct(k, v) for k, v in self.types.items()]}
         if filter and self.filters:
             r['filters'] = self.filters
-        r['list'] = self.homeVideoContent().get('list', [])
+        # 不在 homeContent 同步抓推荐（RSS+列表串行最慢 20s+），交给壳调 homeVideoContent
+        r['list'] = []
         return r
 
     # ★必加①(方法级) 大图卡片四件套经 _cw 注入；首页推荐 /videos 30 条

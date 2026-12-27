@@ -8,8 +8,14 @@
 """
 import sys
 import re
-import requests
-from pyquery import PyQuery as pq
+try:
+    import requests
+except Exception:
+    requests = None
+try:
+    from pyquery import PyQuery as pq
+except Exception:
+    pq = None
 
 sys.path.append('..')
 try:
@@ -30,9 +36,18 @@ class Spider(Spider):
         self.site_url = "https://jlj.xbsp6.boats"
         self.publish_page_url = "https://ruv.xxkk7.com/323/"
         
-        # 2. 检查默认域名连通性，失败时才获取最新域名
-        if not self.check_site_available(self.site_url):
-            self.get_latest_site_url()
+        # 2. 域名连通性检查放后台，避免 init 同步联网卡住壳加载
+        def _bg_check():
+            try:
+                if not self.check_site_available(self.site_url):
+                    self.get_latest_site_url()
+            except Exception:
+                pass
+        try:
+            import threading
+            threading.Thread(target=_bg_check, daemon=True).start()
+        except Exception:
+            pass
 
     def isVideoFormat(self, url):
         return False
@@ -76,6 +91,26 @@ class Spider(Spider):
 
     def _get_items_from_html(self, html_str, base_url=""):
         videos = []
+        if pq is None:
+            # pyquery 缺失时用正则解析 #posts article 块
+            try:
+                for block in re.findall(r'<article\b.*?</article>', html_str or '', re.S | re.I):
+                    tm = re.search(r'<h2[^>]*>(.*?)</h2>', block, re.S | re.I)
+                    title = re.sub(r'<[^>]+>', '', tm.group(1)).strip() if tm else ''
+                    am = re.search(r'<a[^>]+href="([^"]+)"', block, re.I)
+                    href = am.group(1) if am else ''
+                    im = (re.search(r'<img[^>]+data-src="([^"]+)"', block, re.I)
+                          or re.search(r'<img[^>]+src="([^"]+)"', block, re.I))
+                    img = im.group(1) if im else ''
+                    if not title and not href:
+                        continue
+                    if href and not href.startswith("http"):
+                        href = base_url + ("" if href.startswith("/") else "/") + href
+                    videos.append({"vod_id": href, "vod_name": title,
+                                   "vod_pic": img, "vod_remarks": ""})
+            except Exception as e:
+                print(f"Parse error: {e}")
+            return videos
         try:
             doc = pq(html_str)
             for item in doc("#posts article").items():

@@ -8,20 +8,20 @@ from urllib.parse import quote, unquote, urljoin
 
 try:
     from lxml import etree  # noqa: F401  (备用, 当前以正则解析)
-except ImportError:
+except Exception:
     etree = None
 try:
     import requests
-except ImportError:
+except Exception:
     requests = None
 try:
     import cloudscraper
-except ImportError:
+except Exception:
     cloudscraper = None
 try:
     import urllib3
     urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
-except ImportError:
+except Exception:
     pass
 
 SITE = "https://goodav17.com"
@@ -149,7 +149,7 @@ def _get_max_page(html):
 # ── HKL 框架兼容基类 (框架内运行时由 base.spider 提供) ──
 try:
     from base.spider import Spider as BaseSpider
-except ImportError:
+except Exception:
     class BaseSpider(object):
         def init(self, extend=""):
             self.extend = extend
@@ -291,7 +291,28 @@ class Spider(BaseSpider):
 
     def _request(self, method, url, data=None, json=None, headers=None, timeout=None, retry=2):
         if self.s is None:
-            return _EmptyResp()
+            # requests 缺失时用 urllib 兜底，别全站空响应
+            try:
+                import urllib.request as _ur
+                body = None
+                hd = dict(self.headers)
+                if headers:
+                    hd.update(headers)
+                if json is not None:
+                    body = __import__('json').dumps(json).encode()
+                    hd['Content-Type'] = 'application/json'
+                elif data is not None:
+                    from urllib.parse import urlencode as _ue
+                    body = _ue(data).encode() if isinstance(data, dict) else data
+                req = _ur.Request(url, data=body, headers=hd, method=method.upper())
+                with _ur.urlopen(req, timeout=timeout or self.timeout) as r:
+                    resp = _EmptyResp()
+                    resp.status_code = r.status
+                    resp.text = r.read().decode('utf-8', 'ignore')
+                    resp.content = resp.text.encode()
+                    return resp
+            except Exception:
+                return _EmptyResp()
         kw = {"timeout": timeout or self.timeout}
         if headers:
             kw["headers"] = headers

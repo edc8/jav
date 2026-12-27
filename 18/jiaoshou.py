@@ -77,12 +77,16 @@ class Spider(Spider):
                 classes.append({"type_id": tid, "type_name": name})
             if "推荐" not in name and tid not in ["0", "1", "recommend", "tj"]:
                 videos += self._arr(x.get("videos"))
+        if classes:
+            self._classes_cache = classes
+        elif getattr(self, '_classes_cache', None):
+            classes = self._classes_cache
         if not videos and classes:
             videos = self._raw_category(classes[0]["type_id"], 1)
         return {"class": classes, "filters": {}, "list": self._vods(videos[:self.page_size])}
 
     def homeVideoContent(self):
-        return []
+        return {"list": []}
 
     def categoryContent(self, tid, pg, filter, extend):
         if str(tid) in ["0", "1", "recommend", "tj"]:

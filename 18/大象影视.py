@@ -539,19 +539,23 @@ class Spider(BaseSpider):
         """
         vid = ids[0] if ids else ""
         if not vid:
-            return {}
+            return {"list": []}
+        try:
+            vid = int(vid)
+        except Exception:
+            return {"list": []}
 
         resp = self.cfg["response"]
 
         data = self._post_json(self.apiUrl, {
             "command": "WEB_GET_INFO_DETAIL",
             "type_Mid": 1,
-            "id": int(vid),
+            "id": vid,
             "languageType": "CN",
         })
 
         if not data or "data" not in data:
-            return {}
+            return {"list": []}
 
         d = data["data"]
         vod = d.get(resp["detail_field"], {})
@@ -598,13 +602,20 @@ class Spider(BaseSpider):
         vid = id
         if not vid:
             return {"parse": 0, "url": ""}
+        try:
+            vid = int(vid)
+        except Exception:
+            # id 已是直链时直接播
+            if str(id).startswith("http"):
+                return {"parse": 0, "url": id, "header": {}}
+            return {"parse": 0, "url": ""}
 
         resp = self.cfg["response"]
 
         data = self._post_json(self.apiUrl, {
             "command": "WEB_GET_INFO_DETAIL",
             "type_Mid": 1,
-            "id": int(vid),
+            "id": vid,
             "languageType": "CN",
         })
 
@@ -635,29 +646,8 @@ class Spider(BaseSpider):
             },
         }
 
-    def searchContent(self, key: str, quick: bool) -> Dict:
-        """
-        搜索接口
-        key: 搜索关键词
-        """
-        data = self._post_json(self.apiUrl, {
-            "command": "WEB_GET_INFO",
-            "pageNumber": 1,
-            "RecordsPage": self.cfg["pagination"]["page_size"],
-            "typeId": 0,
-            "typeMid": 1,
-            "languageType": "CN",
-            "content": key,
-            "type": 1,
-        })
-
-        videos = []
-        if data and "data" in data:
-            resp = self.cfg["response"]
-            for item in data["data"].get(resp["list_field"], []):
-                videos.append(self._parse_video_item(item))
-
-        return {"list": videos}
+    def searchContent(self, key: str, quick: bool, page=1) -> Dict:
+        return self.searchContentPage(key, quick, page or 1)
 
     def searchContentPage(self, key: str, quick: bool, page: int) -> Dict:
         """搜索分页接口"""

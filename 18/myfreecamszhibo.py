@@ -18,8 +18,15 @@ except Exception:
     import urllib.request
 
 
-class Spider:
+try:
+    from base.spider import Spider as _BaseSpider
+except Exception:
+    class _BaseSpider:
+        pass
+
+class Spider(_BaseSpider):
     def __init__(self):
+        super().__init__()
         self.host = "https://app.myfreecams.com"
         self.web = "https://www.myfreecams.com"
         self.ua = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/124 Mobile Safari/537.36"
