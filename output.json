@@ -803,15 +803,6 @@
             "filterable": 1
         },
         {
-            "key": "py_sifangyanjiusuo",
-            "name": "🐍 sifangyanjiusuo",
-            "type": 3,
-            "api": "https://gh-proxy.org/https://raw.githubusercontent.com/edc8/jav/main/18/sifangyanjiusuo.py",
-            "searchable": 1,
-            "quickSearch": 1,
-            "filterable": 1
-        },
-        {
             "key": "py_抖阴",
             "name": "🐍 抖阴",
             "type": 3,
