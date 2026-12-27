@@ -1136,15 +1136,6 @@
             "filterable": 1
         },
         {
-            "key": "py_七区",
-            "name": "🐍 七区",
-            "type": 3,
-            "api": "https://gh-proxy.org/https://raw.githubusercontent.com/edc8/jav/main/18/七区.py",
-            "searchable": 1,
-            "quickSearch": 1,
-            "filterable": 1
-        },
-        {
             "key": "py_51吃瓜",
             "name": "🐍 51吃瓜",
             "type": 3,
@@ -1338,15 +1329,6 @@
             "name": "🐍 lissavcn",
             "type": 3,
             "api": "https://gh-proxy.org/https://raw.githubusercontent.com/edc8/jav/main/18/lissavcn.py",
-            "searchable": 1,
-            "quickSearch": 1,
-            "filterable": 1
-        },
-        {
-            "key": "py_快乐星球",
-            "name": "🐍 快乐星球",
-            "type": 3,
-            "api": "https://gh-proxy.org/https://raw.githubusercontent.com/edc8/jav/main/18/快乐星球.py",
             "searchable": 1,
             "quickSearch": 1,
             "filterable": 1
