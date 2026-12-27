@@ -1883,15 +1883,6 @@
             "filterable": 1
         },
         {
-            "key": "py_CEOTV",
-            "name": "🐍 CEOTV",
-            "type": 3,
-            "api": "https://gh-proxy.org/https://raw.githubusercontent.com/edc8/jav/main/18/CEOTV.py",
-            "searchable": 1,
-            "quickSearch": 1,
-            "filterable": 1
-        },
-        {
             "key": "py_5X社区",
             "name": "🐍 5X社区",
             "type": 3,
