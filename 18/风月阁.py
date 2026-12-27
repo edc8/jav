@@ -4,9 +4,6 @@ import json
 import gzip
 import html as html_lib
 import base64
-import zlib
-import ssl
-import http.cookiejar
 import urllib.parse
 import urllib.request
 
@@ -40,18 +37,6 @@ class Spider(_BaseSpider):
         self.filters = {}
         for c in self.classes:
             self.filters[c["type_id"]] = []
-        self.ctx = ssl.create_default_context()
-        self.ctx.check_hostname = False
-        self.ctx.verify_mode = ssl.CERT_NONE
-        try:
-            self.ctx.set_ciphers('DEFAULT@SECLEVEL=1')
-        except Exception:
-            pass
-        self.cj = http.cookiejar.CookieJar()
-        self.opener = urllib.request.build_opener(
-            urllib.request.HTTPCookieProcessor(self.cj),
-            urllib.request.HTTPSHandler(context=self.ctx)
-        )
 
     def _get(self, url, referer=None):
         try:
@@ -63,16 +48,11 @@ class Spider(_BaseSpider):
             if referer:
                 headers["Referer"] = referer
             req = urllib.request.Request(url, headers=headers)
-            resp = self.opener.open(req, timeout=10)
+            resp = urllib.request.urlopen(req, timeout=10)
             self._last_url = resp.geturl()
             data = resp.read()
             if resp.headers.get("Content-Encoding") == "gzip":
                 data = gzip.decompress(data)
-            elif resp.headers.get("Content-Encoding") == "deflate":
-                try:
-                    data = zlib.decompress(data)
-                except Exception:
-                    data = zlib.decompress(data, -zlib.MAX_WBITS)
             return data.decode("utf-8", errors="ignore")
         except Exception:
             return ""
