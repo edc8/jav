@@ -196,8 +196,18 @@ class Spider(BaseSpider):
         for vid in ids:
             vid = str(vid).strip()
             detail_url = "%s/%s.html" % (self.host, vid)
-            page = self._fetch(detail_url)
+            page = self._fetch_page(detail_url)
             if not page:
+                # 详情页抓不到也不能返回空: 给播放页地址兜底, 播放时再提取/嗅探
+                result.append({
+                    "vod_id": vid,
+                    "vod_name": "风月阁" + vid,
+                    "vod_pic": "",
+                    "vod_remarks": "诊断:详情页抓取为空",
+                    "vod_content": "诊断:详情页抓取为空",
+                    "vod_play_from": "在线播放",
+                    "vod_play_url": "第01集$%s/vodplay/%s/1/1.html" % (self.host, vid),
+                })
                 continue
             tm = re.search(r'<div class="song-info"[^>]*>\s*<h3>(.*?)</h3>', page, re.S)
             if tm:
