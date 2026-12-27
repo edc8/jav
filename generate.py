@@ -2,7 +2,10 @@ import os
 import json
 
 # 基础的 GitHub 原始链接路径
-RAW_BASE_URL = "https://raw.githubusercontent.com/edc8/jav/main"
+# 用提交SHA代替main: 每次推送地址都变, gh-proxy/壳缓存不会拉到旧源文件
+import os as _os
+_REF = _os.environ.get("GITHUB_SHA") or "main"
+RAW_BASE_URL = f"https://raw.githubusercontent.com/edc8/jav/{_REF}"
 # 代理加速前缀
 PROXY_URL = "https://gh-proxy.org/"
 
