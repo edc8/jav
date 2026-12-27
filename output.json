@@ -1748,15 +1748,6 @@
             "filterable": 1
         },
         {
-            "key": "py_EBA",
-            "name": "🐍 EBA",
-            "type": 3,
-            "api": "https://gh-proxy.org/https://raw.githubusercontent.com/edc8/jav/main/18/EBA.py",
-            "searchable": 1,
-            "quickSearch": 1,
-            "filterable": 1
-        },
-        {
             "key": "py_zhuancaoxiaohua",
             "name": "🐍 zhuancaoxiaohua",
             "type": 3,
@@ -1851,15 +1842,6 @@
             "name": "🐍 dadiaoshipin",
             "type": 3,
             "api": "https://gh-proxy.org/https://raw.githubusercontent.com/edc8/jav/main/18/dadiaoshipin.py",
-            "searchable": 1,
-            "quickSearch": 1,
-            "filterable": 1
-        },
-        {
-            "key": "py_CEOTV",
-            "name": "🐍 CEOTV",
-            "type": 3,
-            "api": "https://gh-proxy.org/https://raw.githubusercontent.com/edc8/jav/main/18/CEOTV.py",
             "searchable": 1,
             "quickSearch": 1,
             "filterable": 1
