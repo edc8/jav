@@ -221,9 +221,9 @@ class Spider(BaseSpider):
                 "vod_name": "[%s] %s" % (diag, name),
                 "vod_pic": pic,
                 "vod_remarks": diag,
-                "vod_content": content,
+                "vod_content": diag + " " + content,
                 "vod_play_from": "在线播放",
-                "vod_play_url": "第01集$" + play_id,
+                "vod_play_url": ("第01集[%s]$" % diag) + play_id,
             })
         return {"list": result}
 
