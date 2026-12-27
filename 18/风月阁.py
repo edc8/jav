@@ -67,6 +67,20 @@ class Spider(BaseSpider):
         except Exception:
             return ""
 
+    def _fetch_page(self, url):
+        page = self._fetch(url)
+        if not re.search(r'href="/\d+\.html"', page or ""):
+            mobile = ("Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 "
+                      "(KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36")
+            old_ua, self.ua = self.ua, mobile
+            try:
+                retry = self._fetch(url)
+            finally:
+                self.ua = old_ua
+            if re.search(r'href="/\d+\.html"', retry or ""):
+                return retry
+        return page
+
     def _abs(self, url, base=None):
         url = (url or "").strip().replace("\\/", "/")
         if not url:
@@ -82,25 +96,30 @@ class Spider(BaseSpider):
         return html_lib.unescape(re.sub(r"<[^>]+>", "", s or "")).strip()
 
     def _parse_list(self, page):
-        """列表页: <a href="/{id}.html" style="background-image:url(封面)"> + 标题链接"""
+        """探站结构: 封面链接(空文字, CSS背景图) + h6 内同 href 标题链接。
+        不要求封面必须在链接标签里, 封面从条目附近的背景图/img 里找, 找不到也保留条目。"""
         if not page:
             return []
-        titles = {}
+        result, seen, prev_end = [], set(), 0
         for m in re.finditer(r'<a\s+[^>]*href="/(\d+)\.html"[^>]*>([^<]+)</a>', page):
-            titles.setdefault(m.group(1), m.group(2).strip())
-        result, seen = [], set()
-        for m in re.finditer(r'<a\s+[^>]*href="/(\d+)\.html"[^>]*>', page):
-            vid = m.group(1)
-            if vid in seen:
-                continue
-            cover = re.search(r"background-image:\s*url\(['\"]?([^'\")]+)", m.group(0))
-            if not cover:
+            vid, name = m.group(1), self._text(m.group(2))
+            if vid in seen or not name:
                 continue
             seen.add(vid)
+            window = page[max(prev_end, m.start() - 800):m.start()]
+            prev_end = m.end()
+            pic = ""
+            for pat in (r"background(?:-image)?\s*:\s*url\(['\"]?([^'\")]+)",
+                        r'data-(?:src|original)=["\']([^"\']+)',
+                        r'<img[^>]+src=["\']([^"\']+)'):
+                hits = re.findall(pat, window, re.I)
+                if hits:
+                    pic = hits[-1]
+                    break
             result.append({
                 "vod_id": vid,
-                "vod_name": self._text(titles.get(vid, "")),
-                "vod_pic": self._abs(cover.group(1)),
+                "vod_name": name,
+                "vod_pic": self._abs(pic) if pic else "",
                 "vod_remarks": "高清",
             })
         return result
@@ -152,13 +171,13 @@ class Spider(BaseSpider):
         return {"class": self.classes, "filters": {}}
 
     def homeVideoContent(self):
-        page = self._fetch(self.host + "/vodtype/20.html")
+        page = self._fetch_page(self.host + "/vodtype/20.html")
         return {"list": self._parse_list(page)[:24]}
 
     def categoryContent(self, tid, pg, filter, extend):
         pg = max(1, int(pg)) if str(pg).isdigit() else 1
         path = "/vodtype/%s.html" % tid if pg == 1 else "/vodtype/%s-%d.html" % (tid, pg)
-        page = self._fetch(self.host + path)
+        page = self._fetch_page(self.host + path)
         lst = self._parse_list(page)
         pc = self._pagecount(page, "/vodtype/%s" % tid)
         return {"list": lst, "page": pg, "pagecount": pc, "limit": 72, "total": pc * 72}
@@ -198,7 +217,7 @@ class Spider(BaseSpider):
         pg = max(1, int(pg)) if str(pg).isdigit() else 1
         ew = urllib.parse.quote(str(key))
         path = "/s/index.html?wd=%s" % ew if pg == 1 else "/s/%s/page/%d.html" % (ew, pg)
-        page = self._fetch(self.host + path)
+        page = self._fetch_page(self.host + path)
         lst = self._parse_list(page)
         pc = self._pagecount(page, "/s/%s/page" % ew)
         return {"list": lst, "page": pg, "pagecount": pc, "limit": 72, "total": pc * 72}
