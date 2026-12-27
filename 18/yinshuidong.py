@@ -14,12 +14,12 @@ from base.spider import Spider
 
 class Spider(Spider):
     session = requests.Session()
-    host = 'https://ysd.yinsd1.sbs'
+    host = 'https://aikankan.sbs'
     headers = {
         'User-Agent': 'Mozilla/5.0 (Linux; Android 11; SM-G998B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/90.0.4430.210 Mobile Safari/537.36',
         'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
         'Accept-Language': 'zh-CN,zh;q=0.9',
-        'Referer': 'https://ysd.yinsd1.sbs/',
+        'Referer': 'https://aikankan.sbs/',
     }
 
     def getName(self): return "YSD_Spider"
@@ -30,7 +30,7 @@ class Spider(Spider):
     def init(self, extend=""):
         self.session.verify = False
         if not hasattr(self, 'host') or not self.host:
-            self.host = "https://ysd.yinsd1.sbs"
+            self.host = "https://aikankan.sbs"
 
     def _fetch(self, url):
         try:
