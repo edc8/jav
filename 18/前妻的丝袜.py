@@ -269,9 +269,15 @@ class Spider(Spider):
         return result
 
     # ==================== 5. searchContent ====================
-    def searchContent(self, key, page=1, *args):
+    def searchContent(self, key, quick=False, page="1", *args):
         result = {}
-        page = int(page)
+        # 壳传 (key, quick, pg)；旧壳传 (key, pg)，兼容两种
+        if isinstance(quick, (int, str)) and str(quick).isdigit() and page in ("1", 1, None):
+            page = quick
+        try:
+            page = max(1, int(page))
+        except Exception:
+            page = 1
         key_enc = urllib.parse.quote(key)
         url = f"{self.siteUrl}/index.php/vod/search.html?wd={key_enc}"
         if page > 1:
@@ -334,7 +340,7 @@ class Spider(Spider):
         return False
 
     def getDependence(self):
-        return "前妻の丝袜 Spider loaded"
+        return []
 
     def getName(self):
         return "前妻の丝袜"

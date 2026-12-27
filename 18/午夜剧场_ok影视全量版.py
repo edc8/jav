@@ -677,10 +677,13 @@ class Spider(BaseSpider):
 
         return {"list": details}
 
-    def searchContent(self, wd, page, *args):
+    def searchContent(self, wd, quick=False, page="1", *args):
         """搜索页"""
+        # 壳传 (key, quick, pg)；旧壳传 (key, pg)，兼容两种
+        if isinstance(quick, (int, str)) and str(quick).isdigit() and page in ("1", 1, None):
+            page = quick
         try:
-            page = int(page)
+            page = max(1, int(page))
         except Exception:
             page = 1
         if not wd:

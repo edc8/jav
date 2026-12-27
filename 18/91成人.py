@@ -207,7 +207,11 @@ class Spider(Spider):
     # ==================== 2. categoryContent ====================
     def categoryContent(self, tid, page=1, *args):
         result = {}
-        page = int(page)
+        tid = str(tid)
+        try:
+            page = max(1, int(page))
+        except Exception:
+            page = 1
         url = f"{self.siteUrl}/t/{tid}/"
         if page > 1:
             url += f"page/{page}/"
@@ -269,7 +273,9 @@ class Spider(Spider):
                 vod_name = vod_id
             if is_minor(vod_name):
                 continue
-            if play_url and '$' not in play_url:
+            if not play_url:
+                play_url = f"第1集${vod_id}"
+            elif '$' not in play_url:
                 play_url = f"第1集${play_url}"
             vod_list.append({
                 "vod_id": vod_id,
@@ -284,7 +290,24 @@ class Spider(Spider):
     # ==================== 4. playerContent ====================
     def playerContent(self, flag, id, vipFlags=None, *args):
         result = {}
-        play_url = id if id.startswith("http") else self._abs_url(id)
+        play_url = id if str(id).startswith("http") else ""
+        if not play_url:
+            # id 是视频 id（详情没抓到 m3u8 时的兜底集数），抓播放页解析
+            phtml = self._fetch(f"{self.siteUrl}/v/{id}/")
+            if phtml:
+                pa_m = re.search(r'player_aaaa\s*=\s*', phtml)
+                if pa_m and pa_m.end() < len(phtml) and phtml[pa_m.end()] == '{':
+                    try:
+                        pa, _ = json.JSONDecoder().raw_decode(phtml[pa_m.end():])
+                        play_url = pa.get('url', '')
+                    except Exception:
+                        pass
+                if not play_url:
+                    m3u8_m = re.search(r"(https?://[^\s\"'<>]+\.m3u8[^\s\"'<>]*)", phtml)
+                    play_url = m3u8_m.group(1) if m3u8_m else ""
+            if not play_url:
+                return {"parse": 1, "url": f"{self.siteUrl}/v/{id}/", "header": {
+                    "User-Agent": "Mozilla/5.0", "Referer": self.rawSite + "/"}}
         result["parse"] = 0
         result["jx"] = 0
         result["url"] = play_url
@@ -296,9 +319,15 @@ class Spider(Spider):
         return result
 
     # ==================== 5. searchContent ====================
-    def searchContent(self, key, page=1, *args):
+    def searchContent(self, key, quick=False, page="1", *args):
         result = {}
-        page = int(page)
+        # 壳传 (key, quick, pg)；旧壳传 (key, pg)，兼容两种
+        if isinstance(quick, (int, str)) and str(quick).isdigit() and page in ("1", 1, None):
+            page = quick
+        try:
+            page = max(1, int(page))
+        except Exception:
+            page = 1
         key_enc = urllib.parse.quote(key)
         url = f"{self.siteUrl}/s/wd/{key_enc}.html"
         html = self._fetch(url)
@@ -357,7 +386,7 @@ class Spider(Spider):
         return False
 
     def getDependence(self):
-        return "91成人 Spider loaded"
+        return []
 
     def getName(self):
         return "91成人"

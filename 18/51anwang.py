@@ -433,8 +433,14 @@ class Spider(BaseSpider):
             print(f"详情失败: {e}")
         return {"list": []}
 
-    def searchContent(self, key, pg, filter=False):
-        pg = int(pg) if pg else 1
+    def searchContent(self, key, quick=False, pg="1", *args):
+        # 壳传 (key, quick, pg)；旧壳传 (key, pg)，兼容两种
+        if isinstance(quick, (int, str)) and str(quick).isdigit() and pg in ("1", 1, None):
+            pg = quick
+        try:
+            pg = max(1, int(pg))
+        except Exception:
+            pg = 1
         result = {"list": [], "page": pg, "pagecount": 1, "limit": self.page_size, "total": 0}
         if not key:
             return result

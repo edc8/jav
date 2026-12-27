@@ -334,8 +334,16 @@ class Spider(Spider):
             "header": header,
         }
 
-    def searchContent(self, wd, pg, *args):
+    def searchContent(self, wd, quick=False, pg="1", *args):
         """搜索内容"""
+        # 壳传 (key, quick, pg)；旧壳传 (key, pg)，兼容两种
+        if isinstance(quick, (int, str)) and str(quick).isdigit() and pg in ("1", 1, None):
+            pg = quick
+        try:
+            pg = max(1, int(pg))
+        except Exception:
+            pg = 1
+        pg = str(pg)
         if not pg or pg == "1":
             url = self.siteUrl + f"/vodsearch/{urllib.parse.quote(wd)}----------1---.html"
         else:
