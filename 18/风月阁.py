@@ -210,12 +210,17 @@ class Spider(BaseSpider):
             cm = re.search(r"简介：(.*?)</p>", page, re.S)
             content = self._text(cm.group(1)) if cm else name
             # 详情只做本地解析: 有直链用直链, 没有给播放页地址, 播放时再提取/嗅探
-            play_id = self._extract_media(page) or "%s/vodplay/%s/1/1.html" % (self.host, vid)
+            media = self._extract_media(page)
+            play_id = media or "%s/vodplay/%s/1/1.html" % (self.host, vid)
+            iframe_m = re.search(r'<iframe[^>]+src=["\']([^"\']+)', page, re.I)
+            diag = "诊断:页%d字 直链%s iframe:%s" % (
+                len(page), "有" if media else "无",
+                (iframe_m.group(1)[:70] if iframe_m else "无"))
             result.append({
                 "vod_id": vid,
                 "vod_name": name,
                 "vod_pic": pic,
-                "vod_remarks": "高清",
+                "vod_remarks": diag,
                 "vod_content": content,
                 "vod_play_from": "在线播放",
                 "vod_play_url": "第01集$" + play_id,
