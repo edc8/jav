@@ -24,7 +24,8 @@ except ImportError:
 class Spider(SpiderBase):
     def __init__(self):
         super(Spider, self).__init__()
-        self.siteUrl = "https://rzj.ynxj9.work/"
+        # rzj.ynxj9.work 现跳转到 dqhf.ynxj4.monster（2026-12-27 真实IP核对）
+        self.siteUrl = "https://dqhf.ynxj4.monster/"
         self.tgGroup = "https://t.me/tvshare23"
         self.brandActor = "🦋 TG群: @tvshare23"
         self.brandDirector = "🦋 蝴蝶影视"
@@ -92,7 +93,7 @@ class Spider(SpiderBase):
                     text = raw.decode("utf-8")
                 except Exception:
                     text = raw.decode("latin1", errors="ignore")
-                return {"code": code, "text": text, "err": ""}
+                return {"code": code, "text": text, "err": "", "url": resp.geturl()}
         except urllib.error.HTTPError as e:
             return {"code": e.code, "text": "", "err": "HTTPError: %s" % str(e)}
         except Exception as e:
@@ -112,6 +113,66 @@ class Spider(SpiderBase):
         except Exception:
             pass
         return default
+
+    def _abs(self, url, base=""):
+        url = (url or "").strip().replace("\\/", "/")
+        if not url:
+            return ""
+        if url.startswith("//"):
+            return "https:" + url
+        if url.startswith("http"):
+            return url
+        return urllib.parse.urljoin(base or self.siteUrl, url)
+
+    def _extract_media(self, text):
+        if not text:
+            return ""
+        text = text.replace("\\/", "/")
+        for pat in (
+            r'const\s+rawUrl\s*=\s*["\']([^"\']+\.m3u8[^"\']*)["\']',
+            r'["\'](https?://[^"\']+\.m3u8[^"\']*)["\']',
+            r'["\'](//[^"\']+\.m3u8[^"\']*)["\']',
+            r'["\'](https?://[^"\']+\.mp4[^"\']*)["\']',
+        ):
+            m = re.search(pat, text, re.I)
+            if m:
+                return self._abs(html_lib.unescape(m.group(1)))
+        return ""
+
+    def _resolve_play_url(self, detail_url, html_text):
+        # 详情页本身先找直链
+        media = self._extract_media(html_text)
+        if media:
+            return media
+        # 播放页链接 /vodplay/{id}/1/1.html，详情页没有就按详情 id 拼
+        play_page = ""
+        m = re.search(r'href=["\']([^"\']*vodplay/[^"\']+)["\']', html_text or "", re.I)
+        if m:
+            play_page = self._abs(html_lib.unescape(m.group(1)), detail_url)
+        else:
+            id_m = re.search(r'/(\d+)\.html', detail_url or "")
+            if id_m:
+                play_page = "%svodplay/%s/1/1.html" % (self.siteUrl, id_m.group(1))
+        if not play_page:
+            return detail_url
+        res = self._fetch(play_page, referer=detail_url)
+        page_text = res.get("text", "")
+        media = self._extract_media(page_text)
+        if media:
+            return media
+        # 播放器 iframe（如 clj.apyhh.com），进去再找直链
+        iframe_m = re.search(r'<iframe[^>]+src=["\']([^"\']+)["\']', page_text or "", re.I)
+        if iframe_m:
+            iframe_url = self._abs(html_lib.unescape(iframe_m.group(1)), res.get("url") or play_page)
+            if iframe_url:
+                ires = self._fetch(iframe_url, referer=play_page)
+                media = self._extract_media(ires.get("text", ""))
+                if media:
+                    return media
+                # 直链仍找不到就把 iframe 播放页交给壳嗅探
+                return iframe_url
+        # 兜底：播放页交给壳嗅探（playerContent 里 parse=1）
+        return play_page
 
     # 1. 首页：纯内存毫秒级返回
     def homeContent(self, *args, **kwargs):
@@ -243,12 +304,9 @@ class Spider(SpiderBase):
 
         escaped_desc = vod_content.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
-        # 提取 m3u8 直链
-        raw_url_match = re.search(r'const\s+rawUrl\s*=\s*["\']([^"\']+\.m3u8[^"\']*)["\']', html_text, re.I)
-        if not raw_url_match:
-            raw_url_match = re.search(r'["\'](https?://[^"\']+\.m3u8[^"\']*)["\']', html_text, re.I)
-
-        play_url = raw_url_match.group(1) if raw_url_match else "http://127.0.0.1"
+        # 提取播放地址：详情直链 -> 播放页 -> 播放器 iframe -> 壳嗅探兜底
+        final_detail_url = res.get("url") or self._abs(detail_url)
+        play_url = self._resolve_play_url(final_detail_url, html_text)
 
         return {
             "list": [{
@@ -266,13 +324,11 @@ class Spider(SpiderBase):
 
     # 4. 播放器
     def playerContent(self, flag, id, vipFlags):
-        stream_url = str(id).strip()
-        if stream_url.startswith("/"):
-            base_root = re.match(r'(https?://[^/]+)', self.siteUrl).group(1)
-            stream_url = base_root + stream_url
-
+        stream_url = self._abs(str(id).strip())
+        is_media = any(k in stream_url.lower() for k in (".m3u8", ".mp4", ".flv", ".mkv"))
         return {
-            "parse": 0,
+            # 直链直接播；播放页/iframe 页交给壳嗅探
+            "parse": 0 if is_media else 1,
             "playUrl": "",
             "url": stream_url,
             "header": json.dumps({"User-Agent": self._ua, "Referer": self.siteUrl})
