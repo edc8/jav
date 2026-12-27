@@ -488,15 +488,6 @@
             "filterable": 1
         },
         {
-            "key": "py_yigequ",
-            "name": "🐍 yigequ",
-            "type": 3,
-            "api": "https://gh-proxy.org/https://raw.githubusercontent.com/edc8/jav/main/18/yigequ.py",
-            "searchable": 1,
-            "quickSearch": 1,
-            "filterable": 1
-        },
-        {
             "key": "py_yinghuachuanmei",
             "name": "🐍 yinghuachuanmei",
             "type": 3,
