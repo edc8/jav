@@ -140,39 +140,17 @@ class Spider(SpiderBase):
         return ""
 
     def _resolve_play_url(self, detail_url, html_text):
-        # 详情页本身先找直链
+        # 详情阶段只做本地解析，不额外发请求，避免详情超时变空
         media = self._extract_media(html_text)
         if media:
             return media
-        # 播放页链接 /vodplay/{id}/1/1.html，详情页没有就按详情 id 拼
-        play_page = ""
         m = re.search(r'href=["\']([^"\']*vodplay/[^"\']+)["\']', html_text or "", re.I)
         if m:
-            play_page = self._abs(html_lib.unescape(m.group(1)), detail_url)
-        else:
-            id_m = re.search(r'/(\d+)\.html', detail_url or "")
-            if id_m:
-                play_page = "%svodplay/%s/1/1.html" % (self.siteUrl, id_m.group(1))
-        if not play_page:
-            return detail_url
-        res = self._fetch(play_page, referer=detail_url)
-        page_text = res.get("text", "")
-        media = self._extract_media(page_text)
-        if media:
-            return media
-        # 播放器 iframe（如 clj.apyhh.com），进去再找直链
-        iframe_m = re.search(r'<iframe[^>]+src=["\']([^"\']+)["\']', page_text or "", re.I)
-        if iframe_m:
-            iframe_url = self._abs(html_lib.unescape(iframe_m.group(1)), res.get("url") or play_page)
-            if iframe_url:
-                ires = self._fetch(iframe_url, referer=play_page)
-                media = self._extract_media(ires.get("text", ""))
-                if media:
-                    return media
-                # 直链仍找不到就把播放页交给壳嗅探（裸 iframe 页可能无媒体参数）
-                return play_page
-        # 兜底：播放页交给壳嗅探（playerContent 里 parse=1）
-        return play_page
+            return self._abs(html_lib.unescape(m.group(1)), detail_url)
+        id_m = re.search(r'/(\d+)\.html', detail_url or "")
+        if id_m:
+            return "%svodplay/%s/1/1.html" % (self.siteUrl, id_m.group(1))
+        return detail_url
 
     # 1. 首页：纯内存毫秒级返回
     def homeContent(self, *args, **kwargs):
@@ -326,6 +304,11 @@ class Spider(SpiderBase):
     def playerContent(self, flag, id, vipFlags):
         stream_url = self._abs(str(id).strip())
         is_media = any(k in stream_url.lower() for k in (".m3u8", ".mp4", ".flv", ".mkv"))
+        if not is_media and stream_url:
+            media = self._extract_media(self._fetch(stream_url).get("text", ""))
+            if media:
+                stream_url = media
+                is_media = True
         return {
             # 直链直接播；播放页/iframe 页交给壳嗅探
             "parse": 0 if is_media else 1,

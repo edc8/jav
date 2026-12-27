@@ -127,32 +127,17 @@ class Spider(_BaseSpider):
         return ""
 
     def _resolve_play_url(self, detail_url, html_text):
+        # 详情阶段只做本地解析，不额外发请求，避免详情超时变空；
+        # 抓不到直链就给播放页地址，播放时再提取/嗅探
         media = self._extract_media(html_text)
         if media:
             return media
-        iframe_m = re.search(r'<iframe[^>]+src=["\']([^"\']+)["\']', html_text or "", re.I)
-        if iframe_m:
-            iframe_url = self._abs(html_lib.unescape(iframe_m.group(1)), detail_url)
-            if iframe_url:
-                media = self._extract_media(self._get(iframe_url, referer=detail_url))
-                if media:
-                    return media
+        m = re.search(r'href=["\']([^"\']*vodplay/[^"\']+)["\']', html_text or "", re.I)
+        if m:
+            return self._abs(html_lib.unescape(m.group(1)), detail_url)
         id_m = re.search(r'/(\d+)\.html', detail_url or "")
         if id_m:
-            play_page = "%s/vodplay/%s/1/1.html" % (self.rawSite, id_m.group(1))
-            page_text = self._get(play_page, referer=detail_url)
-            media = self._extract_media(page_text)
-            if media:
-                return media
-            iframe_m = re.search(r'<iframe[^>]+src=["\']([^"\']+)["\']', page_text or "", re.I)
-            if iframe_m:
-                iframe_url = self._abs(html_lib.unescape(iframe_m.group(1)), play_page)
-                if iframe_url:
-                    media = self._extract_media(self._get(iframe_url, referer=play_page))
-                    if media:
-                        return media
-            if page_text:
-                return play_page
+            return "%s/vodplay/%s/1/1.html" % (self.rawSite, id_m.group(1))
         return detail_url
 
     def _parse(self, html):
@@ -282,7 +267,10 @@ class Spider(_BaseSpider):
                 # 直链 -> iframe -> 播放页 -> 壳嗅探兜底
                 detail_url = self._url("/%s.html" % vid)
                 final_detail_url = getattr(self, "_last_url", "") or detail_url
-                play_target = self._resolve_play_url(final_detail_url, html)
+                try:
+                    play_target = self._resolve_play_url(final_detail_url, html)
+                except Exception:
+                    play_target = final_detail_url
                 play_url = "第01集$" + play_target
                 result.append({
                     "vod_id": str(vid),
@@ -327,6 +315,11 @@ class Spider(_BaseSpider):
     def playerContent(self, flag, id, vipFlags):
         stream_url = self._abs(str(id).strip())
         is_media = any(k in stream_url.lower() for k in (".m3u8", ".mp4", ".flv", ".mkv"))
+        if not is_media and stream_url:
+            media = self._extract_media(self._get(stream_url, referer=self.rawSite + "/"))
+            if media:
+                stream_url = media
+                is_media = True
         return {
             # 直链直接播；播放页/iframe 页交给壳嗅探
             "parse": 0 if is_media else 1,
