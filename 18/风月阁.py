@@ -218,7 +218,7 @@ class Spider(BaseSpider):
                 (iframe_m.group(1)[:70] if iframe_m else "无"))
             result.append({
                 "vod_id": vid,
-                "vod_name": name,
+                "vod_name": "[%s] %s" % (diag, name),
                 "vod_pic": pic,
                 "vod_remarks": diag,
                 "vod_content": content,
