@@ -758,15 +758,6 @@
             "filterable": 1
         },
         {
-            "key": "py_jipinshaonv",
-            "name": "🐍 jipinshaonv",
-            "type": 3,
-            "api": "https://gh-proxy.org/https://raw.githubusercontent.com/edc8/jav/main/18/jipinshaonv.py",
-            "searchable": 1,
-            "quickSearch": 1,
-            "filterable": 1
-        },
-        {
             "key": "py_xvideosxf",
             "name": "🐍 xvideosxf",
             "type": 3,
