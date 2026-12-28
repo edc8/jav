@@ -97,7 +97,7 @@ class Spider(_BaseSpider):
             self.header["User-Agent"],
         ]
         urls = [url]
-        for alt in ("https://hc2.34nai.sbs", "http://hc4.123671.xyz"):
+        for alt in ("https://hc2.34nai.sbs", "https://hc1.35nai.sbs", "https://hc2.35nai.sbs", "https://hc3.35nai.sbs", "https://hc1.33nai.sbs", "https://hc3.31nai.sbs", "http://hc4.123671.xyz"):
             if url.startswith(self.site):
                 urls.append(alt + url[len(self.site):])
         best = ""
