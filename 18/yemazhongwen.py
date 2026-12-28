@@ -365,7 +365,7 @@ class Spider(Spider):
             videos.append({
                 "vod_id": vid_str,
                 "vod_name": title,
-                "vod_pic": img_url,
+                "vod_pic": self._proxy_pic(img_url),
                 "vod_remarks": time_code,
             })
         # 备选：从 h2 标签提取标题（如果img模式没匹配到）
@@ -398,7 +398,7 @@ class Spider(Spider):
             videos.append({
                 "vod_id": vid_str,
                 "vod_name": decode_title(text),
-                "vod_pic": pic,
+                "vod_pic": self._proxy_pic(pic),
                 "vod_remarks": time_code,
             })
         return videos
@@ -424,7 +424,7 @@ class Spider(Spider):
             videos.append({
                 "vod_id": f"41-{vid}",
                 "vod_name": title,
-                "vod_pic": img_url,
+                "vod_pic": self._proxy_pic(img_url),
                 "vod_remarks": "磁力",
             })
         # 备选：从 h2 提取
@@ -449,7 +449,7 @@ class Spider(Spider):
                 videos.append({
                     "vod_id": f"41-{vid}",
                     "vod_name": decode_title(text),
-                    "vod_pic": pic,
+                    "vod_pic": self._proxy_pic(pic),
                     "vod_remarks": "磁力",
                 })
         return videos
@@ -639,7 +639,7 @@ class Spider(Spider):
             vod = {
                 "vod_id": video_id,
                 "vod_name": title or f"磁力{vid}",
-                "vod_pic": pic,
+                "vod_pic": self._proxy_pic(pic),
                 "vod_remarks": f"{len(magnets)}个磁力" if magnets else "无磁力",
                 "vod_year": "",
                 "vod_area": "",
@@ -667,7 +667,7 @@ class Spider(Spider):
         vod = {
             "vod_id": video_id,
             "vod_name": title or f"视频{vid}",
-            "vod_pic": pic,
+            "vod_pic": self._proxy_pic(pic),
             "vod_remarks": "",
             "vod_year": "",
             "vod_area": "",
@@ -742,6 +742,17 @@ class Spider(Spider):
     def manualVideoCheck(self):
         return False
 
+
+    def _proxy_pic(self, url):
+        # 封面需验证cookie, 壳图片加载器没有, 走本地代理
+        if not url or not str(url).startswith("http"):
+            return url
+        try:
+            from urllib.parse import quote
+            return self.getProxyUrl() + "&action=proxy&type=cover&url=" + quote(str(url), safe="")
+        except Exception:
+            return url
+
     def localProxy(self, param):
         action = param.get("action")
         if action == "proxy":
@@ -754,7 +765,13 @@ class Spider(Spider):
             }
             try:
                 if param.get("type") == "cover":
-                    r = requests.get(url, headers=headers, timeout=8, verify=False)
+                    r = self.session.get(url, headers=headers, timeout=8, verify=False)
+                    if r.status_code != 200 or "image" not in r.headers.get("Content-Type", ""):
+                        # cookie可能过期, 过一遍验证再取
+                        home = self.session.get(self.siteUrl, headers=headers, timeout=8, verify=False)
+                        if "确认进入" in home.text:
+                            self._pass_verify(home.text)
+                        r = self.session.get(url, headers=headers, timeout=8, verify=False)
                     if r.status_code == 200 and r.content:
                         return [200, r.headers.get("Content-Type", "image/jpeg"), r.content]
                     return [404, "text/plain", "cover not found"]
