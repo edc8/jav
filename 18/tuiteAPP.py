@@ -12,6 +12,9 @@ class Spider(Spider):
     def getName(self):
         return '推特APP'
 
+    def getDependence(self):
+        return []
+
     def init(self, extend=""):
         self.hs = ['wcyfhknomg', 'pdcqllfomw', 'alxhzjvean', 'bqeaaxzplt', 'hfbtpixjso']
         self.ua = 'Mozilla/5.0 (Linux; Android 11; M2012K10C Build/RP1A.200720.011; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/87.0.4280.141 Mobile Safari/537.36;SuiRui/twitter/ver=1.4.4'
@@ -164,14 +167,14 @@ class Spider(Spider):
         headers = self.headers()
         try:
             if post is not None:
-                return self.post(url, json=post, headers=headers, timeout=12)
-            return self.fetch(url, headers=headers, timeout=12)
+                return self.post(url, json=post, headers=headers, timeout=8)
+            return self.fetch(url, headers=headers, timeout=8)
         except Exception:
             pass
         try:
             if post is not None:
-                return requests.post(url, json=post, headers=headers, timeout=12, verify=False)
-            return requests.get(url, headers=headers, timeout=12, verify=False)
+                return requests.post(url, json=post, headers=headers, timeout=8, verify=False)
+            return requests.get(url, headers=headers, timeout=8, verify=False)
         except Exception:
             return None
 
@@ -347,11 +350,11 @@ class Spider(Spider):
 
     def reqimg(self, url):
         try:
-            return self.fetch(url, headers={'User-Agent': self.ua}, timeout=12)
+            return self.fetch(url, headers={'User-Agent': self.ua}, timeout=8)
         except Exception:
             pass
         try:
-            return requests.get(url, headers={'User-Agent': self.ua}, timeout=15, verify=False)
+            return requests.get(url, headers={'User-Agent': self.ua}, timeout=8, verify=False)
         except Exception:
             return None
 
