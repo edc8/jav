@@ -25,10 +25,10 @@ class Spider(BaseSpider):
     def getDependence(self):
         return []
     def __init__(self):
-        self.siteUrl = 'https://cn.avjoy.me'
+        self.siteUrl = 'https://en.avjoy.me'
         self.headers = {
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-            'Referer': 'https://cn.avjoy.me/',
+            'Referer': 'https://en.avjoy.me/',
             'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8',
             'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
         }
@@ -108,7 +108,7 @@ class Spider(BaseSpider):
         pattern = r'href="(/video/(\d+)/[^"]+)"[^>]*>.*?<img[^>]+(?:src|data-src)="([^"]+)"[^>]*(?:alt="([^"]*)")?'
         # 更稳健的匹配
         items = re.findall(
-            r'<a[^>]+href="(/video/(\d+)/[^"]+)"[^>]*>[\s\S]*?<img[^>]+(?:src|data-src)="([^"]+avjoytmb[^"]+)"[^>]*(?:alt="([^"]*)")?[\s\S]*?</a>',
+            r'<a[^>]+href="(/video/(\d+)/[^"]+)"[^>]*>[\s\S]*?<img[^>]+(?:src|data-src)="([^"]+avjoytmb[^"]+)"[^>]*title="([^"]*)"',
             html, re.I
         )
         if not items:
@@ -253,7 +253,7 @@ class Spider(BaseSpider):
         return {'parse': 0, 'url': '', 'header': self.headers}
 
     def localProxy(self, param):
-        return None
+        return [404, 'text/plain', '']
 
     def fetch(self, url, headers=None, cookies=None):
         import requests
