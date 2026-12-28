@@ -237,7 +237,6 @@ class Spider(BaseSpider):
                 'url': play_url,
                 'header': {
                     'User-Agent': self.headers['User-Agent'],
-                    'Referer': detail_url,
                 }
             }
 
