@@ -5,9 +5,9 @@ import json
 # 用提交SHA代替main: 每次推送地址都变, gh-proxy/壳缓存不会拉到旧源文件
 import os as _os
 _REF = _os.environ.get("GITHUB_SHA") or "main"
-RAW_BASE_URL = f"https://raw.githubusercontent.com/edc8/jav/{_REF}"
+RAW_BASE_URL = f"https://cdn.jsdelivr.net/gh/edc8/jav@{_REF}"
 # 代理加速前缀
-PROXY_URL = "https://gh-proxy.org/"
+PROXY_URL = ""  # 免翻: jsdelivr CDN 国内直连, 不再走 gh-proxy
 
 def generate_config():
     sites = []
