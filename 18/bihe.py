@@ -226,7 +226,15 @@ class Spider(Spider):
         return {'class': cats, 'filters': {}}
 
     def homeVideoContent(self):
-        return {'list': []}
+        # 诊断版: 首页显示接口状态
+        try:
+            obj = self._api('/vod/latest?page=1&limit=20')
+            data = obj.get('data') if isinstance(obj, dict) else obj
+            n = len(data) if isinstance(data, list) else -1
+            msg = '诊断:接口通 数据%d条' % n
+        except Exception as e:
+            msg = '诊断:接口失败 %r' % (e,)
+        return {'list': [{'vod_id': 'diag', 'vod_name': msg[:120], 'vod_pic': '', 'vod_remarks': '诊断'}]}
 
     def categoryContent(self, tid, pg=1, filter=None, extend=None):
         pg = int(pg or 1)
