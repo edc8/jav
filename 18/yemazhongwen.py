@@ -96,7 +96,7 @@ class Spider(Spider):
             "AppleWebKit/537.36 (KHTML, like Gecko) "
             "Chrome/120.0.0.0 Safari/537.36"
         )
-        self.timeout = 15
+        self.timeout = 8
         self.session = requests.Session() if requests is not None else None
         if self.session is not None:
             self.session.headers.update({
@@ -141,6 +141,32 @@ class Spider(Spider):
             return True
         return False
 
+
+    def _pass_verify(self, text):
+        """站点确认进入验证: 解析boot ticket, POST /__v_grant 拿cookie"""
+        try:
+            import base64, json as _json
+            m = re.search(r"\('([A-Za-z0-9+/=]+)'\)", text)
+            if not m:
+                return False
+            decoded = base64.b64decode(m.group(1)).decode("utf-8", "ignore")
+            bm = re.search(r"const boot=(\{.*?\}),btn", decoded)
+            if not bm:
+                return False
+            boot = _json.loads(bm.group(1))
+            time.sleep(1.5)
+            grant_url = self.siteUrl + "/__v_grant"
+            hdrs = {"X-V-Proof": boot.get("proof", ""), "Content-Type": "application/json"}
+            try:
+                self.session.post(grant_url, json={"ticket": boot["ticket"], "action": "page_visible"}, headers=hdrs, timeout=8, verify=False)
+            except Exception:
+                pass
+            r = self.session.post(grant_url, json={"ticket": boot["ticket"], "action": "grant"}, headers=hdrs, timeout=8, verify=False)
+            return r.status_code == 200 and r.json().get("ok") is True
+        except Exception as e:
+            print(f"[WARN] 验证绕过失败: {e}")
+            return False
+
     def _fetch_with_fallback(self, url, headers=None, retries=2):
         if self.session is None:
             return None
@@ -150,13 +176,12 @@ class Spider(Spider):
             try:
                 resp = self.session.get(url, headers=headers, timeout=self.timeout, verify=False)
                 resp.raise_for_status()
-                if "确认进入" in resp.text and "verified" in resp.text and attempt < retries - 1:
-                    print(f"[WARN] 遇到验证页面，尝试备用请求头 (attempt {attempt + 1})")
-                    headers["Accept"] = "*/*"
-                    headers["Cache-Control"] = "no-cache"
-                    headers["Pragma"] = "no-cache"
-                    time.sleep(0.5)
-                    continue
+                if "确认进入" in resp.text:
+                    if self._pass_verify(resp.text):
+                        resp = self.session.get(url, headers=headers, timeout=self.timeout, verify=False)
+                        resp.raise_for_status()
+                    elif attempt < retries - 1:
+                        continue
                 # v3.3: 检测旧域名跳转页面，自动切换到备用域名
                 if self._is_redirect_page(resp.text, url):
                     print(f"[WARN] 检测到跳转页面，正在切换备用域名...")
