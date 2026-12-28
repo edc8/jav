@@ -148,7 +148,6 @@ except Exception:
 
 
 class Spider(BaseSpider):
-    def homeVideoContent(self): return {'list': []}
     """午夜剧场 - 四壳通用Python Spider（纯正则解析，零依赖）"""
 
     def __init__(self):
@@ -160,7 +159,7 @@ class Spider(BaseSpider):
         self._hot_tags_cache = None
         self._hot_tags_time = 0
 
-    def _get(self, url, timeout=8):
+    def _get(self, url, timeout=20):
         """发起GET请求（纯urllib标准库实现，零第三方依赖，任何Python环境都能跑）"""
         import sys as _sys
         def _dbg(msg):

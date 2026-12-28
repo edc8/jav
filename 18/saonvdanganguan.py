@@ -54,7 +54,7 @@ CATS = [
 # ---------- HTTP 层（requests 优先，无则 urllib 降级） ----------
 class _Http(object):
     def __init__(self):
-        self.timeout = 8
+        self.timeout = 15
         self.headers = {
             "User-Agent": UA,
             "Referer": SITE_BASE + "/",
@@ -363,7 +363,7 @@ class Spider(_BaseSpider):
             Spider._detail_cache_ts[vid] = now
             return {"list": [detail]}
         except Exception:
-            return {"list": [{"vod_id": str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids)), "vod_name": str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids)), "vod_pic": "", "vod_play_from": "在线播放", "vod_play_url": "正片$" + str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids))}]}
+            return {"list": []}
 
     # ---------- 播放 ----------
     def playerContent(self, flag, ids, vipFlags=None):

@@ -39,7 +39,6 @@ def safe_quote_url(url):
     return urllib.parse.urlunsplit((parts.scheme, parts.netloc, encoded_path, encoded_query, parts.fragment))
 
 class Spider(SpiderBase):
-    def getDependence(self): return []
     def __init__(self):
         super(Spider, self).__init__()
         self.siteUrl = "https://porntok.io"
@@ -136,7 +135,7 @@ class Spider(SpiderBase):
         for attempt in range(2):
             try:
                 req = urllib.request.Request(target_url, headers=headers)
-                with self.opener.open(req, timeout=8) as resp:
+                with self.opener.open(req, timeout=12) as resp:
                     code = resp.getcode()
                     final_url = resp.geturl()
                     raw = resp.read()

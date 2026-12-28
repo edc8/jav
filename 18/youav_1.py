@@ -19,7 +19,6 @@ from base.spider import Spider
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 class Spider(Spider):
-    def getDependence(self): return []
     name = "YouAVHub"
     base_url = "https://youavhub.com"
     
@@ -44,7 +43,7 @@ class Spider(Spider):
         'Referer': 'https://youavhub.com/',
         'Connection': 'keep-alive'
     }
-    timeout = 8
+    timeout = 10
     page_size = 20
 
     def getName(self):

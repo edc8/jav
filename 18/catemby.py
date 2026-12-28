@@ -30,7 +30,6 @@ class WafBlockedError(RuntimeError):
 
 
 class Spider(BaseSpider):
-    def getDependence(self): return []
     name = "Catemby多播放"
     backend_parse = False
     category_mode = False
@@ -101,7 +100,7 @@ class Spider(BaseSpider):
             super().__init__()
         except Exception:
             pass
-        self.timeout = 8
+        self.timeout = 20
         self.speed_probe_timeout = 3
         self.speed_probe = True
         self.dynamic_tags = True
@@ -149,7 +148,7 @@ class Spider(BaseSpider):
 
     def init(self, extend=""):
         config = self._parse_dict(extend)
-        self.timeout = self._bounded_int(config.get("timeout"), self.timeout, 5, 8)
+        self.timeout = self._bounded_int(config.get("timeout"), self.timeout, 5, 45)
         self.speed_probe_timeout = self._bounded_int(
             config.get("speed_probe_timeout"), self.speed_probe_timeout, 1, 8
         )

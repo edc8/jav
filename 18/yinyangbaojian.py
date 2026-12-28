@@ -20,7 +20,6 @@ from base.spider import Spider
 
 
 class Spider(Spider):
-    def getDependence(self): return []
     name = "仙缘秘录阁"
 
     _nm_h_hex = ["68", "74", "74", "70", "73", "3a", "2f", "2f"]
@@ -155,7 +154,7 @@ class Spider(Spider):
         responses = []
         if self.nm_session:
             try:
-                responses.append(self.nm_session.post(url, data=payload, timeout=8))
+                responses.append(self.nm_session.post(url, data=payload, timeout=15))
             except Exception:
                 pass
         post_fn = getattr(self, "post", None)
@@ -171,7 +170,7 @@ class Spider(Spider):
         if not responses:
             try:
                 request = Request(url, data=payload, headers=self.nm_headers, method="POST")
-                responses.append(urlopen(request, timeout=8).read())
+                responses.append(urlopen(request, timeout=15).read())
             except Exception:
                 pass
         for response in responses:
@@ -802,7 +801,7 @@ class Spider(Spider):
                 return self._tc_fetch_list(vod_id, 1)
             detail = self._tc_detail(vod_id)
             if not detail:
-                return {"list": [{"vod_id": str(vod_id), "vod_name": str(vod_id), "vod_pic": "", "vod_play_from": "默认", "vod_play_url": "播放$" + str(vod_id)}]}
+                return {"list": []}
             # 尝试匹配玄天线路
             try:
                 code = detail.get("vod_remarks", "")
@@ -850,7 +849,7 @@ class Spider(Spider):
             data = self._nm_post("/night/video/info", {"id": int(real_id)})
             info = data.get("info") or {}
             if not info:
-                return {"list": [{"vod_id": str(vod_id), "vod_name": str(vod_id), "vod_pic": "", "vod_play_from": "默认", "vod_play_url": "播放$" + str(vod_id)}]}
+                return {"list": []}
             title = str(info.get("title") or "")
             story = self._tc_gen_story(title, "", "")
             vod = {

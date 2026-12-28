@@ -199,7 +199,7 @@ class Spider(Spider):
                     'limit': limit,
                 },
                 headers=dict(self.headers, Referer=self.host + '/search/' + quote(keyword, safe='') + '/'),
-                timeout=8,
+                timeout=22,
                 verify=False,
             )
             response.raise_for_status()
@@ -393,7 +393,7 @@ class Spider(Spider):
             value = decoded.strip()
         return value
 
-    def _request(self, url, timeout=8):
+    def _request(self, url, timeout=22):
         response = self._get(
             url, headers=self.headers, timeout=timeout, verify=False, allow_redirects=True
         )

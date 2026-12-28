@@ -7,7 +7,7 @@ try:
     from base.spider import Spider
 except ImportError:
     class Spider:
-        def fetch(self, url, headers=None, timeout=8): return ''
+        def fetch(self, url, headers=None, timeout=10): return ''
 try:
     import requests
     from requests.adapters import HTTPAdapter
@@ -70,7 +70,6 @@ ACTOR_CATS = [
 ]
 
 class Spider(Spider):
-    def getDependence(self): return []
     def init(self, extend=''):
         self._jar = http.cookiejar.CookieJar()
         self._opener = ur.build_opener(ur.HTTPCookieProcessor(self._jar))
@@ -125,7 +124,7 @@ class Spider(Spider):
         try:
             p = url.split('://', 1)[1]
             host, path = p.split('/', 1)
-            c = http.client.HTTPSConnection(host, timeout=8, context=self._build_ctx())
+            c = http.client.HTTPSConnection(host, timeout=15, context=self._build_ctx())
             h2 = dict(hd)
             ck = '; '.join('%s=%s' % (x.name, x.value) for x in self._jar)
             if ck:
@@ -141,7 +140,7 @@ class Spider(Spider):
     def _urllib(self, url, hd):
         try:
             req = ur.Request(url, headers=hd)
-            return self._opener.open(req, timeout=8).read()
+            return self._opener.open(req, timeout=15).read()
         except Exception:
             return b''
 
@@ -150,7 +149,7 @@ class Spider(Spider):
         if HAS_REQ:
             try:
                 s = self._session()
-                r = s.get(url, headers={'User-Agent': UA_D, 'Referer': ref, 'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8', 'Accept-Language': 'zh-CN,zh;q=0.9', 'Upgrade-Insecure-Requests': '1'}, timeout=8)
+                r = s.get(url, headers={'User-Agent': UA_D, 'Referer': ref, 'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8', 'Accept-Language': 'zh-CN,zh;q=0.9', 'Upgrade-Insecure-Requests': '1'}, timeout=15)
                 b = r.content
                 if b and not self._chall(b):
                     return b
@@ -304,7 +303,7 @@ class Spider(Spider):
             url = str(vid) if str(vid).startswith('http') else SITE + str(vid)
             h = self._html(url)
             if not h:
-                return {"list":[{"vod_id":str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "1"),"vod_name":"视频","vod_pic":"","vod_play_from":"线路1","vod_play_url":"正片$"+str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "")}]}
+                return {'list': []}
             t = re.search(r'<title>([^<]+)</title>', h)
             name = H.unescape(t.group(1)).split('|')[0].strip() if t else str(vid)
             pic = ''
@@ -326,7 +325,7 @@ class Spider(Spider):
         else:
             h = self._dh(str(vid))
         if not h:
-            return {"list":[{"vod_id":str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "1"),"vod_name":"视频","vod_pic":"","vod_play_from":"线路1","vod_play_url":"正片$"+str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "")}]}
+            return {'list': []}
         t = re.search(r'<title>([^<]+)</title>', h)
         name = H.unescape(t.group(1)).split('|')[0].strip() if t else str(vid)
         pic = ''

@@ -155,7 +155,7 @@ class _ProxyHandler(BaseHTTPRequestHandler):
             real_url = unquote(self.path[1:])
             if not real_url or not real_url.startswith('http'):
                 self.send_response(404); self.end_headers(); return
-            r = _proxy_session.get(real_url, headers=_proxy_headers, timeout=8, verify=False)
+            r = _proxy_session.get(real_url, headers=_proxy_headers, timeout=20, verify=False)
             ct = r.headers.get('Content-Type', 'image/jpeg')
             self.send_response(200)
             self.send_header('Content-Type', ct)
@@ -184,7 +184,6 @@ def _start_proxy():
 
 # ===== Spider =====
 class Spider(BaseSpider):
-    def getDependence(self): return []
     session = requests.Session()
     host = 'https://t66yy.cc'
 
@@ -238,7 +237,7 @@ class Spider(BaseSpider):
                 if referer is None: referer = self.host + '/'
                 headers = self._get_headers(referer)
                 if i > 0: time.sleep(random.uniform(0.5, 1.5))
-                r = self.session.get(url, headers=headers, timeout=8, verify=False)
+                r = self.session.get(url, headers=headers, timeout=30, verify=False)
                 r.encoding = 'utf-8'
                 if r.status_code == 200: return r.text
                 elif r.status_code in [403, 429, 503]:
@@ -365,7 +364,7 @@ class Spider(BaseSpider):
         ]
         for try_url in try_urls:
             self._log(f'尝试直接 play.php: {try_url}')
-            r = self.session.get(try_url, headers=self._get_headers(self.host), timeout=8)
+            r = self.session.get(try_url, headers=self._get_headers(self.host), timeout=10)
             if r.status_code == 200 and r.text:
                 try:
                     data = json.loads(r.text)
@@ -455,17 +454,11 @@ class Spider(BaseSpider):
         try:
             vid = str(ids[0] if isinstance(ids, list) else ids)
             detail = self._fetch_detail(vid)
-            if not detail:
-                detail = {'vod_id': vid, 'vod_name': str(vid), 'vod_pic': '',
-                          'vod_play_from': '草榴视频区',
-                          'vod_play_url': f'正片${vid}'}
+            if not detail: return {'list': []}
             return {'list': [detail]}
         except Exception as e:
             self._log(f'detailContent 异常: {e}')
-            vid = str(ids[0] if isinstance(ids, list) and ids else ids)
-            return {'list': [{'vod_id': vid, 'vod_name': vid, 'vod_pic': '',
-                              'vod_play_from': '草榴视频区',
-                              'vod_play_url': f'正片${vid}'}]}
+            return {'list': []}
 
     def playerContent(self, flag, id, vipFlags=None):
         try:

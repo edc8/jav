@@ -9,7 +9,6 @@ except Exception:
         pass
 
 class Spider(BaseSpider):
-    def getDependence(self): return []
     site = "https://rb.jnyk08.icu"
     api = "https://api.vuecloudrb.com"
     headers = {"User-Agent": "Mozilla/5.0", "Referer": site + "/", "Origin": site}
@@ -37,7 +36,7 @@ class Spider(BaseSpider):
 
     def _get(self, path, params=None):
         self._ok()
-        r = requests.get(self.api + path, headers=self.headers, params=params or {}, timeout=8)
+        r = requests.get(self.api + path, headers=self.headers, params=params or {}, timeout=10)
         return r.json()
 
     def _time(self, s):

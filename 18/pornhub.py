@@ -48,8 +48,8 @@ HOSTS = ["https://www.pornhub.com", "https://cn.pornhub.com"]
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
 COOKIE = "age_verified=1; accessAgeDisclaimerPH=1; platform=pc"
-TIMEOUT = 8
-TIMEOUT_BIG = 8
+TIMEOUT = 12
+TIMEOUT_BIG = 20
 CACHE_TTL = 300
 
 import re
@@ -248,7 +248,7 @@ def _wrap(url):
     return url
 
 
-def _probe(url, timeout=8):
+def _probe(url, timeout=15):
     """自检用：返回 (是否通, 字节数, 耗时秒, 错误摘要)。"""
     t0 = time.time()
     try:
@@ -658,7 +658,6 @@ def build_detail(key):
 # ---------------------------------------------------------------- Spider
 
 class Spider(Spider):
-    def getDependence(self): return []
     api = "csp_Pornhub"
 
     def getName(self):

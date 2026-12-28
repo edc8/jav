@@ -6,7 +6,7 @@ try:
     from base.spider import Spider as BaseSpider
 except Exception:
     class BaseSpider(object):
-        def fetch(self, url, headers=None, timeout=8):
+        def fetch(self, url, headers=None, timeout=10):
             import requests, urllib3
             urllib3.disable_warnings()
             return requests.get(url, headers=headers, timeout=timeout, verify=False)
@@ -107,7 +107,7 @@ class Spider(BaseSpider):
     def firstChild(self, tid):
         g = self.groups.get(str(tid)); return g['items'][0][0] if g and g.get('items') else str(tid)
     def html(self, url):
-        r = self.fetch(url, headers=self.headers, timeout=8)
+        r = self.fetch(url, headers=self.headers, timeout=15)
         return r.content.decode('utf-8','ignore') if hasattr(r,'content') else getattr(r,'text','')
     def fix(self, url): return urljoin(self.host + '/', (url or '').replace('&amp;','&').strip()) if url else ''
     def find1(self, txt, pat):
@@ -119,7 +119,7 @@ class Spider(BaseSpider):
     def playHeader(self, url): return {'User-Agent': self.headers['User-Agent'], 'Referer': self.host + '/'}
     def localProxy(self, param): return [404, 'text/plain', b'']
     def manualVideoCheck(self): return True
-    def liveContent(self, url): return ''
+    def liveContent(self, url): return None
     def action(self, action): return None
     def destroy(self): return None
 

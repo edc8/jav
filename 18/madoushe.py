@@ -10,7 +10,6 @@ except ImportError:
         pass
 
 class Spider(BaseSpider):
-    def getDependence(self): return []
     BASE_URL = "https://madou.club"
     DASH_URL = "https://dash.madou.club"
     HEADERS = {
@@ -118,7 +117,7 @@ class Spider(BaseSpider):
         if headers:
             h.update(headers)
         try:
-            return self.session.get(url, headers=h, timeout=8, verify=False).text
+            return self.session.get(url, headers=h, timeout=15, verify=False).text
         except Exception:
             return ""
 

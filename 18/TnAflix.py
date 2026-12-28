@@ -19,7 +19,6 @@ except ImportError:
 
 
 class Spider(BaseSpider):
-    def getDependence(self): return []
     host = 'https://www.tnaflix.com'
     searchable = True
     filterable = True
@@ -96,7 +95,7 @@ class Spider(BaseSpider):
     def localProxy(self, param):
         return [404, 'text/plain', '']
 
-    def _http_get(self, url, timeout=8, retries=2):
+    def _http_get(self, url, timeout=20, retries=2):
         ctx = ssl.create_default_context()
         ctx.check_hostname = False
         ctx.verify_mode = ssl.CERT_NONE

@@ -7,8 +7,6 @@ from base.spider import Spider as BaseSpider
 
 
 class Spider(BaseSpider):
-    def getDependence(self): return []
-    def homeVideoContent(self): return {'list': []}
     def init(self, extend=""):
         self.host = "https://getav.co"
         self.api = "https://getav.co/api"
@@ -99,7 +97,7 @@ class Spider(BaseSpider):
         data = self._json(f"{self.api}/movies/{urllib.parse.quote(vid)}")
         m = data.get("data") or {}
         if not m:
-            return {"list": [{"vod_id": vid, "vod_name": vid, "vod_pic": "", "vod_play_from": "GetAV", "vod_play_url": "播放$https://getav.co/"}]}
+            return {"list": []}
 
         vod = self._card(m)
         flags = []
@@ -175,8 +173,7 @@ class Spider(BaseSpider):
             "Referer": "https://getav.co/",
             "Origin": "https://getav.co",
         }
-        parse = 0 if (".m3u8" in url or ".mp4" in url or url.startswith("magnet:")) else 1
-        return {"parse": parse, "url": url, "header": header}
+        return {"parse": 0, "url": url, "header": header}
 
     # ---- helpers (evidence-only mapping) ----
 
@@ -249,7 +246,7 @@ class Spider(BaseSpider):
         try:
             import requests
 
-            r = requests.get(url, headers=self.headers, timeout=8)
+            r = requests.get(url, headers=self.headers, timeout=15)
             r.raise_for_status()
             return r.text
         except Exception:
@@ -258,7 +255,7 @@ class Spider(BaseSpider):
             import urllib.request
 
             req = urllib.request.Request(url, headers=self.headers)
-            with urllib.request.urlopen(req, timeout=8) as resp:
+            with urllib.request.urlopen(req, timeout=15) as resp:
                 return resp.read().decode("utf-8", errors="ignore")
         except Exception:
             return ""

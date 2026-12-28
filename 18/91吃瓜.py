@@ -9,13 +9,11 @@ from urllib.parse import quote
 from base.spider import Spider as BaseSpider
 
 BASE = "https://bird.jvuwfhwe.cc"
-# 2026-12-28 探站: 首页 FAQ 公布官方 www.91cg1.com / 免翻 91vip12.com, 作备用轮换
-ALT_BASES = ["https://91vip12.com", "https://www.91cg1.com"]
 UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
     "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 )
-TIMEOUT_MS = 8000
+TIMEOUT_MS = 15000
 
 CLASSES = [
     ("zxcghl", "今日吃瓜"),
@@ -45,7 +43,6 @@ CLASSES = [
 
 
 class Spider(BaseSpider):
-    def getDependence(self): return []
     def init(self, extend=""):
         self.base = BASE
         self.headers = {
@@ -167,21 +164,6 @@ class Spider(BaseSpider):
     # ---- HTTP ----
 
     def _get(self, url):
-        try:
-            return self._get_once(url)
-        except Exception:
-            if url.startswith(BASE):
-                for alt in ALT_BASES:
-                    try:
-                        html = self._get_once(alt + url[len(BASE):])
-                        if html:
-                            self.base = alt
-                            return html
-                    except Exception:
-                        continue
-            raise
-
-    def _get_once(self, url):
         headers = dict(self.headers)
         opts = {"timeout": TIMEOUT_MS, "headers": headers}
         # Prefer net.req (official options form)

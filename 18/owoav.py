@@ -16,7 +16,6 @@ from base.spider import Spider as BaseSpider
 PROTECTED_LINE_NAME = "".join([chr(0x98de), chr(0x9c7c), chr(0x9ad8), chr(0x6e05)])
 
 class Spider(BaseSpider):
-    def getDependence(self): return []
     def getName(self):
         return "owoav高清"
 
@@ -458,7 +457,7 @@ class Spider(BaseSpider):
 
         html_text = self._fetch(url)
         if not html_text:
-            return {"list": [{"vod_id": str(url), "vod_name": str(url), "vod_pic": "", "vod_play_from": "在线播放", "vod_play_url": "正片$" + str(url)}]}
+            return {"list": []}
 
         soup = BeautifulSoup(html_text, 'html.parser')
 

@@ -20,7 +20,6 @@ from base.spider import Spider as BaseSpider
 class Spider(BaseSpider):
     # ========== 多域名配置 ==========
     # hosts[0] 是主域名，失效时自动从发布页获取更新
-    def getDependence(self): return []
     hosts = ['https://s7t8u9v0.luanlunba15.cc']
     host = hosts[0]
     
@@ -556,7 +555,7 @@ class Spider(BaseSpider):
         try:
             headers = self.session.headers.copy()
             headers['Referer'] = referer
-            resp = requests.get(url, headers=headers, timeout=8)
+            resp = requests.get(url, headers=headers, timeout=15)
             if resp.status_code == 200:
                 if not resp.encoding or resp.encoding.lower() in ('iso-8859-1', 'latin-1'):
                     resp.encoding = resp.apparent_encoding

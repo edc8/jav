@@ -118,11 +118,11 @@ SITE = {
 
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
-TIMEOUT = 8
+TIMEOUT = 10
 RETRY = 2
 CACHE_TTL = 60        # 页面短 TTL 缓存(秒):抵消壳对同一页的重复调用
 PIC_CACHE_TTL = 600   # 封面字节缓存(秒)
-PIC_TIMEOUT = 8      # 封面抓取超时(秒)
+PIC_TIMEOUT = 10      # 封面抓取超时(秒)
 
 
 # ──────────────────────────────────────────────────────────────
@@ -594,7 +594,7 @@ class Spider(_BaseSpider):
         try:
             if self._pool is not None:
                 # 探活加总时限，超时保守保留全部分类，别让首页一直等
-                results = list(self._pool.map(probe, dyn, timeout=8))
+                results = list(self._pool.map(probe, dyn, timeout=20))
             else:
                 results = [probe(c) for c in dyn]
         except Exception:

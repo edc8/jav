@@ -166,7 +166,7 @@ class _ProxyHandler(BaseHTTPRequestHandler):
             real_url = unquote(self.path[1:])
             if not real_url or not real_url.startswith('http'):
                 self.send_response(404); self.end_headers(); return
-            r = _proxy_session.get(real_url, headers=_proxy_headers, timeout=8, verify=False)
+            r = _proxy_session.get(real_url, headers=_proxy_headers, timeout=20, verify=False)
             ct = r.headers.get('Content-Type', 'image/jpeg')
             self.send_response(200)
             self.send_header('Content-Type', ct)
@@ -209,7 +209,6 @@ def _is_image(tid_or_vid):
 
 # ===== Spider =====
 class Spider(Spider):
-    def getDependence(self): return []
     session = requests.Session()
     host = 'https://mjv011.com'
     headers = {
@@ -237,7 +236,7 @@ class Spider(Spider):
         try:
             self.session.get(
                 f'{self.host}/zh/chinese_IamOverEighteenYearsOld/19/index.html',
-                headers=self.headers, timeout=8, verify=False)
+                headers=self.headers, timeout=15, verify=False)
         except Exception:
             pass
 
@@ -249,7 +248,7 @@ class Spider(Spider):
 
     def _fetch(self, url):
         try:
-            r = self.session.get(url, headers=self.headers, timeout=8, verify=False)
+            r = self.session.get(url, headers=self.headers, timeout=20, verify=False)
             r.encoding = 'utf-8'
             if r.status_code == 200:
                 text = r.text
@@ -257,8 +256,8 @@ class Spider(Spider):
                 if len(text) < 3000 and ('同意(enter)' in text or 'IamOverEighteenYearsOld' in text):
                     self.session.get(
                         f'{self.host}/zh/chinese_IamOverEighteenYearsOld/19/index.html',
-                        headers=self.headers, timeout=8, verify=False)
-                    r = self.session.get(url, headers=self.headers, timeout=8, verify=False)
+                        headers=self.headers, timeout=20, verify=False)
+                    r = self.session.get(url, headers=self.headers, timeout=20, verify=False)
                     r.encoding = 'utf-8'
                     if r.status_code == 200:
                         return r.text

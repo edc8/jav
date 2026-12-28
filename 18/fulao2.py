@@ -94,7 +94,7 @@ class _Handler(BaseHTTPRequestHandler):
       "Connection": "Keep-Alive",
      },
      verify=False,
-     timeout=8,
+     timeout=10,
      allow_redirects=True,
     )
     raw = r.content
@@ -141,7 +141,6 @@ def _start_server():
 
 class Spider(_B):
 
- def getDependence(self): return []
  def init(self, e=""):
   self.token = ""
   self.sess = requests.Session()
@@ -223,13 +222,13 @@ class Spider(_B):
      url,
      data="payload=" + urllib.parse.quote(enc),
      headers=h,
-     timeout=8,
+     timeout=15,
     )
    else:
     r = self.sess.get(
      url + "?payload=" + urllib.parse.quote(enc),
      headers=h,
-     timeout=8,
+     timeout=15,
     )
    if r.status_code == 200:
     return self._decrypt_resp(r.text)
@@ -273,7 +272,7 @@ class Spider(_B):
    + ".m3u8?&token=" + self.token + "&h=" + h_host
   )
   try:
-   resp = self.sess.get(url, timeout=8, allow_redirects=True)
+   resp = self.sess.get(url, timeout=20, allow_redirects=True)
    if resp.status_code != 200:
     print("[fetch_m3u8] " + h_label + "-" + quality
     + " 状态码=" + str(resp.status_code))

@@ -10,7 +10,7 @@ try:
     from base.spider import Spider as BaseSpider
 except ImportError:
     class BaseSpider():
-        def fetch(self, url, headers=None, timeout=8):
+        def fetch(self, url, headers=None, timeout=10):
             try:
                 res = requests.get(url, headers=headers, timeout=timeout, allow_redirects=True)
                 res.encoding = 'utf-8'
@@ -21,7 +21,6 @@ except ImportError:
 
 
 class Spider(BaseSpider):
-    def getDependence(self): return []
     def getName(self):
         return "徐娘阁"
 
@@ -52,7 +51,7 @@ class Spider(BaseSpider):
 
         print(f"[域名检测] 尝试从发布页获取最新地址: {self.publishUrl}")
         try:
-            res = self.session.get(self.publishUrl, timeout=8, allow_redirects=True)
+            res = self.session.get(self.publishUrl, timeout=10, allow_redirects=True)
             if res.status_code == 200:
                 html = res.text
                 domains = re.findall(r'(https?://[a-z0-9]+\.xuniangex\.buzz)', html, re.I)
@@ -547,15 +546,6 @@ class Spider(BaseSpider):
     def _sanitize_m3u8_url(self, url):
         if not url:
             return url
-        url = str(url).replace('\\/', '/')
-        if not url.startswith('http'):
-            try:
-                import base64 as _b64
-                _d = _b64.b64decode(url).decode('utf-8', 'ignore')
-                if _d.startswith('http'):
-                    url = _d
-            except Exception:
-                pass
         url = unquote(url)
         url = re.sub(r"&[Cc]over=.*", "", url)
         url = re.sub(r"&[Pp]oster=.*", "", url)
@@ -659,7 +649,7 @@ class Spider(BaseSpider):
                 'sec-fetch-site': 'cross-site',
             }
             print(f"[下载m3u8] URL: {url}")
-            resp = self.fetch(url, headers=h, timeout=8)
+            resp = self.fetch(url, headers=h, timeout=10)
             if resp and resp.status_code == 200:
                 text = resp.text
                 print(f"[下载m3u8] 状态码: {resp.status_code} 长度: {len(text)}")

@@ -68,7 +68,7 @@ class Spider(BaseSpider):
         if self.s:
             self.s.headers.update(self.headers)
             self.s.verify = False
-        self.timeout = 8
+        self.timeout = 15
         # 分类映射
         self.classes = [
             {"type_id": "10082", "type_name": "国产"},

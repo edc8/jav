@@ -141,7 +141,7 @@ class Spider(_BaseSpider):
         except Exception:
             vod = None
         if vod is None:
-            return {"list": [{"vod_id": str(vid), "vod_name": str(vid), "vod_pic": "", "vod_play_from": "在线播放", "vod_play_url": "正片$" + str(vid)}]}
+            return {"list": []}
         return {"list": [vod]}
 
     def searchContent(self, key, quick, page='1'):
@@ -153,31 +153,16 @@ class Spider(_BaseSpider):
         return {"page": 1, "pagecount": 1, "limit": 25, "total": len(videos), "list": videos}
 
     def playerContent(self, flag, id, vipFlags):
-        real_url = ""
         try:
             html = self._fetch(f"{self.base}/v/{id}/")
             m = re.search(r'player_aaaa\s*=\s*({.*?})\s*[;<\n]', html, re.S)
             if m:
                 cfg = json.loads(m.group(1))
-                real_url = str(cfg.get("url", "") or "").replace("\\/", "/")
-                enc = str(cfg.get("encrypt", "0"))
-                if enc == "1":
-                    from urllib.parse import unquote
-                    real_url = unquote(real_url)
-                elif enc == "2":
-                    import base64
-                    from urllib.parse import unquote
-                    real_url = unquote(base64.b64decode(real_url).decode("utf-8", "ignore"))
-                real_url = real_url.replace("\\/", "/")
-            if ".m3u8" not in real_url and ".mp4" not in real_url:
-                bm = re.search(r'(https?://[^\s"\'<>\\]+\.m3u8[^\s"\'<>]*)', html.replace("\\/", "/"))
-                if bm:
-                    real_url = bm.group(1)
+                real_url = cfg.get("url", "").replace("\\/", "/")
+            else:
+                real_url = ""
         except Exception:
             real_url = ""
-        if not real_url:
-            return {"parse": 1, "jx": 0, "url": f"{self.base}/v/{id}/",
-                    "header": {"User-Agent": self.session.headers["User-Agent"], "Referer": self.base + "/"}}
         return {
             "parse": 0,
             "jx": 0,
@@ -202,7 +187,7 @@ class Spider(_BaseSpider):
         return None
 
     def _fetch(self, url):
-        resp = self.session.get(url, timeout=8, allow_redirects=True)
+        resp = self.session.get(url, timeout=15, allow_redirects=True)
         resp.encoding = resp.apparent_encoding or "utf-8"
         return resp.text
 
@@ -212,7 +197,7 @@ class Spider(_BaseSpider):
         pattern = re.compile(
             r'<section[^>]*class="item-box"[^>]*>.*?'
             r'<a[^>]*href="(/voddetail/(\d+)/)"[^>]*title="([^"]*)"[^>]*>.*?'
-            r'(?:<img[^>]*src="([^"]*)"[^>]*>.*?)?'
+            r'<img[^>]*src="([^"]*)"[^>]*>.*?'
             r'</section>',
             re.S
         )
@@ -222,7 +207,7 @@ class Spider(_BaseSpider):
                 continue
             seen.add(vod_id)
             title = m.group(3).strip()
-            img = m.group(4) or ""
+            img = m.group(4)
             if img.startswith("//"):
                 img = "https:" + img
             videos.append({

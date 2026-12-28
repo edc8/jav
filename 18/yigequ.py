@@ -13,7 +13,6 @@ from urllib.parse import urljoin
 
 class Spider(Spider):
     
-    def getDependence(self): return []
     def getName(self):
         return "苹果视频"
     
@@ -255,10 +254,10 @@ class Spider(Spider):
             rsp = self.fetch(detail_url, headers=self.headers)
             doc = self.html(rsp.text)
             video_info = self._get_detail(doc, rsp.text, vid)
-            return {'list': [video_info]} if video_info else {"list": [{"vod_id": str(vid), "vod_name": str(vid), "vod_pic": "", "vod_play_from": "默认", "vod_play_url": "播放$" + str(vid)}]}
+            return {'list': [video_info]} if video_info else {'list': []}
         except Exception as e:
             self.log(f"详情获取出错: {str(e)}")
-            return {"list": [{"vod_id": str(vid), "vod_name": str(vid), "vod_pic": "", "vod_play_from": "默认", "vod_play_url": "播放$" + str(vid)}]}
+            return {'list': []}
 
     def playerContent(self, flag, id, vipFlags):
         """播放链接 - 特别处理特殊分区的链接"""
@@ -652,7 +651,7 @@ class Spider(Spider):
         """日志输出"""
         print(f"[苹果视频] {message}")
 
-    def fetch(self, url, headers=None, method='GET', data=None, timeout=8):
+    def fetch(self, url, headers=None, method='GET', data=None, timeout=10):
         """网络请求"""
         try:
             if headers is None:

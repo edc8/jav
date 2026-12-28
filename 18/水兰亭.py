@@ -258,7 +258,7 @@ class Spider(BaseSpider):
                 return [400, "text/plain", b"invalid url"]
             
             # 获取m3u8内容
-            resp = self.fetch(target, headers=self.headers, timeout=8)
+            resp = self.fetch(target, headers=self.headers, timeout=20)
             if not resp:
                 return [502, "text/plain", b"fetch failed"]
             
@@ -296,7 +296,7 @@ class Spider(BaseSpider):
             resp = self.fetch(url, headers={
                 "User-Agent": self.user_agent,
                 "Referer": self.host
-            }, timeout=8)
+            }, timeout=15)
             if resp and resp.text:
                 return self._filter_m3u8_content(resp.text, url)
         except:
@@ -548,7 +548,7 @@ class Spider(BaseSpider):
                 "Sec-Ch-Ua-Platform": '"Windows"',
                 "Upgrade-Insecure-Requests": "1",
             }
-            resp = self.fetch(url, headers=headers, timeout=8)
+            resp = self.fetch(url, headers=headers, timeout=15)
             if resp and hasattr(resp, "text"):
                 return resp.text
             return ""

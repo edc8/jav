@@ -40,7 +40,7 @@ def _get_session():
     return _session
 
 
-def _http_get(url, timeout=8):
+def _http_get(url, timeout=15):
     """GET → str（requests 优先，urllib 兜底）"""
     if requests is not None:
         try:
@@ -82,7 +82,7 @@ _CATS = [
 ]
 
 
-def _http_get(url, timeout=8):
+def _http_get(url, timeout=15):
     """urllib GET → str"""
     try:
         req = urllib.request.Request(url, headers={
@@ -97,7 +97,6 @@ def _http_get(url, timeout=8):
 
 
 class Spider(BaseSpider):
-    def getDependence(self): return []
     host = HOST
     name = 'AV3698'
 
@@ -124,7 +123,7 @@ class Spider(BaseSpider):
         try:
             import urllib.request
             req = urllib.request.Request(param, headers={'User-Agent': UA})
-            resp = urllib.request.urlopen(req, timeout=8)
+            resp = urllib.request.urlopen(req, timeout=20)
             data = resp.read()
             ctype = resp.headers.get('Content-Type', 'application/octet-stream')
             return [200, ctype, data]
@@ -208,9 +207,7 @@ class Spider(BaseSpider):
             did = '/xwatch/' + did
         html = _http_get(HOST + did)
         if not html:
-            return {'list': [{'vod_id': did, 'vod_name': did, 'vod_pic': '',
-                              'vod_play_from': 'av3698',
-                              'vod_play_url': f'正片${HOST + did}'}]}
+            return {'list': []}
 
         title_m = re.search(r'<title>([^<]+)', html)
         title = title_m.group(1).replace(' · av3698.cc', '').strip() if title_m else did
@@ -232,7 +229,7 @@ class Spider(BaseSpider):
             pic = pm.group(1)
 
         if not stream:
-            stream = HOST + did
+            return {'list': []}
 
         vod = {
             'vod_id': did,
@@ -259,20 +256,9 @@ class Spider(BaseSpider):
 
     # ---------- 播放 ----------
     def playerContent(self, flag, id, vipFlags=None):
-        url = str(id or '')
-        if '.m3u8' not in url and '.mp4' not in url:
-            # 详情兜底集传的是详情页:在此提取直链,提取不到交壳嗅探详情页
-            page = url if url.startswith('http') else HOST + '/' + url.lstrip('/')
-            html = _http_get(page).replace('\\/', '/')
-            m = re.search(r'data-stream="([^"]+)"', html) or re.search(
-                r'https?://[^"\'\s\\]+\.(?:m3u8|mp4)[^"\'\s\\]*', html)
-            if not m:
-                return {'parse': 1, 'url': page,
-                        'header': {'User-Agent': UA, 'Referer': HOST + '/'}}
-            url = m.group(1) if m.lastindex else m.group(0)
         return {
             'parse': 0,
-            'url': url,
+            'url': id,
             'jx': 0,
             'header': {
                 'User-Agent': UA,

@@ -108,7 +108,7 @@ class Spider(_BaseSpider):
             'User-Agent': self.ua, 'Referer': self.referer, 'Accept': 'text/html,application/xhtml+xml'
         })
         try:
-            with urllib.request.urlopen(req, timeout=8) as r:
+            with urllib.request.urlopen(req, timeout=20) as r:
                 return r.read().decode('utf-8', 'ignore'), r.geturl()
         except Exception:
             return '', url
@@ -235,7 +235,7 @@ class Spider(_BaseSpider):
         url = urllib.parse.unquote(url)
         req = urllib.request.Request(url, headers={'User-Agent': self.ua, 'Referer': self.referer})
         try:
-            with urllib.request.urlopen(req, timeout=8) as r:
+            with urllib.request.urlopen(req, timeout=20) as r:
                 body = r.read()
                 ctype = r.headers.get('Content-Type', 'image/jpeg').split(';')[0]
                 # CDN 常返回 application/octet-stream，影视壳可能因此不显示封面。

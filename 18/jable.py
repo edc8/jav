@@ -48,7 +48,6 @@ def unpack_packer(p, a, c, k):
     return re.sub(r'\b\w+\b', replace_token, p)
 
 class Spider(SpiderBase):
-    def getDependence(self): return []
     def __init__(self):
         super(Spider, self).__init__()
         self.defaultHost = "https://www.thisav.my"
@@ -189,7 +188,7 @@ class Spider(SpiderBase):
         for attempt in range(2):
             try:
                 req = urllib.request.Request(target_url, headers=headers)
-                with self.opener.open(req, timeout=8) as resp:
+                with self.opener.open(req, timeout=12) as resp:
                     code = resp.getcode()
                     final_url = resp.geturl()
                     raw = resp.read()
@@ -651,7 +650,7 @@ class Spider(SpiderBase):
         res = self._fetch(target_url)
         html_text = res.get("text", "")
         if not html_text:
-            return {"list": [{"vod_id": target_url, "vod_name": "视频", "vod_pic": "", "vod_play_from": "官方原线", "vod_play_url": "正片$" + target_url}]}
+            return {"list": []}
 
         title_m = re.search(r'<title>(.*?)</title>', html_text, re.I)
         raw_title = title_m.group(1).strip() if title_m else "精彩视频"
@@ -735,7 +734,7 @@ class Spider(SpiderBase):
             "Referer": self.baseHost + "/",
             "Accept": "*/*"
         }
-        is_page = ".m3u8" not in play_url and ".mp4" not in play_url
+        is_page = not play_url.endswith(".m3u8") and not play_url.endswith(".mp4")
         return {
             "parse": 1 if is_page else 0,
             "jx": 0,

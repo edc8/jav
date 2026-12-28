@@ -14,7 +14,6 @@ from base.spider import Spider
 
 
 class Spider(Spider):
-    def getDependence(self): return []
     def init(self, extend=""):
         self.site_url = "https://bep.sjry7.pics"
         self.base_url = "https://bep.sjry7.pics/cn/home/web/"
@@ -158,9 +157,7 @@ class Spider(Spider):
         url = f"{self.site_url}/{vod_id}.html"
         resp = self.fetch(url, headers=self.headers)
         if not resp:
-            # 详情永不空: 抓不到给详情页地址, 播放时再提取/嗅探
-            return {"list": [{"vod_id": vod_id, "vod_name": str(vod_id), "vod_pic": "",
-                              "vod_play_from": "默认源", "vod_play_url": "播放$" + url}]}
+            return {"list": []}
 
         soup = BeautifulSoup(resp.text, 'html.parser')
 

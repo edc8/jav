@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-import re,json,requests,base64
-from urllib.parse import quote,urljoin,unquote
+import re,json,requests
+from urllib.parse import quote,urljoin
 try:
     from base.spider import Spider as BaseSpider
 except Exception:
@@ -9,7 +9,6 @@ except Exception:
             return None
 
 class Spider(BaseSpider):
-    def getDependence(self): return []
     def __init__(self):
         self.host='https://www.adultporna-av107.com'
         self.session=requests.Session()
@@ -33,7 +32,7 @@ class Spider(BaseSpider):
 
     def _get(self,url):
         u=url if str(url).startswith('http') else urljoin(self.host,url)
-        r=self.session.get(u,headers=self.headers,timeout=8,verify=False)
+        r=self.session.get(u,headers=self.headers,timeout=15,verify=False)
         r.encoding=r.apparent_encoding or 'utf-8'
         return r.text
 
@@ -108,7 +107,7 @@ class Spider(BaseSpider):
         play=''
         if m:
             try:
-                _d=json.loads(m.group(1).replace('\\/','/'));play=str(_d.get('url','') or '');_e=str(_d.get('encrypt','0'));play=unquote(play) if _e=='1' else (unquote(base64.b64decode(play).decode('utf-8','ignore')) if _e=='2' and play else play)
+                play=json.loads(m.group(1).replace('\\/','/')).get('url','')
             except json.JSONDecodeError:
                 mm=re.search(r'["\']url["\']\s*:\s*["\']([^"\']+)["\']',m.group(1));play=mm.group(1).replace('\\/','/') if mm else ''
         if not play:

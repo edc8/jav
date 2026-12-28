@@ -12,7 +12,6 @@ from lxml import etree
 import base64
 
 class Spider(Spider):
-    def getDependence(self): return []
     def getName(self):
         return "韩国色情电影"
 
@@ -82,7 +81,7 @@ class Spider(Spider):
         
         # 构建播放列表
         playFrom = ['韩国色情电影']
-        playList = [('播放$' + play_url) if play_url else ('播放$' + url)]
+        playList = [play_url] if play_url else []
         
         result = {
             'list': [
@@ -113,7 +112,7 @@ class Spider(Spider):
 
     def playerContent(self, flag, id, vipFlags):
         result = {}
-        result["parse"] = 0 if (".m3u8" in str(id) or ".mp4" in str(id)) else 1
+        result["parse"] = 0
         result["playUrl"] = ''
         result["url"] = id
         result["header"] = {

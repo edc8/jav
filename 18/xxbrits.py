@@ -5,7 +5,6 @@ from urllib.parse import quote, unquote
 HOST = 'https://www.xxbrits.com/'
 
 class Spider(Spider):
-    def getDependence(self): return []
     def getName(self):
         return "xxbrits"
 
@@ -38,7 +37,7 @@ class Spider(Spider):
         if ref:
             h['Referer'] = ref
         try:
-            r = self.session.get(url, headers=h, timeout=8)
+            r = self.session.get(url, headers=h, timeout=15)
             r.encoding = 'utf-8'
             return r.text
         except:
@@ -371,7 +370,7 @@ class Spider(Spider):
     def localProxy(self, param):
         if param.get('type') == 'xxb':
             url = unquote(param['url'])
-            r = self.session.get(url, headers={**self.headers, 'Referer': HOST + 'embed/', 'Accept': '*/*'}, timeout=8, stream=True)
+            r = self.session.get(url, headers={**self.headers, 'Referer': HOST + 'embed/', 'Accept': '*/*'}, timeout=60, stream=True)
             data = r.content
             ct = r.headers.get('Content-Type', 'video/mp4')
             return [200, ct, data, {'Content-Length': str(len(data))}]
@@ -381,7 +380,7 @@ class Spider(Spider):
             return [404, 'text/plain', b'', {}]
         url = unquote(url)
         try:
-            r = self.session.get(url, headers={**self.headers, 'Referer': HOST, 'Accept': 'image/webp,image/*,*/*'}, timeout=8, stream=True)
+            r = self.session.get(url, headers={**self.headers, 'Referer': HOST, 'Accept': 'image/webp,image/*,*/*'}, timeout=60, stream=True)
             data = r.content
             if data[:2] == b'\xff\xd8':
                 ct = 'image/jpeg'

@@ -10,7 +10,6 @@ from base.spider import Spider
 
 
 class Spider(Spider):
-    def getDependence(self): return []
     def getName(self):
         return "有声骚麦"
 
@@ -32,7 +31,7 @@ class Spider(Spider):
 
     def _fetch(self, url):
         try:
-            r = self.session.get(url, timeout=8)
+            r = self.session.get(url, timeout=15)
             r.encoding = "utf-8"
             return r.text
         except Exception as e:
@@ -339,7 +338,7 @@ class Spider(Spider):
         url = f"{self.host}/play.php?id={vid}"
         html = self._fetch(url)
         if not html:
-            return {"list": [{"vod_id": str(vid), "vod_name": str(vid), "vod_pic": "", "vod_play_from": "默认", "vod_play_url": "播放$" + str(vid)}]}
+            return {"list": []}
 
         soup = BeautifulSoup(html, 'html.parser')
 

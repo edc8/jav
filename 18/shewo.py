@@ -31,7 +31,6 @@ except Exception:
 
 class Spider(BaseSpider):
     # 候选主站（发布页会跳到带随机子域的 shewo40/41/42）
-    def getDependence(self): return []
     HOST_CANDIDATES = [
         "https://shewo40.cc",
         "https://shewo41.cc",
@@ -88,7 +87,7 @@ class Spider(BaseSpider):
                     r = self.session.get(
                         url,
                         headers=self._headers(referer),
-                        timeout=(5, 8),
+                        timeout=(10, 20),
                         verify=False,
                         allow_redirects=True,
                     )
@@ -97,7 +96,7 @@ class Spider(BaseSpider):
                         return r.text
                 else:
                     req = urlrequest.Request(url, headers=self._headers(referer))
-                    with urlrequest.urlopen(req, timeout=8) as resp:
+                    with urlrequest.urlopen(req, timeout=20) as resp:
                         return resp.read().decode("utf-8", "replace")
             except Exception as e:
                 self._log("fetch %s %s" % (url, e))
@@ -323,7 +322,7 @@ class Spider(BaseSpider):
             vid = str(ids[0] if isinstance(ids, list) else ids)
             html = self._fetch("%s/voddetail/%s.html" % (self.host, vid))
             if not html:
-                return {"list": [{"vod_id": str(vid), "vod_name": str(vid), "vod_pic": "", "vod_play_from": "在线播放", "vod_play_url": "正片$" + str(vid)}]}
+                return {"list": []}
 
             title = ""
             m = re.search(r"<h1[^>]*>([\s\S]*?)</h1>", html)
@@ -374,7 +373,7 @@ class Spider(BaseSpider):
                     from_lines = ["线路1"]
                     url_lines = ["播放$%s" % m3u8s[0]]
                 else:
-                    return {"list": [{"vod_id": str(vid), "vod_name": str(vid), "vod_pic": "", "vod_play_from": "在线播放", "vod_play_url": "正片$" + str(vid)}]}
+                    return {"list": []}
 
             return {
                 "list": [
@@ -389,7 +388,7 @@ class Spider(BaseSpider):
             }
         except Exception as e:
             self._log("detail %s" % e)
-            return {"list": [{"vod_id": str((ids[0] if isinstance(ids, list) and ids else ids)), "vod_name": str((ids[0] if isinstance(ids, list) and ids else ids)), "vod_pic": "", "vod_play_from": "在线播放", "vod_play_url": "正片$" + str((ids[0] if isinstance(ids, list) and ids else ids))}]}
+            return {"list": []}
 
     def playerContent(self, flag, id, vipFlags=None):
         try:

@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 
 import json
-import re
 import sys
 from base64 import b64decode, b64encode
 from pyquery import PyQuery as pq
@@ -12,7 +11,6 @@ from base.spider import Spider
 
 class Spider(Spider):
 
-    def getDependence(self): return []
     def init(self, extend=""):
         self.host = self.gethost()
         self.headers['referer'] = f'{self.host}/'
@@ -24,10 +22,10 @@ class Spider(Spider):
         pass
 
     def isVideoFormat(self, url):
-        return bool(url and re.search(r'\.(m3u8|mp4|flv|mkv|ts)(\?|$)', str(url), re.I))
+        pass
 
     def manualVideoCheck(self):
-        return True
+        pass
 
     def destroy(self):
         pass
@@ -138,7 +136,7 @@ class Spider(Spider):
             ggggx = f"多音画$666_{link}"
         else:
             ggggx = f"嗅探${ids[0]}"
-        vn = data('meta[property="og:title"]').attr('content') or str(ids[0])
+        vn = data('meta[property="og:title"]').attr('content')
         dtext = data('#video-tags-list-container')
         href = dtext('a').attr('href')
         title = dtext('span[class*="body-bold-"]').eq(0).text()
@@ -155,8 +153,7 @@ class Spider(Spider):
         return {'list': [vod]}
 
     def searchContent(self, key, quick, pg="1"):
-        from urllib.parse import quote as _q
-        data = self.getpq(f'/search/{_q(str(key))}?page={pg}')
+        data = self.getpq(f'/search/{key}?page={pg}')
         return {'list': self.getlist(data(".thumb-list--sidebar .thumb-list__item")), 'page': pg}
 
     def playerContent(self, flag, id, vipFlags):
@@ -175,7 +172,7 @@ class Spider(Spider):
 
     def gethost(self):
         try:
-            response = self.fetch('https://zh.xhamster1.desi/', headers=self.headers, allow_redirects=False, timeout=8)
+            response = self.fetch('https://zh.xhamster1.desi/', headers=self.headers, allow_redirects=False)
             return response.headers['Location']
         except Exception as e:
             print(f"获取主页失败: {str(e)}")

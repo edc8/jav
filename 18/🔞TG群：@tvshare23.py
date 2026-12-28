@@ -111,7 +111,7 @@ def extract_play_url(html_text, host):
                     r = requests.get(iframe_url, headers={
                         "User-Agent": "Mozilla/5.0",
                         "Referer": host
-                    }, timeout=8, verify=False)
+                    }, timeout=10, verify=False)
                     return extract_play_url(r.text, iframe_url)
                 except:
                     pass
@@ -138,7 +138,6 @@ def decode_all_d_calls(html_text):
 
 
 class Spider(BaseSpider):
-    def getDependence(self): return []
     def __init__(self):
         super().__init__()
         self.host = "https://xbffh.swwlt15.xyz"
@@ -184,7 +183,7 @@ class Spider(BaseSpider):
         if referer:
             h["Referer"] = referer
         try:
-            r = self.s.get(url, timeout=8, headers=h)
+            r = self.s.get(url, timeout=15, headers=h)
             r.raise_for_status()
             r.encoding = 'utf-8'
             return r.text
@@ -199,7 +198,7 @@ class Spider(BaseSpider):
         if referer:
             h["Referer"] = referer
         try:
-            r = self.s.post(url, data=data, timeout=8, headers=h)
+            r = self.s.post(url, data=data, timeout=15, headers=h)
             r.raise_for_status()
             r.encoding = 'utf-8'
             return r.text
@@ -347,7 +346,7 @@ class Spider(BaseSpider):
                 "total": 0
             }
             if not html_text:
-                return {"list":[{"vod_id":str(vid),"vod_name":str(vid),"vod_pic":"","vod_play_from":"线路1","vod_play_url":"正片$"+url}]}
+                return result
             vod_list = self._parse_vod_cards(html_text, self.host)
             result["list"] = vod_list
             pc_match = re.search(r'pagecount[=:]\s*(\d+)', html_text, re.I)
@@ -367,7 +366,7 @@ class Spider(BaseSpider):
             html_text = self._fetch(url, self.host + "/")
             result = {"list": []}
             if not html_text:
-                return {"list":[{"vod_id":str(vid),"vod_name":str(vid),"vod_pic":"","vod_play_from":"线路1","vod_play_url":"正片$"+url}]}
+                return result
             title = vid
             pic = ""
             if etree:
@@ -422,7 +421,7 @@ class Spider(BaseSpider):
             return result
         except Exception as e:
             print(f"[{self.name}] detailContent失败: {e}")
-            return {"list":[{"vod_id":str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "1"),"vod_name":"视频","vod_pic":"","vod_play_from":"线路1","vod_play_url":"正片$"+str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "")}]}
+            return {"list": []}
 
     def playerContent(self, flag, id, vipFlags=None):
         try:
@@ -469,7 +468,7 @@ class Spider(BaseSpider):
                 "total": 0
             }
             if not html_text:
-                return {"list":[{"vod_id":str(vid),"vod_name":str(vid),"vod_pic":"","vod_play_from":"线路1","vod_play_url":"正片$"+url}]}
+                return result
             vod_list = self._parse_vod_cards(html_text, self.host)
             result["list"] = vod_list
             return result

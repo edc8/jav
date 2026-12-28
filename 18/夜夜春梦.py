@@ -35,7 +35,6 @@ from base.spider import Spider
 
 class Spider(Spider):
 
-    def getDependence(self): return []
     BASE_URL = "https://www.yycm6.wiki"
     SITE_PATH = "/cn/home/web"  # 关键修正：/yycm/ 是门户入口，实际路径是 /cn/home/web
 
@@ -112,7 +111,7 @@ class Spider(Spider):
 
     # ============================== 工具 ==============================
 
-    def _get(self, url, timeout=8):
+    def _get(self, url, timeout=15):
         try:
             r = requests.get(url, headers=self.headers, timeout=timeout, verify=False)
             r.encoding = "utf-8"
@@ -246,8 +245,7 @@ class Spider(Spider):
             self.host, self.site_path, vid)
         html = self._get(url)
         if not html:
-            return {"list": [{"vod_id": vid, "vod_name": vid, "vod_pic": "",
-                              "vod_play_from": "默认源", "vod_play_url": "正片$" + url}]}
+            return {"list": []}
 
         # 标题：取 meta keywords 第一个 - 前部分
         name = ""

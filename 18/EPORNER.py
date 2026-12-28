@@ -13,7 +13,6 @@ except Exception:
         pass
 
 class Spider(Spider):
-    def getDependence(self): return []
     def init(self, extend=""):
         self.host = "https://www.eporner.com"
         self.headers = {
@@ -21,7 +20,7 @@ class Spider(Spider):
             'Referer': self.host + '/',
             'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8'
         }
-        self.timeout = 8
+        self.timeout = 10
         self.retries = 2
         self.cookies = {"EPRNS": "1"}
 

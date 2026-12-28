@@ -168,7 +168,6 @@ def advertised_pagecount(document, current_page, item_count):
 
 
 class Spider(BaseSpider):
-    def getDependence(self): return []
     def __init__(self):
         super(Spider, self).__init__()
         self.siteUrl = BASE_URL
@@ -227,7 +226,7 @@ class Spider(BaseSpider):
         for attempt in range(2):
             try:
                 req = urllib.request.Request(target_url, headers=headers)
-                with self.opener.open(req, timeout=8) as resp:
+                with self.opener.open(req, timeout=12) as resp:
                     code = resp.getcode()
                     final_url = resp.geturl()
                     raw = resp.read()

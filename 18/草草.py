@@ -23,7 +23,6 @@ except ImportError:
 
 
 class Spider(SpiderBase):
-    def getDependence(self): return []
     NEED_CLEAN = True
 
     def __init__(self):
@@ -153,7 +152,7 @@ class Spider(SpiderBase):
         except Exception:
             return src
 
-    def _fetch(self, target_url, referer="", timeout=8):
+    def _fetch(self, target_url, referer="", timeout=12):
         if not target_url:
             return {"code": 0, "text": "", "raw": b""}
         if target_url.startswith("/"):
@@ -273,7 +272,7 @@ class Spider(SpiderBase):
     def detailContent(self, ids):
         raw = self._norm_ids(ids)
         if not raw:
-            return {"list":[{"vod_id":str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "1"),"vod_name":"视频","vod_pic":"","vod_play_from":"线路1","vod_play_url":"正片$"+str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "")}]}
+            return {"list": []}
         vid = raw.split("|$|")[0].split("$")[0].split("@@")[0].strip()
         url = f"{self.siteUrl}/voddetail/{vid}.html"
         res = self._fetch(url)
@@ -567,7 +566,7 @@ class Spider(SpiderBase):
             if not target or not re.match(r"^https?://", target, re.I):
                 return [400, "text/plain", b"invalid url"]
 
-            res = self._fetch(target, referer=self.siteUrl + "/", timeout=8)
+            res = self._fetch(target, referer=self.siteUrl + "/", timeout=15)
             content = res.get("raw", b"")
             if not content:
                 return [502, "text/plain", b"fetch failed"]

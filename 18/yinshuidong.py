@@ -13,7 +13,6 @@ from base.spider import Spider
 
 
 class Spider(Spider):
-    def getDependence(self): return []
     session = requests.Session()
     host = 'https://aikankan.sbs'
     headers = {
@@ -35,7 +34,7 @@ class Spider(Spider):
 
     def _fetch(self, url):
         try:
-            r = self.session.get(url, headers=self.headers, timeout=8, verify=False)
+            r = self.session.get(url, headers=self.headers, timeout=20, verify=False)
             r.encoding = 'utf-8'
             return r.text if r.status_code == 200 else ''
         except Exception:
@@ -399,7 +398,7 @@ class Spider(Spider):
         try:
             h = self.session.headers.copy()
             h['Referer'] = referer
-            r = requests.get(url, headers=h, timeout=8)
+            r = requests.get(url, headers=h, timeout=15)
             if r.status_code == 200:
                 r.encoding = 'utf-8'
                 return r.text

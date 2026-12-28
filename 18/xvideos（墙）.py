@@ -30,7 +30,6 @@ FALLBACK_CLASSES = [
 
 
 class Spider(BaseSpider):
-    def getDependence(self): return []
     def init(self, extend=""):
         self.host = "https://www.xvideos.com"
         self.options = {}

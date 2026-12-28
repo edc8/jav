@@ -17,10 +17,9 @@ from base.spider import Spider
 
 
 class Spider(Spider):
-    def getDependence(self): return []
     name = "糖心Vlog"
     host = "https://tangxinvlog.pro"
-    timeout = 8
+    timeout = 25
     headers = {
         "User-Agent": "Mozilla/5.0 (Linux; Android 11) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36",
         "Accept": "text/html,application/xhtml+xml,*/*;q=0.9",
@@ -169,7 +168,7 @@ class Spider(Spider):
         value = str(ids[0] if isinstance(ids, (list, tuple)) and ids else ids or "").strip()
         r = self._get(value)
         if not r or not r.text:
-            return {"list": [{"vod_id": str(value), "vod_name": str(value), "vod_pic": "", "vod_play_from": "在线播放", "vod_play_url": "正片$" + str(value)}]}
+            return {"list": []}
         text = r.text
 
         # ========== 博主详情 ==========

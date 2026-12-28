@@ -13,8 +13,6 @@ except Exception:
     BaseSpider = object
 
 class Spider(BaseSpider):
-    def getDependence(self): return []
-    def homeVideoContent(self): return {'list': []}
     def getName(self): return "黑料不打烊"
     def init(self, extend=""):
         self.host = "https://badly.okttbipbu.cc"
@@ -31,10 +29,10 @@ class Spider(BaseSpider):
     def _get(self, url):
         try:
             client = self._client()
-            r = client.get(url, headers=self.headers, timeout=8, verify=False, allow_redirects=True)
+            r = client.get(url, headers=self.headers, timeout=25, verify=False, allow_redirects=True)
             if (r.status_code != 200 or not (r.text or "").strip()) and url.rstrip("/") != self.host:
-                client.get(self.host + "/", headers=self.headers, timeout=8, verify=False, allow_redirects=True)
-                r = client.get(url, headers=self.headers, timeout=8, verify=False, allow_redirects=True)
+                client.get(self.host + "/", headers=self.headers, timeout=25, verify=False, allow_redirects=True)
+                r = client.get(url, headers=self.headers, timeout=25, verify=False, allow_redirects=True)
             if r.status_code != 200:
                 self._error(f"GET {url} status={r.status_code} body={(r.text or '')[:120]}")
                 return ""
@@ -94,7 +92,7 @@ class Spider(BaseSpider):
     def _image_bytes(self, url):
         url = unquote(url)
         ext = (url.split("?")[0].rsplit(".", 1)[-1] or "jpeg").lower()
-        r = self._client().get(url, headers=self.headers, timeout=8, verify=False, allow_redirects=True)
+        r = self._client().get(url, headers=self.headers, timeout=25, verify=False, allow_redirects=True)
         if self._is_encrypted_img(url):
             raw = self._decrypt_image_bytes(base64.b64encode(r.content).decode())
             if raw: return raw, self._mime_from_bytes(raw, ext)

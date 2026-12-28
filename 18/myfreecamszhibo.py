@@ -61,10 +61,10 @@ class Spider(_BaseSpider):
             h.update(headers)
         try:
             if self.s:
-                r = self.s.get(url, headers=h, timeout=8)
+                r = self.s.get(url, headers=h, timeout=15)
                 return r.status_code, r.text, r.headers
             req = urllib.request.Request(url, headers=h)
-            with urllib.request.urlopen(req, timeout=8) as r:
+            with urllib.request.urlopen(req, timeout=15) as r:
                 return getattr(r, "status", 200), r.read().decode("utf-8", "ignore"), dict(r.headers)
         except Exception:
             return 0, "", {}

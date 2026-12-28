@@ -98,7 +98,7 @@ class _ProxyHandler(BaseHTTPRequestHandler):
                 "Referer": qs.get("ref", ["https://sewo.my/"])[0],
                 "Accept": "*/*",
             }
-            resp = requests.get(target, headers=headers, timeout=8, stream=True)
+            resp = requests.get(target, headers=headers, timeout=15, stream=True)
             content_type = resp.headers.get("Content-Type", "application/vnd.apple.mpegurl")
 
             body = resp.content
@@ -215,7 +215,6 @@ class LocalProxy:
 # 色窝网 Spider
 # ══════════════════════════════════════════════════════════════
 class Spider(SpiderBase):
-    def getDependence(self): return []
     def __init__(self):
         # 部分加载器会调 __init__，部分只调 init，两边都初始化
         self.siteUrl = HOSTS[0]
@@ -436,7 +435,7 @@ class Spider(SpiderBase):
             url = vod_id if vod_id.startswith("/") else f"/s/{vod_id}"
         html = self.fetch(url)
         if not html:
-            return {"list": [{"vod_id": str(url), "vod_name": str(url), "vod_pic": "", "vod_play_from": "在线播放", "vod_play_url": "正片$" + str(url)}]}
+            return {"list": []}
 
         soup = BeautifulSoup(html, "html.parser")
         # 标题

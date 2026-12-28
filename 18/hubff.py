@@ -15,7 +15,6 @@ sys.path.append('..')
 from base.spider import Spider
 
 class Spider(Spider):
-    def getDependence(self): return []
     def __init__(self):
         self.siteUrl = "https://hubff.com/"
         self.headers = {
@@ -27,7 +26,7 @@ class Spider(Spider):
             "User-Agent": "Mozilla/5.0 (Linux; Android 15; 2407FRK8EC Build/AP3A.240617.008; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/128.0.6613.127 Mobile Safari/537.36",
             "Referer": self.siteUrl
         }
-        self.timeout = 8
+        self.timeout = 22
 
     def getName(self):
         return "hubff"
@@ -274,6 +273,6 @@ class Spider(Spider):
         from pyquery import PyQuery as pq
         return pq(content)
 
-    def fetch(self, url, headers=None, timeout=8):
+    def fetch(self, url, headers=None, timeout=10):
         import requests
         return requests.get(url, headers=headers or self.headers, timeout=timeout)

@@ -22,7 +22,6 @@ except Exception:
 
 
 class Spider(BaseSpider):
-    def getDependence(self): return []
     name = "BadNews直播放"
     host = "https://bad.news"
     backend_parse = False
@@ -85,7 +84,7 @@ class Spider(BaseSpider):
             super().__init__()
         except Exception:
             pass
-        self.timeout = 8
+        self.timeout = 15
         self.verify_tls = True
         self.trust_env = True
         self.proxy = ""

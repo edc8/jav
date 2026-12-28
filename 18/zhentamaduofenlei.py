@@ -13,7 +13,6 @@ from base.spider import Spider
 
 
 class Spider(Spider):
-    def getDependence(self): return []
     def getName(self):
         return "Pornlulu"
 
@@ -82,7 +81,7 @@ class Spider(Spider):
         """请求页面"""
         try:
             h = headers or self.session.headers
-            resp = self.session.get(url, headers=h, timeout=8)
+            resp = self.session.get(url, headers=h, timeout=15)
             resp.encoding = "utf-8"
             return resp.text
         except Exception as e:
@@ -202,7 +201,7 @@ class Spider(Spider):
         url = self.host + vid
         html = self._fetch(url)
         if not html:
-            return {"list": [{"vod_id": str(vid), "vod_name": str(vid), "vod_pic": "", "vod_play_from": "默认", "vod_play_url": "播放$" + str(url)}]}
+            return {"list": []}
         soup = BeautifulSoup(html, "html.parser")
 
         # 标题

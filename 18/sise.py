@@ -14,7 +14,7 @@ except Exception:
 class _UrllibSession:
     def __init__(self):
         self.headers = {}
-    def get(self, url, headers=None, timeout=8, allow_redirects=True):
+    def get(self, url, headers=None, timeout=15, allow_redirects=True):
         import urllib.request, ssl
         hd = dict(self.headers)
         if headers:
@@ -53,7 +53,7 @@ _DOMAIN_CANDIDATES = [
 ]
 _ENTER_PATH = "/enter.html"
 
-def _discover_domain(candidates=None, timeout=8):
+def _discover_domain(candidates=None, timeout=10):
     candidates = candidates or _DOMAIN_CANDIDATES
     session = _new_session()
     session.headers.update({"User-Agent": U, "Referer": ""})
@@ -194,7 +194,6 @@ SUB = [
 
 
 class Spider(_B):
-    def getDependence(self): return []
     def init(self, ext=""):
         self.s = _new_session()
         self.s.headers.update({"User-Agent": U})
@@ -230,7 +229,7 @@ class Spider(_B):
         if not u.startswith("http"):
             u = self.H + u
         try:
-            r = self.s.get(u, timeout=8)
+            r = self.s.get(u, timeout=20)
             r.encoding = 'utf-8'
             return r.text
         except:
@@ -333,7 +332,7 @@ class Spider(_B):
         
         h = self._get(play_url)
         if not h:
-            return {"list": [{"vod_id": str(play_url), "vod_name": str(play_url), "vod_pic": "", "vod_play_from": "在线播放", "vod_play_url": "正片$" + str(play_url)}]}
+            return {"list": []}
         
         # cache 没命中时，从页面提取标题并解密（参考脚本的做法）
         if not title:
@@ -396,14 +395,14 @@ class Spider(_B):
 
     def playerContent(self, flag, id, vipFlags=None):
         if id and (".m3u8" in id or ".mp4" in id):
-            return {"parse": 0, "url": id, "header": json.dumps({"User-Agent": U, "Referer": self.H + "/"})}
+            return {"url": id, "header": json.dumps({"User-Agent": U, "Referer": self.H + "/"})}
         d = self.detailContent([id])
         if d and d.get("list"):
             us = d["list"][0].get("vod_play_url", "").split("$$$")
             if us:
                 f = us[0]
                 url = f.split("$", 1)[1] if "$" in f else f
-                return {"parse": 0, "url": url, "header": json.dumps({"User-Agent": U, "Referer": self.H + "/"})}
+                return {"url": url, "header": json.dumps({"User-Agent": U, "Referer": self.H + "/"})}
         return {"url": ""}
 
     def searchContent(self, key, quick=False, pg=1):
@@ -417,7 +416,7 @@ class Spider(_B):
             if not url.startswith("https://"):
                 return [404, "text/plain", b""]
             headers = {"User-Agent": U, "Referer": self.H + "/"}
-            r = self.s.get(url, headers=headers, timeout=8)
+            r = self.s.get(url, headers=headers, timeout=30)
             if r.status_code != 200:
                 return [r.status_code, "text/plain", b""]
             if kind == "img":

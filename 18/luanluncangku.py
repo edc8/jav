@@ -39,7 +39,7 @@ class _ProxyHandler(BaseHTTPRequestHandler):
                 self.send_response(404)
                 self.end_headers()
                 return
-            r = _proxy_session.get(real_url, headers=_proxy_headers, timeout=8, verify=False)
+            r = _proxy_session.get(real_url, headers=_proxy_headers, timeout=20, verify=False)
             ct = r.headers.get('Content-Type', 'image/jpeg')
             self.send_response(200)
             self.send_header('Content-Type', ct)
@@ -75,7 +75,6 @@ def _start_proxy():
 
 # ==================== Spider 主体 ====================
 class Spider(BaseSpider):
-    def getDependence(self): return []
     session = requests.Session()
     host = 'https://pnd27y1jh1.rolizxwnoble.buzz'
 
@@ -142,7 +141,7 @@ class Spider(BaseSpider):
                 headers = self._get_headers(referer)
                 if i > 0:
                     time.sleep(random.uniform(0.5, 1.5))
-                r = self.session.get(url, headers=headers, timeout=8, verify=False)
+                r = self.session.get(url, headers=headers, timeout=30, verify=False)
                 r.encoding = 'utf-8'
                 if r.status_code == 200:
                     text = r.text
@@ -153,7 +152,7 @@ class Spider(BaseSpider):
                             jump_path = jump_match.group(1)
                             jump_url = urljoin(url, jump_path) if not jump_path.startswith('http') else jump_path
                             self._log(f'遇到跳转页，跟随至: {jump_url}')
-                            r2 = self.session.get(jump_url, headers=headers, timeout=8, verify=False)
+                            r2 = self.session.get(jump_url, headers=headers, timeout=30, verify=False)
                             r2.encoding = 'utf-8'
                             if r2.status_code == 200:
                                 return r2.text

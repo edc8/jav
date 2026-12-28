@@ -29,8 +29,6 @@ except ImportError:
 
 
 class Spider(SpiderBase):
-    def getDependence(self): return []
-    def homeVideoContent(self): return {'list': []}
     siteUrl = "https://mdcmai4.xyz"
     api_categories = "/api/v1/categories?type=video"
     api_videos = "/api/v1/videos"

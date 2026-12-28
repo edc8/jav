@@ -11,7 +11,6 @@ sys.path.append('..')
 from base.spider import Spider
 
 class Spider(Spider):
-    def getDependence(self): return []
     def __init__(self):
         self.name = '91pron'
         # 定义主域名列表，按优先级排序，请求失败时会自动轮询尝试下一个
@@ -286,7 +285,7 @@ class Spider(Spider):
             ev_url = self._get_ev_url(html, detail_url)
             if ev_url:
                 try:
-                    ev_resp = self._fetch(ev_url, headers={**self.headers, 'Referer': self.host}, timeout=8)
+                    ev_resp = self._fetch(ev_url, headers={**self.headers, 'Referer': self.host}, timeout=10)
                     video_url = self._extract_video_url_from_html(ev_resp.text)
                 except:
                     pass
@@ -367,7 +366,7 @@ class Spider(Spider):
     def localProxy(self, param):
         return [404, 'text/plain', '']
 
-    def _fetch(self, url, params=None, headers=None, timeout=8):
+    def _fetch(self, url, params=None, headers=None, timeout=15):
         """核心改进：使用 self.session 来发起请求，自动保存和携带服务端返回的所有 Cookie"""
         req_headers = (headers or self.headers).copy()
 

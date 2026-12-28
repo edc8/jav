@@ -96,7 +96,7 @@ class Spider(_BaseSpider):
         h = dict(self.header)
         if self.s is not None:
             try:
-                r = self.s.get(url, headers=h, timeout=8, allow_redirects=True)
+                r = self.s.get(url, headers=h, timeout=12, allow_redirects=True)
                 if r.status_code < 400:
                     return r.text
             except Exception:
@@ -104,7 +104,7 @@ class Spider(_BaseSpider):
         try:
             import urllib.request
             req = urllib.request.Request(url, headers=h)
-            with urllib.request.urlopen(req, timeout=8) as resp:
+            with urllib.request.urlopen(req, timeout=12) as resp:
                 return resp.read().decode("utf-8", "ignore")
         except Exception:
             return ""
@@ -232,27 +232,12 @@ class Spider(_BaseSpider):
             if pm2:
                 pic = pm2.group(1)
         play_url = ""
-        _pm = re.search(r'player_aaaa\s*=\s*(\{.*?\})</script>', html, re.S)
-        if _pm:
-            try:
-                import json as _json, base64 as _b64
-                from urllib.parse import unquote as _uq
-                _d = _json.loads(_pm.group(1)); play_url = str(_d.get("url", "") or "").replace("\\/", "/")
-                _e = str(_d.get("encrypt", "0"))
-                if _e == "1": play_url = _uq(play_url)
-                elif _e == "2" and play_url: play_url = _uq(_b64.b64decode(play_url).decode("utf-8", "ignore"))
-            except Exception:
-                play_url = ""
-        mm = None if play_url else re.search(r'(https?://[^\s"\']+\.m3u8[^\s"\']*)', html)
+        mm = re.search(r'(https?://[^\s"\']+\.m3u8[^\s"\']*)', html)
         if mm:
             play_url = mm.group(1)
         eps = []
         if play_url:
             eps.append("正片$%s" % play_url)
-        elif vid.startswith("s"):
-            eps.append("正片$%s/short/video/id/%s.html" % (self.site, vid[1:]))
-        else:
-            eps.append("正片$%s/video/play/%s-1-1.html" % (self.site, vid))
         return {"list": [{
             "vod_id": vid,
             "vod_name": name or vid,
@@ -272,4 +257,4 @@ class Spider(_BaseSpider):
         url = str(url or "").strip()
         if self.isVideoFormat(url):
             return {"parse": 0, "url": url, "header": dict(self.header)}
-        return {"parse": 1, "url": self._u(url), "header": dict(self.header)}
+        return {"parse": 0, "url": self._u(url), "header": dict(self.header)}

@@ -36,7 +36,7 @@ class Spider(_BaseSpider):
             url = f'https://jav36.com/{tid}{pg}/'
         headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36'}
         try:
-            res = requests.get(url, headers=headers, timeout=8)
+            res = requests.get(url, headers=headers, timeout=15)
             return {'list': self.parse_list(res.text)}
         except: return {'list': []}
 
@@ -46,7 +46,7 @@ class Spider(_BaseSpider):
             url = f'https://jav36.com/search/{keyword}/{pg}/'
         headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36'}
         try:
-            res = requests.get(url, headers=headers, timeout=8)
+            res = requests.get(url, headers=headers, timeout=15)
             return {'list': self.parse_list(res.text)}
         except: return {'list': []}
 
@@ -69,9 +69,9 @@ class Spider(_BaseSpider):
         url = f'https://jav36.com/videos/{id}'
         headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36'}
         try:
-            res = requests.get(url, headers=headers, timeout=8)
+            res = requests.get(url, headers=headers, timeout=10)
             match = re.search(r'\"contentUrl\"\s*:\s*\"([^\"]+)\"', res.text)
             if match:
-                return {'parse': 0, 'url': match.group(1).replace('\\/', '/'), 'header': {'User-Agent': headers['User-Agent'], 'Referer': 'https://jav36.com/'}}
+                return {'parse': 0, 'url': match.group(1), 'header': {'User-Agent': headers['User-Agent'], 'Referer': 'https://jav36.com/'}}
         except: pass
-        return {'parse': 1, 'url': url}
+        return {'parse': 0, 'url': url}

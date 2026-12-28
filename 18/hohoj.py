@@ -24,7 +24,6 @@ except ImportError:
 
 
 class Spider(SpiderBase):
-    def getDependence(self): return []
     def __init__(self):
         super(Spider, self).__init__()
         self.domains = ["https://hohoj.tv", "https://hohoj.cc", "https://hohoj.net"]
@@ -108,7 +107,7 @@ class Spider(SpiderBase):
 
             try:
                 req = urllib.request.Request(current_url, headers=headers)
-                with self.opener.open(req, timeout=8) as resp:
+                with self.opener.open(req, timeout=10) as resp:
                     code = resp.getcode()
                     raw = resp.read()
                     if raw.startswith(b"\x1f\x8b"):

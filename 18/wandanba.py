@@ -38,7 +38,7 @@ def _ssl_ctx():
     return ctx
 
 
-def _get(url, timeout=8):
+def _get(url, timeout=15):
     try:
         req = urllib.request.Request(url, headers={
             "User-Agent": UA,
@@ -51,7 +51,7 @@ def _get(url, timeout=8):
         return ""
 
 
-def _fetch_page(path, timeout=8):
+def _fetch_page(path, timeout=15):
     return _get(BASE_URL + path, timeout)
 
 
@@ -182,7 +182,7 @@ class Spider(_BaseSpider):
         vid = ids[0]
         html = _fetch_page(f"/index.php/vod/detail/id/{vid}.html")
         if not html:
-            return {"list": [{"vod_id": str(vid), "vod_name": str(vid), "vod_pic": "", "vod_play_from": "在线播放", "vod_play_url": "正片$" + str(vid)}]}
+            return {"list": []}
         info = _extract_detail_info(html)
         return {
             "list": [{
@@ -221,17 +221,11 @@ class Spider(_BaseSpider):
         vid = str(ids).split("@")[0].split("-")[0]
         html = _fetch_page(f"/index.php/vod/detail/id/{vid}.html")
         if not html:
-            return {"parse": 1, "url": f"{BASE_URL}/index.php/vod/detail/id/{vid}.html", "playUrl": "", "header": {}}
+            return {"parse": 0, "playUrl": "", "header": {}}
         m = re.search(r'url":\s*"([^"]+)"', html)
-        play_url = (m.group(1) if m else "").replace("\\/", "/")
-        if ".m3u8" not in play_url and ".mp4" not in play_url:
-            bm = re.search(r'(https?://[^\s"\'<>\\]+\.(?:m3u8|mp4)[^\s"\'<>]*)', html.replace("\\/", "/"))
-            play_url = bm.group(1) if bm else ""
-        if not play_url:
-            return {"parse": 1, "url": f"{BASE_URL}/index.php/vod/detail/id/{vid}.html", "playUrl": "", "header": {}}
+        play_url = m.group(1) if m else ""
         return {
             "parse": 0,
-            "url": play_url,
             "playUrl": play_url,
             "header": {
                 "User-Agent": UA,

@@ -69,14 +69,14 @@ CATEGORY_LIST = [
 try:
     import requests as _requests
 
-    def _post_json(url, body, timeout=8):
+    def _post_json(url, body, timeout=15):
         rsp = _requests.post(url, json=body, headers=REQUEST_HEADERS, timeout=timeout)
         return rsp.json()
 
 except ImportError:
     from urllib.request import Request, urlopen
 
-    def _post_json(url, body, timeout=8):
+    def _post_json(url, body, timeout=15):
         data = json.dumps(body).encode("utf-8")
         req = Request(url, data=data, headers=REQUEST_HEADERS, method="POST")
         with urlopen(req, timeout=timeout) as resp:

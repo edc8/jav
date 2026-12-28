@@ -211,7 +211,6 @@ def safe_get(data: Any, path: str, default=None):
 # ═══════════════════════════════════════════════════════════════
 
 class Spider(BaseSpider):
-    def getDependence(self): return []
     """
     大象视频 TVBox 爬虫源
     遮天法·轮海境·彼岸 (Lv.0)
@@ -283,7 +282,7 @@ class Spider(BaseSpider):
                     url,
                     json=data,
                     headers=build_headers(self.cfg),
-                    timeout=8
+                    timeout=15
                 )
                 if resp.status_code != 200:
                     if self.cfg.get("debug"):

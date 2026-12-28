@@ -7,8 +7,6 @@ import html
 from urllib.parse import urljoin
 
 class Spider(Spider):
-    def getDependence(self): return []
-    def homeVideoContent(self): return {'list': []}
     def getName(self):
         return "lust12"
 
@@ -19,13 +17,13 @@ class Spider(Spider):
             "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
             "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
         })
-        self.domains = ["https://www.lust12.cc", "https://lust12.cc", "https://lusta.cc", "https://lustz.cc", "https://updvd5.cc"]  # 后三为站内防走失提示(2026-12-28探站实证)
+        self.domains = ["https://www.lust12.cc", "https://lust12.cc"]
         self.home_url = self.checkDomain()
 
     def checkDomain(self):
         for d in self.domains:
             try:
-                r = self.session.get(d + "/", timeout=8, verify=False)
+                r = self.session.get(d + "/", timeout=10, verify=False)
                 if r.status_code == 200 and len(r.text) > 1000:
                     return d
             except:
@@ -34,7 +32,7 @@ class Spider(Spider):
 
     def fetch(self, url):
         try:
-            r = self.session.get(url, headers=self.session.headers, timeout=8, verify=False)
+            r = self.session.get(url, headers=self.session.headers, timeout=20, verify=False)
             return r.text
         except:
             return ""

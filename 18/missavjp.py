@@ -24,7 +24,6 @@ except ImportError:
         def delCache(self, key): return "fail"
 
 class Spider(SpiderBase):
-    def getDependence(self): return []
     def __init__(self):
         super(Spider, self).__init__()
         # 主源与兜底穿透镜像集群（两者数据与 UUID 完全镜像共用）

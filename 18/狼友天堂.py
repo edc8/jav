@@ -302,7 +302,7 @@ class Spider(_BaseSpider):
         self.rawSite = RAW_SITE
         self.siteUrl = RAW_SITE
         self.HOST = RAW_SITE
-        self.timeout = 8
+        self.timeout = 20
         self.cookie = ""
         self._use_proxy = False
         self._session = None
@@ -312,7 +312,7 @@ class Spider(_BaseSpider):
     # 基础接口
     # --------------------------------------------------------
     def getDependence(self):
-        return []
+        return ""
 
     def getName(self):
         return self.name
@@ -538,7 +538,7 @@ class Spider(_BaseSpider):
                 "vod_play_url": vod_play_url,
             })
 
-        return {"list": result_list or [{"vod_id":str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "1"),"vod_name":"视频","vod_pic":"","vod_play_from":"线路1","vod_play_url":"正片$"+str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "")}]}
+        return {"list": result_list}
 
     # --------------------------------------------------------
     # 搜索

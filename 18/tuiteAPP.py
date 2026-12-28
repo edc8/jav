@@ -7,7 +7,6 @@ from Crypto.Util.Padding import unpad
 
 class Spider(Spider):
 
-    def getDependence(self): return []
     PIC_RE = re.compile(r'(?:(?:jpe|image|img|cover|video|pic)/[^\s"\'&,;]+|[\w/\-.]+\.(?:jpg|jpeg|png|gif|webp|bmp))', re.I)
 
     def getName(self):
@@ -165,14 +164,14 @@ class Spider(Spider):
         headers = self.headers()
         try:
             if post is not None:
-                return self.post(url, json=post, headers=headers, timeout=8)
-            return self.fetch(url, headers=headers, timeout=8)
+                return self.post(url, json=post, headers=headers, timeout=12)
+            return self.fetch(url, headers=headers, timeout=12)
         except Exception:
             pass
         try:
             if post is not None:
-                return requests.post(url, json=post, headers=headers, timeout=8, verify=False)
-            return requests.get(url, headers=headers, timeout=8, verify=False)
+                return requests.post(url, json=post, headers=headers, timeout=12, verify=False)
+            return requests.get(url, headers=headers, timeout=12, verify=False)
         except Exception:
             return None
 
@@ -348,11 +347,11 @@ class Spider(Spider):
 
     def reqimg(self, url):
         try:
-            return self.fetch(url, headers={'User-Agent': self.ua}, timeout=8)
+            return self.fetch(url, headers={'User-Agent': self.ua}, timeout=12)
         except Exception:
             pass
         try:
-            return requests.get(url, headers={'User-Agent': self.ua}, timeout=8, verify=False)
+            return requests.get(url, headers={'User-Agent': self.ua}, timeout=15, verify=False)
         except Exception:
             return None
 

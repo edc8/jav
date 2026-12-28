@@ -22,7 +22,7 @@ class _ProxyHandler(BaseHTTPRequestHandler):
         try:
             real_url = unquote(self.path[1:])
             if not real_url or not real_url.startswith('http'): self.send_response(404); self.end_headers(); return
-            r = _proxy_session.get(real_url, headers={'User-Agent':'Mozilla/5.0','Referer':'http://hsck.tv/'}, timeout=8, verify=False)
+            r = _proxy_session.get(real_url, headers={'User-Agent':'Mozilla/5.0','Referer':'http://hsck.tv/'}, timeout=20, verify=False)
             ct = r.headers.get('Content-Type','image/jpeg')
             self.send_response(200); self.send_header('Content-Type',ct)
             self.send_header('Content-Length',len(r.content)); self.send_header('Access-Control-Allow-Origin','*')
@@ -41,7 +41,6 @@ def _start_proxy():
 
 # ===== Spider =====
 class Spider(BaseSpider):
-    def getDependence(self): return []
     session = requests.Session()
     HOSTS = [
         'https://hscangku.com',
@@ -141,7 +140,7 @@ class Spider(BaseSpider):
         for attempt in range(retries):
             try:
                 headers = self._get_headers(referer or self.host + '/')
-                r = self.session.get(url, headers=headers, timeout=8, verify=False)
+                r = self.session.get(url, headers=headers, timeout=10, verify=False)
                 # 【修复】检测是否被重定向到不同域名（壳站跳转）
                 final_url = r.url
                 parsed_final = urlparse(final_url)
@@ -155,7 +154,7 @@ class Spider(BaseSpider):
                     if parsed_final.path in ('', '/'):
                         corrected_url = urljoin(new_host, parsed_req.path + ('?' + parsed_req.query if parsed_req.query else ''))
                         self._log(f'路径丢失，修正URL: {corrected_url}')
-                        r = self.session.get(corrected_url, headers=self._get_headers(referer or new_host + '/'), timeout=8, verify=False)
+                        r = self.session.get(corrected_url, headers=self._get_headers(referer or new_host + '/'), timeout=10, verify=False)
                         final_url = r.url
                 if r.status_code == 200 and len(r.text) > 1000:
                     r.encoding = 'utf-8'
@@ -171,7 +170,7 @@ class Spider(BaseSpider):
             if h == self.host: continue
             try:
                 new_url = urljoin(h, urlparse(url).path + ('?'+urlparse(url).query if urlparse(url).query else ''))
-                r = self.session.get(new_url, headers=self._get_headers(referer or h+'/'), timeout=8)
+                r = self.session.get(new_url, headers=self._get_headers(referer or h+'/'), timeout=10)
                 if r.status_code == 200 and len(r.text) > 1000:
                     self.host = h
                     r.encoding = 'utf-8'
@@ -436,7 +435,7 @@ class Spider(BaseSpider):
             for retry in range(3):
                 try:
                     self._log(f'请求 count.php (重试{retry}): id={aid}, sid={asid}, nid={anid}')
-                    r = self.session.post(count_url, data=data, headers=headers, timeout=8)
+                    r = self.session.post(count_url, data=data, headers=headers, timeout=10)
                     self._log(f'count.php 响应: {r.status_code}, 内容: {r.text[:200]}')
                     if r.status_code == 200:
                         try:

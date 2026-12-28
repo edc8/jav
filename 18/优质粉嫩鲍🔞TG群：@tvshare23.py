@@ -10,7 +10,6 @@ from bs4 import BeautifulSoup
 import requests
 
 class Spider(Spider):
-    def getDependence(self): return []
     def __init__(self):
         self.host = "https://fcy.yzfnb8.lat/cn/home/web/"
         self.session = requests.Session()
@@ -54,7 +53,7 @@ class Spider(Spider):
             return "https:" + url
         return urllib.parse.urljoin(self.host, url)
 
-    def _fetch(self, url, timeout=8):
+    def _fetch(self, url, timeout=15):
         try:
             resp = self.session.get(url, timeout=timeout)
             resp.encoding = "utf-8"
@@ -215,9 +214,22 @@ class Spider(Spider):
                 play_urls.append(f"第1集${video_src.group(1)}")
 
             if not play_urls:
-                media = self._extract_media(html)
-                if media:
-                    play_urls.append(f"第1集${media}")
+                iframe = re.search(r'<iframe[^>]+src="([^"]+)"', html)
+                if iframe:
+                    iframe_url = self._fix_url(iframe.group(1))
+                    iframe_html = self._fetch(iframe_url)
+                    deep_video = re.search(r'<video[^>]+src="([^"]+\.m3u8)"', iframe_html)
+                    if deep_video:
+                        play_urls.append(f"第1集${deep_video.group(1)}")
+                    else:
+                        deep_player = re.search(r'player_aaaa\s*=\s*"([^"]+)"', iframe_html)
+                        if deep_player:
+                            play_urls.append(f"第1集${deep_player.group(1)}")
+
+            if not play_urls:
+                player = re.search(r'player_aaaa\s*=\s*"([^"]+)"', html)
+                if player:
+                    play_urls.append(f"第1集${player.group(1)}")
 
             if not play_urls:
                 m3u8s = re.findall(r'(https?://[^\s"\']+\.m3u8[^\s"\']*)', html)
@@ -225,8 +237,7 @@ class Spider(Spider):
                     play_urls.append(f"第1集${m3u8s[0]}")
 
             if not play_urls:
-                # 详情只本地解析; 抓不到直链给播放页, playerContent 再提取
-                play_urls.append(f"第1集${url}")
+                play_urls.append("第1集$")
 
             return {
                 "list": [{
@@ -240,30 +251,7 @@ class Spider(Spider):
             }
         except Exception as e:
             print(f"详情异常: {e}")
-            vid = str(ids[0]) if isinstance(ids, (list, tuple)) and ids else str(ids or "")
-            play_page = f"{self.host}index.php/vod/play/id/{vid}/sid/1/nid/1.html"
-            return {"list": [{"vod_id": vid, "vod_name": vid or "未命名", "vod_pic": "",
-                              "vod_play_from": "优质粉嫩鲍", "vod_play_url": f"第1集${play_page}"}]}
-
-    def _extract_media(self, html):
-        html = (html or "").replace("\\/", "/")
-        m = re.search(r'player_aaaa\s*=\s*(\{.*?\})\s*(?:;|</script>)', html, re.S)
-        if m:
-            try:
-                data = json.loads(m.group(1))
-                u = str(data.get("url") or "")
-                enc = str(data.get("encrypt") or "0")
-                if enc == "2" and u:
-                    import base64 as _b64
-                    u = _b64.b64decode(u).decode("utf-8", "ignore")
-                if enc in ("1", "2") and u:
-                    u = urllib.parse.unquote(u)
-                if ".m3u8" in u or ".mp4" in u:
-                    return self._fix_url(u)
-            except Exception:
-                pass
-        m = re.search(r'(https?://[^\s"\']+\.m3u8[^\s"\']*)', html)
-        return m.group(1) if m else ""
+            return {"list": []}
 
     def playerContent(self, flag, id, vipFlags=None):
         try:
@@ -271,15 +259,11 @@ class Spider(Spider):
                 return {"parse": 0, "url": "", "header": {}}
             if not id.startswith("http"):
                 id = self._fix_url(id)
-            if ".m3u8" not in id and ".mp4" not in id:
-                media = self._extract_media(self._fetch(id))
-                if media:
-                    id = media
             headers = {
                 "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
                 "Referer": self.host
             }
-            return {"parse": 0 if (".m3u8" in id or ".mp4" in id) else 1, "url": id, "header": json.dumps(headers)}
+            return {"parse": 0, "url": id, "header": json.dumps(headers)}
         except Exception:
             return {"parse": 0, "url": id, "header": {}}
 
@@ -337,7 +321,7 @@ class Spider(Spider):
             if not url:
                 return [404, "text/plain", "no url"]
             headers = {"Referer": self.host, "User-Agent": "Mozilla/5.0"}
-            resp = self.session.get(url, headers=headers, timeout=8)
+            resp = self.session.get(url, headers=headers, timeout=10)
             if resp.status_code != 200:
                 return [resp.status_code, "text/plain", ""]
             return [200, resp.headers.get("Content-Type", "image/jpeg"), resp.content]

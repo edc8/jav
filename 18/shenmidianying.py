@@ -25,7 +25,6 @@ class VideoDecryptor:
 
 class Spider(BaseSpile):
 
-    def getDependence(self): return []
     def init(self, extend=""):
         self.host = "https://h4ivs.sm431.vip"
         self.video_host = "https://38.je:38"
@@ -39,7 +38,7 @@ class Spider(BaseSpile):
 
     def get(self, url):
         try:
-            r = requests.get(url, headers=self.headers, timeout=8)
+            r = requests.get(url, headers=self.headers, timeout=15)
             r.raise_for_status()
             r.encoding = "utf-8"
             return r.text
@@ -175,7 +174,7 @@ class Spider(BaseSpile):
             try:
                 r = method(url, params=params if method == requests.get else None, 
                           data=params if method == requests.post else None, 
-                          headers=self.headers, timeout=8)
+                          headers=self.headers, timeout=15)
                 r.raise_for_status()
                 r.encoding = "utf-8"
                 html = r.text
@@ -201,7 +200,7 @@ class Spider(BaseSpile):
     def detailContent(self, ids):
         vid = ids[0]
         if not (html := self.get(f"{self.host}/vid/{vid}.html")):
-            return {"list": [{"vod_id": str(vid), "vod_name": str(vid), "vod_pic": "", "vod_play_from": "在线播放", "vod_play_url": "正片$" + str(vid)}]}
+            return {"list": []}
         
         soup = BeautifulSoup(html, "html.parser")
         

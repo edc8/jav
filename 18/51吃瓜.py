@@ -48,7 +48,7 @@ except Exception:
 
 class Spider(_BaseSpider):
     def __init__(self):
-        self.site = "https://attack.usgxebzq.cc"  # 2026-12-28探站: 旧域名attack.fjsxfbcm.cc已跳此域名
+        self.site = "https://attack.fjsxfbcm.cc"
         self.name = "51吃瓜"
         self.header = {
             "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S9080) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
@@ -135,7 +135,7 @@ class Spider(_BaseSpider):
         h["Referer"] = self.site + "/verification.html?return=%2F"
         if self.s is not None:
             try:
-                r = self.s.post(url, json=data, headers=h, timeout=8)
+                r = self.s.post(url, json=data, headers=h, timeout=12)
                 if r.status_code == 200:
                     d = r.json()
                     if isinstance(d, dict) and d.get("success") is True:
@@ -146,7 +146,7 @@ class Spider(_BaseSpider):
         try:
             import urllib.request
             req = urllib.request.Request(url, data=json.dumps(data).encode("utf-8"), headers=h, method="POST")
-            with self._opener_get().open(req, timeout=8) as resp:
+            with self._opener_get().open(req, timeout=12) as resp:
                 d = json.loads(resp.read().decode("utf-8", "ignore"))
                 if isinstance(d, dict) and d.get("success") is True:
                     self._verified = True
@@ -170,7 +170,7 @@ class Spider(_BaseSpider):
     def _fetch_text(self, url, h):
         if self.s is not None:
             try:
-                r = self.s.get(url, headers=h, timeout=8, allow_redirects=True)
+                r = self.s.get(url, headers=h, timeout=12, allow_redirects=True)
                 if r.status_code < 400:
                     if not r.encoding or r.encoding.lower() in ("iso-8859-1", "ascii"):
                         r.encoding = "utf-8"
@@ -180,7 +180,7 @@ class Spider(_BaseSpider):
         try:
             import urllib.request
             req = urllib.request.Request(url, headers=h)
-            with self._opener_get().open(req, timeout=8) as resp:
+            with self._opener_get().open(req, timeout=12) as resp:
                 return resp.read().decode("utf-8", "ignore")
         except Exception:
             return ""
@@ -191,7 +191,7 @@ class Spider(_BaseSpider):
             h["Referer"] = referer
         if self.s is not None:
             try:
-                r = self.s.get(url, headers=h, timeout=8)
+                r = self.s.get(url, headers=h, timeout=15)
                 if r.status_code == 200 and r.content:
                     return r.content
             except Exception:
@@ -199,7 +199,7 @@ class Spider(_BaseSpider):
         try:
             import urllib.request
             req = urllib.request.Request(url, headers=h)
-            with self._opener_get().open(req, timeout=8) as resp:
+            with self._opener_get().open(req, timeout=15) as resp:
                 return resp.read()
         except Exception:
             return b""

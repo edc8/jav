@@ -41,7 +41,7 @@ class Spider(BaseSpider):
         for i in range(retry + 1):
             try:
                 req = urllib.request.Request(url, headers=self.headers)
-                with urllib.request.urlopen(req, timeout=8) as resp:
+                with urllib.request.urlopen(req, timeout=15) as resp:
                     return resp.read().decode("utf-8", errors="ignore")
             except Exception:
                 if i == retry:
@@ -181,12 +181,12 @@ class Spider(BaseSpider):
 
     def detailContent(self, ids):
         if not ids:
-            return {"list":[{"vod_id":str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "1"),"vod_name":"视频","vod_pic":"","vod_play_from":"线路1","vod_play_url":"正片$"+str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "")}]}
+            return {"list": []}
         vod_id = str(ids[0] if isinstance(ids, (list, tuple)) else ids)
         url = f"{self.host}{self.prefix}/index.php/vod/play/id/{vod_id}/sid/1/nid/1.html"
         html = self._get(url)
         if not html:
-            return {"list":[{"vod_id":str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "1"),"vod_name":"视频","vod_pic":"","vod_play_from":"线路1","vod_play_url":"正片$"+str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "")}]}
+            return {"list": []}
         name = ""
         play_url = ""
         m_url = re.search(r'"url"\s*:\s*"(https?:\\/\\/[^"]+\.m3u8[^"]*)"', html)
@@ -286,7 +286,7 @@ class Spider(BaseSpider):
             import urllib.request
             hdrs = dict(self.headers)
             req = urllib.request.Request(url, headers=hdrs)
-            with urllib.request.urlopen(req, timeout=8) as resp:
+            with urllib.request.urlopen(req, timeout=15) as resp:
                 content = resp.read().decode("utf-8", errors="ignore")
             # 若仍是主列表，再解析一次
             if "#EXT-X-STREAM-INF" in content and "#EXTINF" not in content:
@@ -295,7 +295,7 @@ class Spider(BaseSpider):
                     if line and not line.startswith("#") and ".m3u8" in line:
                         sub = line if line.startswith("http") else urljoin(url, line)
                         req2 = urllib.request.Request(sub, headers=hdrs)
-                        with urllib.request.urlopen(req2, timeout=8) as resp2:
+                        with urllib.request.urlopen(req2, timeout=15) as resp2:
                             content = resp2.read().decode("utf-8", errors="ignore")
                         url = sub
                         break

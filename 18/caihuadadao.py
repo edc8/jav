@@ -12,7 +12,7 @@ try:
 except ImportError:
     class Spider:
         def fetch(self, url, headers=None, **kw):
-            t = kw.pop('timeout', 8)
+            t = kw.pop('timeout', 20)
             r = requests.get(url, headers=headers, timeout=t, verify=False, **kw)
             r.encoding = 'utf-8'
             return r
@@ -31,7 +31,6 @@ _FALLBACK = [
 
 
 class Spider(Spider):
-    def getDependence(self): return []
     host = 'http://sekihfde.com'
     ua = 'ok'
     classes = [{'type_name': n, 'type_id': i} for i, n in _FALLBACK]
@@ -40,7 +39,7 @@ class Spider(Spider):
     def init(self, extend=''):
         pass
 
-    def _get(self, u, timeout=8):
+    def _get(self, u, timeout=10):
         for i in range(2):
             try:
                 r = requests.get(u, headers={'User-Agent': self.ua}, timeout=timeout, verify=False)

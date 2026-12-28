@@ -21,7 +21,6 @@ except ImportError:
         def manualVideoCheck(self): pass
 
 class Spider(BaseSpider):
-    def getDependence(self): return []
     def __init__(self):
         self.host = "https://sjsf1dpi.zhenshi27.xyz"
         self.session = requests.Session() if requests else None
@@ -133,7 +132,7 @@ class Spider(BaseSpider):
         if not self.session:
             return ""
         try:
-            r = self.session.get(url, headers=self.headers, timeout=8)
+            r = self.session.get(url, headers=self.headers, timeout=15)
             r.raise_for_status()
             r.encoding = "utf-8"
             return r.text

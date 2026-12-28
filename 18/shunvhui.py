@@ -45,7 +45,6 @@ def clean_text(text):
 
 
 class Spider(BaseSpider):
-    def getDependence(self): return []
     def __init__(self):
         super().__init__()
         self.host = "https://shunvhzuna.lol"
@@ -85,12 +84,12 @@ class Spider(BaseSpider):
         if not param or not param.startswith('http'):
             return [200, 'image/gif', EMPTY_GIF, {}]
         try:
-            r = self.s.get(param, headers={'User-Agent': 'Mozilla/5.0'}, timeout=8)
+            r = self.s.get(param, headers={'User-Agent': 'Mozilla/5.0'}, timeout=15)
             return [200, r.headers.get('Content-Type', 'application/octet-stream'), r.content, {}]
         except:
             return [200, 'image/gif', EMPTY_GIF, {}]
 
-    def _fetch(self, url, referer=None, retries=3, timeout=8):
+    def _fetch(self, url, referer=None, retries=3, timeout=15):
         if not self.s:
             return ''
         for attempt in range(retries):

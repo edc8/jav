@@ -77,7 +77,7 @@ class Spider(BaseSpider):
 
     def detailContent(self, ids):
         if not ids:
-            return {"list":[{"vod_id":str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "1"),"vod_name":"视频","vod_pic":"","vod_play_from":"线路1","vod_play_url":"正片$"+str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "")}]}
+            return {"list": []}
         vid = str(ids[0]) if isinstance(ids, list) else str(ids)
         
         detail_url = f"{self.host}/{vid}.html"
@@ -182,7 +182,7 @@ class Spider(BaseSpider):
             if not target or not re.match(r"^https?://", target, re.I):
                 return [400, "text/plain", b"invalid url"]
             
-            resp = self.fetch(target, headers=self.headers, timeout=8)
+            resp = self.fetch(target, headers=self.headers, timeout=20)
             if not resp:
                 return [502, "text/plain", b"fetch failed"]
             
@@ -356,7 +356,7 @@ class Spider(BaseSpider):
 
     def _fetch_html(self, url):
         try:
-            resp = self.fetch(url, headers=self.headers, timeout=8)
+            resp = self.fetch(url, headers=self.headers, timeout=15)
             if resp and hasattr(resp, "status_code") and resp.status_code == 200:
                 return resp.text
             if resp and hasattr(resp, "text"):
@@ -367,7 +367,7 @@ class Spider(BaseSpider):
 
     def _post_html(self, url, data):
         try:
-            resp = self.post(url, data=data, headers=self.headers, timeout=8)
+            resp = self.post(url, data=data, headers=self.headers, timeout=15)
             if resp and hasattr(resp, "status_code") and resp.status_code == 200:
                 return resp.text
             if resp and hasattr(resp, "text"):

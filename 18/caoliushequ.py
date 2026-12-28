@@ -15,7 +15,6 @@ from base.spider import Spider
 
 
 class Spider(Spider):
-    def getDependence(self): return []
     session = requests.Session()
     host = 'https://g3h4i5j6.caoliu28.cc'
     headers = {
@@ -38,21 +37,21 @@ class Spider(Spider):
     def _pass_ge_validator(self):
         """处理 ge_js_validator Cookie 验证"""
         try:
-            r = self.session.get(self.host + '/', headers=self.headers, timeout=8, verify=False, allow_redirects=True)
+            r = self.session.get(self.host + '/', headers=self.headers, timeout=20, verify=False, allow_redirects=True)
             text = r.text
             if 'ge_js_validator' in text and 'window.location.reload' in text:
                 m = re.search(r'ge_js_validator_(\d+)=([^;]+)', text)
                 if m:
                     key, val = m.group(1), m.group(2).strip().strip('"')
                     self.session.cookies.set(f'ge_js_validator_{key}', val, domain='.caoliu28.cc', path='/')
-                    self.session.get(self.host + '/', headers=self.headers, timeout=8, verify=False, allow_redirects=True)
+                    self.session.get(self.host + '/', headers=self.headers, timeout=20, verify=False, allow_redirects=True)
         except Exception:
             pass
 
     def _fetch(self, url, retries=2):
         """带验证自动重试的请求"""
         try:
-            r = self.session.get(url, headers=self.headers, timeout=8, verify=False, allow_redirects=True)
+            r = self.session.get(url, headers=self.headers, timeout=20, verify=False, allow_redirects=True)
             r.encoding = 'utf-8'
             text = r.text if r.status_code == 200 else ''
 
@@ -61,7 +60,7 @@ class Spider(Spider):
                 if m:
                     key, val = m.group(1), m.group(2).strip().strip('"')
                     self.session.cookies.set(f'ge_js_validator_{key}', val, domain='.caoliu28.cc', path='/')
-                r = self.session.get(url, headers=self.headers, timeout=8, verify=False, allow_redirects=True)
+                r = self.session.get(url, headers=self.headers, timeout=20, verify=False, allow_redirects=True)
                 r.encoding = 'utf-8'
                 text = r.text if r.status_code == 200 else ''
                 retries -= 1
@@ -345,9 +344,7 @@ class Spider(Spider):
         url = f'{self.host}/voddetail/{vid}.html'
         text = self._fetch(url)
         if not text:
-            return {'list': [{'vod_id': vid, 'vod_name': str(vid),
-                              'vod_pic': '', 'vod_play_from': '草榴社区',
-                              'vod_play_url': f'正片$/vodplay/{vid}/1/1.html'}]}
+            return {'list': []}
 
         title = ''
         m = re.search(r'<h1[^>]*>(.*?)</h1>', text, re.S)
@@ -610,7 +607,7 @@ class Spider(Spider):
                         pass
 
         return {
-            'parse': 0 if ('.m3u8' in m3u8 or '.mp4' in m3u8) else 1,
+            'parse': 0,
             'url': m3u8,
             'header': {'Referer': self.host + '/', 'User-Agent': self.headers['User-Agent']},
             'position': '0'

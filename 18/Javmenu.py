@@ -12,7 +12,6 @@ sys.path.append('..')
 from base.spider import Spider
 
 class Spider(Spider):
-    def getDependence(self): return []
     def getName(self):
         return "JAV目录"
 
@@ -42,7 +41,7 @@ class Spider(Spider):
             "chinese": "國產 最新種子",
         }
 
-    def _fetch(self, url, timeout=8):
+    def _fetch(self, url, timeout=15):
         try:
             resp = self.session.get(url, timeout=timeout)
             resp.encoding = "utf-8"
@@ -325,7 +324,7 @@ class Spider(Spider):
 
             html = self._fetch(detail_url)
             if not html:
-                return {"list": [{"vod_id": vid, "vod_name": str(vid), "vod_pic": "", "vod_play_from": "JAV目录", "vod_play_url": "播放$%s" % detail_url}]}
+                return {"list": []}
 
             data = self._parse_detail(html)
 

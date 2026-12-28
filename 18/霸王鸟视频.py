@@ -22,8 +22,6 @@ except ImportError:
 
 
 class Spider(SpiderBase):
-    def getDependence(self): return []
-    def homeVideoContent(self): return {'list': []}
     def __init__(self):
         super(Spider, self).__init__()
         self.siteHost = "https://xn--cl0a.bawangniao.click"
@@ -76,7 +74,7 @@ class Spider(SpiderBase):
         try:
             opener = self._build_opener()
             req = urllib.request.Request(target_url, headers=headers)
-            with opener.open(req, timeout=8) as resp:
+            with opener.open(req, timeout=12) as resp:
                 code = resp.getcode()
                 raw = resp.read()
                 if raw.startswith(b"\x1f\x8b"):
@@ -217,7 +215,7 @@ class Spider(SpiderBase):
                 play_path = raw_id
 
             if not play_path:
-                return {"list":[{"vod_id":str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "1"),"vod_name":"视频","vod_pic":"","vod_play_from":"线路1","vod_play_url":"正片$"+str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "")}]}
+                return {"list": []}
 
             res = self._fetch(play_path)
             html_text = res.get("text", "")
@@ -274,7 +272,7 @@ class Spider(SpiderBase):
                 }]
             }
         except Exception:
-            return {"list":[{"vod_id":str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "1"),"vod_name":"视频","vod_pic":"","vod_play_from":"线路1","vod_play_url":"正片$"+str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "")}]}
+            return {"list": []}
 
     # 4. 播放器：parse: 0 免二次解析直传
     def playerContent(self, flag, id, vipFlags):

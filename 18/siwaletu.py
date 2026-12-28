@@ -111,7 +111,7 @@ def extract_play_url(html_text, host):
                     r = requests.get(iframe_url, headers={
                         "User-Agent": "Mozilla/5.0",
                         "Referer": host
-                    }, timeout=8, verify=False)
+                    }, timeout=10, verify=False)
                     return extract_play_url(r.text, iframe_url)
                 except:
                     pass
@@ -138,7 +138,6 @@ def decode_all_d_calls(html_text):
 
 
 class Spider(BaseSpider):
-    def getDependence(self): return []
     def __init__(self):
         super().__init__()
         self.host = "https://xbffh.swwlt15.xyz"
@@ -184,7 +183,7 @@ class Spider(BaseSpider):
         if referer:
             h["Referer"] = referer
         try:
-            r = self.s.get(url, timeout=8, headers=h)
+            r = self.s.get(url, timeout=15, headers=h)
             r.raise_for_status()
             r.encoding = 'utf-8'
             return r.text
@@ -199,7 +198,7 @@ class Spider(BaseSpider):
         if referer:
             h["Referer"] = referer
         try:
-            r = self.s.post(url, data=data, timeout=8, headers=h)
+            r = self.s.post(url, data=data, timeout=15, headers=h)
             r.raise_for_status()
             r.encoding = 'utf-8'
             return r.text
@@ -422,7 +421,7 @@ class Spider(BaseSpider):
             return result
         except Exception as e:
             print(f"[{self.name}] detailContent失败: {e}")
-            return {"list": [{"vod_id": str((ids[0] if isinstance(ids, list) and ids else ids)), "vod_name": str((ids[0] if isinstance(ids, list) and ids else ids)), "vod_pic": "", "vod_play_from": "在线播放", "vod_play_url": "正片$" + str((ids[0] if isinstance(ids, list) and ids else ids))}]}
+            return {"list": []}
 
     def playerContent(self, flag, id, vipFlags=None):
         try:

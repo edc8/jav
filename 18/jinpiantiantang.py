@@ -10,7 +10,6 @@ from base.spider import Spider
 
 
 class Spider(Spider):
-    def getDependence(self): return []
     def getName(self):
         return "禁片天堂"
 
@@ -269,7 +268,7 @@ class Spider(Spider):
 
     def playerContent(self, flag, id, vipFlags):
         result = {}
-        if True:
+        if flag == "注意身体":
             try:
                 if id.startswith('http') and '.m3u8' in id:
                     result["parse"] = 0
@@ -279,14 +278,14 @@ class Spider(Spider):
                     url = id if id.startswith('http') else f'https://jptt.tv{id}'
                     rsp = self.fetch(url)
                     play_url = self.extractVideoUrl(rsp.text)
-                    result["parse"] = 0 if play_url else 1
+                    result["parse"] = 0
                     result["playUrl"] = ''
-                    result["url"] = play_url or url
+                    result["url"] = play_url
             except Exception as e:
                 print(f"[playerContent error]: {e}")
-                result["parse"] = 1
+                result["parse"] = 0
                 result["playUrl"] = ''
-                result["url"] = id if str(id).startswith('http') else f'https://jptt.tv{id}' 
+                result["url"] = "https://cdn-mso2.jptt1.cc/hlsredirect/EXBrcBO4G9RhgaUlZQhY1w/1760457600/hls/video/1/99-22-00164.3gp/index.m3u8"
 
             result["header"] = {
                 "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/94.0.4606.54 Safari/537.36",

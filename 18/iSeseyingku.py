@@ -52,7 +52,7 @@ class Spider(_BaseSpider):
             h["Referer"] = referer
         if self.s is not None:
             try:
-                r = self.s.get(url, headers=h, timeout=8, allow_redirects=True, verify=False)
+                r = self.s.get(url, headers=h, timeout=12, allow_redirects=True, verify=False)
                 if r.status_code < 400:
                     return r.text
             except Exception:
@@ -64,7 +64,7 @@ class Spider(_BaseSpider):
             ctx = ssl.create_default_context()
             ctx.check_hostname = False
             ctx.verify_mode = ssl.CERT_NONE
-            with urllib.request.urlopen(req, timeout=8, context=ctx) as resp:
+            with urllib.request.urlopen(req, timeout=12, context=ctx) as resp:
                 return resp.read().decode("utf-8", "ignore")
         except Exception:
             return ""
@@ -375,7 +375,7 @@ class Spider(_BaseSpider):
         h = dict(self.header)
         if self.s is not None:
             try:
-                r = self.s.get(u, headers=h, timeout=8, verify=False)
+                r = self.s.get(u, headers=h, timeout=15, verify=False)
                 return [200, r.headers.get("Content-Type", "application/octet-stream"), r.content, None]
             except Exception:
                 pass
@@ -386,7 +386,7 @@ class Spider(_BaseSpider):
             ctx = ssl.create_default_context()
             ctx.check_hostname = False
             ctx.verify_mode = ssl.CERT_NONE
-            with urllib.request.urlopen(req, timeout=8, context=ctx) as resp:
+            with urllib.request.urlopen(req, timeout=15, context=ctx) as resp:
                 return [200, resp.headers.get("Content-Type", "application/octet-stream"), resp.read(), None]
         except Exception:
             return [403, "text/plain", b"", None]

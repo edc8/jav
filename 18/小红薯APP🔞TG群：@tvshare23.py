@@ -6,7 +6,6 @@ from Crypto.Cipher import AES
 from Crypto.Util.Padding import unpad
 
 class Spider(Spider):
-    def getDependence(self): return []
     def getName(self):
         return '小红薯APP'
     def init(self,extend=""):
@@ -83,7 +82,7 @@ class Spider(Spider):
         url=self.host+path if path.startswith('/') else path
         if url in self.api_cache: return self.api_cache[url]
         try:
-            r=self.session.get(url,headers=self._headers(),timeout=8,verify=False)
+            r=self.session.get(url,headers=self._headers(),timeout=12,verify=False)
             j=r.json()
             data=self._aes(j.get('encData','')) if isinstance(j,dict) and j.get('encData') else j
             if len(self.api_cache)>80: self.api_cache.clear()
@@ -158,7 +157,7 @@ class Spider(Spider):
     def _img_asset(self,u):
         if u in self.img_cache: return self.img_cache[u]
         try:
-            r=self.session.get(self._img_url(u),headers={'User-Agent':'Dalvik/2.1.0 (Linux; U; Android 11; M2012K10C Build/RP1A.200720.011)'},timeout=8,verify=False)
+            r=self.session.get(self._img_url(u),headers={'User-Agent':'Dalvik/2.1.0 (Linux; U; Android 11; M2012K10C Build/RP1A.200720.011)'},timeout=15,verify=False)
             body=self._img_decode(r.content,100,'2020-zq3-888')
             ct=(r.headers.get('Content-Type') or 'image/jpeg').split(';')[0]
             if len(self.img_cache)>160: self.img_cache.clear()

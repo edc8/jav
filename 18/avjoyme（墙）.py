@@ -22,7 +22,6 @@ except ImportError:
 
 
 class Spider(BaseSpider):
-    def getDependence(self): return []
     def __init__(self):
         self.siteUrl = 'https://cn.avjoy.me'
         self.headers = {
@@ -164,9 +163,7 @@ class Spider(BaseSpider):
             html = rsp.text
         except Exception as e:
             print(f"detailContent error: {e}")
-            return {'list': [{'vod_id': vid, 'vod_name': f'视频{vid}',
-                              'vod_pic': '', 'vod_play_from': 'AVJoy',
-                              'vod_play_url': f'正片${vid}'}]}
+            return {'list': []}
 
         # 标题
         title_match = re.search(r'<h1[^>]*>([^<]+)</h1>', html, re.I) or \
@@ -224,7 +221,7 @@ class Spider(BaseSpider):
             html = rsp.text
         except Exception as e:
             print(f"playerContent fetch error: {e}")
-            return {'parse': 1, 'url': detail_url, 'header': self.headers}
+            return {'parse': 0, 'url': '', 'header': self.headers}
 
         # 提取当前有效的 MP4 直链
         mp4_pattern = r'https?://media-cdn\d*\.avjoy\.me/video/[^"\'\s]+?\.mp4'
@@ -251,7 +248,7 @@ class Spider(BaseSpider):
                 'header': self.headers
             }
 
-        return {'parse': 1, 'url': detail_url, 'header': self.headers}
+        return {'parse': 0, 'url': '', 'header': self.headers}
 
     def localProxy(self, param):
         return None
@@ -260,6 +257,6 @@ class Spider(BaseSpider):
         import requests
         if headers is None:
             headers = self.headers
-        rsp = requests.get(url, headers=headers, timeout=8, verify=False)
+        rsp = requests.get(url, headers=headers, timeout=15, verify=False)
         rsp.encoding = 'utf-8'
         return rsp

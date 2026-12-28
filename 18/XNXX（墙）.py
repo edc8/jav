@@ -13,8 +13,6 @@ except Exception:
 
 
 class Spider(BaseSpider):
-    def getDependence(self): return []
-    def homeVideoContent(self): return {'list': []}
     def init(self, extend=""):
         self.base = "https://www.xnxx.com"
         self.headers = {
@@ -187,8 +185,8 @@ class Spider(BaseSpider):
                 url,
                 {
                     "headers": self.headers,
-                    "timeout": 8000,
-                    "callTimeout": 8000,
+                    "timeout": 20000,
+                    "callTimeout": 20000,
                 },
             )
         except Exception:

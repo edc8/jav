@@ -28,7 +28,7 @@ class _ProxyHandler(BaseHTTPRequestHandler):
             r = _proxy_session.get(real_url, headers={
                 'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
                 'Referer':'https://s7t8u9v0.luwangi.cc/'
-            }, timeout=8, verify=False)
+            }, timeout=20, verify=False)
             ct = r.headers.get('Content-Type','image/jpeg')
             self.send_response(200); self.send_header('Content-Type',ct)
             self.send_header('Content-Length',len(r.content))
@@ -50,7 +50,6 @@ def _start_proxy():
 
 # ===== Spider =====
 class Spider(BaseSpider):
-    def getDependence(self): return []
     session = requests.Session()
     HOST = 'https://s7t8u9v0.luwangi.cc'
     API_BASE = '/api'
@@ -134,7 +133,7 @@ class Spider(BaseSpider):
     def _api_get(self, path, params=None, referer=None):
         url = f'{self.HOST}{self.API_BASE}{path}'
         try:
-            r = self.session.get(url, params=params, headers=self._get_headers(referer), timeout=8)
+            r = self.session.get(url, params=params, headers=self._get_headers(referer), timeout=15)
             if r.status_code != 200:
                 self._log(f'API 错误: {r.status_code} {url}')
                 return None

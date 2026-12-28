@@ -12,7 +12,6 @@ except Exception:
 
 
 class Spider(Spider):
-    def getDependence(self): return []
     def getName(self):
         return "夜色"
 
@@ -22,7 +21,7 @@ class Spider(Spider):
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Safari/537.36",
             "Referer": self.host + "/",
         }
-        self.timeout = 8
+        self.timeout = 10
         self.classes = [
             {"type_name": "亚洲情色", "type_id": "亚洲情色"},
             {"type_name": "中文字幕", "type_id": "中文字幕"},
@@ -211,11 +210,7 @@ class Spider(Spider):
             m = re.search(r'var\s+player_aa\w*\s*=\s*(\{.*?\});', html, re.S)
             if m:
                 player_info = json.loads(m.group(1))
-                raw_url = str(player_info.get("url", "") or "").replace("\\/", "/")
-                _enc = str(player_info.get("encrypt", "0"))
-                if raw_url and _enc == "2":
-                    import base64 as _b64
-                    raw_url = _b64.b64decode(raw_url).decode("utf-8", "ignore")
+                raw_url = player_info.get("url", "")
                 if raw_url:
                     play_url = unquote(raw_url)
 
@@ -228,16 +223,15 @@ class Spider(Spider):
             # 修正 URL 中的转义斜杠
             play_url = play_url.replace("\\/", "/")
 
-            _direct = play_url.startswith("http") and (".m3u8" in play_url or ".mp4" in play_url)
             return {
-                "parse": 0 if _direct else 1,
+                "parse": 0,  # 设为 0 直接交由内置播放器播放 m3u8
                 "playUrl": "",
-                "url": play_url if _direct else id,
+                "url": play_url,
                 "header": json.dumps(self.headers)
             }
         except Exception:
             return {
-                "parse": 1,
+                "parse": 0,
                 "playUrl": "",
                 "url": id,
                 "header": json.dumps(self.headers)

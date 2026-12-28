@@ -33,7 +33,7 @@ class _ProxyHandler(BaseHTTPRequestHandler):
             real_url = unquote(self.path[1:])
             if not real_url or not real_url.startswith('http'):
                 self.send_response(404); self.end_headers(); return
-            r = _proxy_session.get(real_url, headers=_proxy_headers, timeout=8, verify=False)
+            r = _proxy_session.get(real_url, headers=_proxy_headers, timeout=20, verify=False)
             ct = r.headers.get('Content-Type', 'image/jpeg')
             self.send_response(200)
             self.send_header('Content-Type', ct)
@@ -62,7 +62,6 @@ def _start_proxy():
 
 # ===== Spider =====
 class Spider(BaseSpider):
-    def getDependence(self): return []
     session = requests.Session()
     host = 'https://zsrqab03.zsrenqi.xyz'
 
@@ -125,7 +124,7 @@ class Spider(BaseSpider):
                 headers = self._get_headers(referer)
                 if i > 0:
                     time.sleep(random.uniform(0.5, 1.5))
-                r = self.session.get(url, headers=headers, timeout=8, verify=False)
+                r = self.session.get(url, headers=headers, timeout=30, verify=False)
                 r.encoding = 'utf-8'
                 if r.status_code == 200:
                     return r.text
@@ -319,8 +318,7 @@ class Spider(BaseSpider):
             return {'list': [detail]}
         except Exception as e:
             self._log(f'detailContent 异常: {e}')
-            _v = str(ids[0] if isinstance(ids, list) and ids else ids or '')
-            return {"list": [{"vod_id": str(_v), "vod_name": str(_v), "vod_pic": "", "vod_play_from": "默认", "vod_play_url": "播放$" + str(_v)}]}
+            return {'list': []}
 
     # ===== 播放器（关键：返回 parse=1 让 TVBox 解析播放页）=====
     def playerContent(self, flag, id, vipFlags=None):

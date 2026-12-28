@@ -34,7 +34,7 @@ PLAY_HOST = "https://dash.madou.club"
 NAME = "麻豆社"
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
-TIMEOUT = 8
+TIMEOUT = 12
 PAGE_SIZE = 20          # 站点每页 20 条（实测）
 HOME_TID = "/"          # 首页 = 最新发布
 DEFAULT_PROXY = ""      # 留空 = 直连；也可在 ext 里填 {"proxy":"http://192.168.1.2:7890"}
@@ -595,7 +595,7 @@ class Spider(BaseSpider):
 
         html = self._http(vid)
         if not html:
-            return {"list": [{"vod_id": str(vid), "vod_name": str(vid), "vod_pic": "", "vod_play_from": "在线播放", "vod_play_url": "正片$" + str(vid)}]}
+            return {"list": []}
 
         tm = _RE_TITLE.search(html) or _RE_TITLE_ALT.search(html)
         name = self._clean(tm.group(1)) if tm else ""

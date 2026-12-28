@@ -154,7 +154,7 @@ def extract_play(html_text, host=""):
                     "User-Agent": "Mozilla/5.0",
                     "Referer": host
                 },
-                timeout=8
+                timeout=15
             ).text
             return extract_play(iframe_html, iframe_url)
         except:
@@ -249,7 +249,6 @@ def clean_m3u8(m3u8_text, base_url=""):
 
 
 class Spider(BaseSpider):
-    def getDependence(self): return []
     def __init__(self):
         super().__init__()
         self.host = "https://hbzey01ctr.emuywhat.buzz"
@@ -294,7 +293,7 @@ class Spider(BaseSpider):
             url = unquote(params.get("url", ""))
             referer = unquote(params.get("referer", self.host))
             try:
-                raw = self.s.get(url, headers={"Referer": referer}, timeout=8).text
+                raw = self.s.get(url, headers={"Referer": referer}, timeout=20).text
                 cleaned = clean_m3u8(raw, url)
                 return [200, "application/vnd.apple.mpegurl", cleaned.encode("utf-8")]
             except:
@@ -308,7 +307,7 @@ class Spider(BaseSpider):
             h = dict(self.headers)
             if referer:
                 h["Referer"] = referer
-            r = self.s.get(url, headers=h, timeout=8)
+            r = self.s.get(url, headers=h, timeout=15)
             r.encoding = "utf-8"
             if r.status_code == 200:
                 return r.text

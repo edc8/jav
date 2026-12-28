@@ -5,8 +5,6 @@ from urllib.parse import quote
 from base.spider import Spider
 
 class Spider(Spider):
-    def getDependence(self): return []
-    def homeVideoContent(self): return {'list': []}
     def getName(self): return "低端影视"
     def init(self, extend=""):
         self.host = "https://ddysx.cc"
@@ -19,7 +17,7 @@ class Spider(Spider):
 
     def _get(self, url):
         try:
-            r = self.s.get(url, timeout=8, verify=False)
+            r = self.s.get(url, timeout=10, verify=False)
             r.encoding = r.apparent_encoding or "utf-8"
             return r.text
         except requests.RequestException: return ""
@@ -58,7 +56,7 @@ class Spider(Spider):
             html = self._get(f"{self.host}/video/{vid}.html")
             name = self._txt("".join(re.findall(r"<h[1-5][^>]*>[\s\S]*?</h[1-5]>", html)[:1])) or vid
             pic = self._pic(html)
-            play = re.search(r"(https?://[^'\"\s<>]+\.(?:m3u8|mp4)(?:\?[^'\"\s<>]*)?)", html.replace("\\/", "/")) or re.search(r"<video[^>]+src=['\"]([^'\"]+)['\"]", html) or re.search(r"hls\.loadSource\(['\"]([^'\"]+)['\"]\)", html) or re.search(r"(https?://[^'\"\s<>]+play\.php\?[^'\"\s<>]+)", html)
+            play = re.search(r"<video[^>]+src=['\"]([^'\"]+)['\"]", html) or re.search(r"hls\.loadSource\(['\"]([^'\"]+)['\"]\)", html) or re.search(r"(https?://[^'\"\s<>]+play\.php\?[^'\"\s<>]+)", html)
             url = play.group(1) if play else f"{self.host}/video/{vid}.html"
             data.append({"vod_id":vid,"vod_name":name,"vod_pic":pic,"vod_play_from":"播放","vod_play_url":"播放$" + url})
         return {"list":data}
@@ -67,5 +65,4 @@ class Spider(Spider):
         return {"list":[] if "负载过高" in html else self._parse_list(html),"page":int(pg)}
     def playerContent(self, flag, id, vipFlags):
         url = self._fix(id)
-        parse = 0 if (".m3u8" in url or ".mp4" in url or "play.php" in url) else 1
-        return {"parse":parse,"url":url,"header":self.play_headers}
+        return {"parse":0,"url":url,"header":self.play_headers}

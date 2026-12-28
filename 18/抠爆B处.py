@@ -23,7 +23,6 @@ except ImportError:
 
 
 class Spider(SpiderBase):
-    def getDependence(self): return []
     NEED_CLEAN = True
 
     def __init__(self):
@@ -124,7 +123,7 @@ class Spider(SpiderBase):
             except Exception:
                 continue
 
-    def _fetch(self, target_url, referer="", timeout=8):
+    def _fetch(self, target_url, referer="", timeout=12):
         if not target_url:
             return {"code": 0, "text": "", "raw": b""}
         if target_url.startswith("/"):
@@ -471,7 +470,7 @@ class Spider(SpiderBase):
             if not target or not re.match(r"^https?://", target, re.I):
                 return [400, "text/plain", b"invalid url"]
 
-            res = self._fetch(target, referer=self.siteUrl + "/", timeout=8)
+            res = self._fetch(target, referer=self.siteUrl + "/", timeout=15)
             content = res.get("raw", b"")
             if not content:
                 return [502, "text/plain", b"fetch failed"]

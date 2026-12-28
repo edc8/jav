@@ -22,8 +22,6 @@ except ImportError:
 
 
 class Spider(SpiderBase):
-    def getDependence(self): return []
-    def homeVideoContent(self): return {'list': []}
     def __init__(self):
         super(Spider, self).__init__()
         # rzj.ynxj9.work 现跳转到 dqhf.ynxj4.monster（2026-12-27 真实IP核对）
@@ -81,7 +79,7 @@ class Spider(SpiderBase):
 
         try:
             req = urllib.request.Request(target_url, headers=headers)
-            with self.opener.open(req, timeout=8) as resp:
+            with self.opener.open(req, timeout=12) as resp:
                 code = resp.getcode()
                 raw = resp.read()
                 if raw.startswith(b"\x1f\x8b"):
@@ -221,22 +219,6 @@ class Spider(SpiderBase):
                     "vod_pic": pic,
                     "vod_remarks": "高清"
                 })
-
-        if not videos:
-            # 兜底: 以标题链接为准(封面可选), 兼容 h6 标题链接结构
-            seen = set()
-            for m in re.finditer(r'<a[^>]+href=["\']([^"\']*/\d+\.html)["\'][^>]*>([^<]{2,})</a>', html_text, re.I):
-                href, title = m.group(1), self._unesc(m.group(2).strip())
-                if href in seen or "vodtype" in href:
-                    continue
-                seen.add(href)
-                window = html_text[max(0, m.start() - 900):m.start() + 200]
-                bg = None
-                for bm in re.finditer(r'background(?:-image)?:\s*url\(([^)]+)\)', window, re.I):
-                    bg = bm
-                pic = bg.group(1).strip("'\"") if bg else ""
-                safe_id = "v_" + base64.urlsafe_b64encode(href.encode("utf-8")).decode("utf-8").rstrip("=")
-                videos.append({"vod_id": safe_id, "vod_name": title, "vod_pic": pic, "vod_remarks": "高清"})
 
         return {
             "page": int(pg),
