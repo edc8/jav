@@ -187,7 +187,7 @@ class Spider(_BaseSpider):
         return None
 
     def _fetch(self, url):
-        resp = self.session.get(url, timeout=15, allow_redirects=True)
+        resp = self.session.get(url, timeout=8, allow_redirects=True)
         resp.encoding = resp.apparent_encoding or "utf-8"
         return resp.text
 

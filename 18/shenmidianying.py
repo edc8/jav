@@ -24,6 +24,8 @@ class VideoDecryptor:
 
 
 class Spider(BaseSpile):
+    def getDependence(self):
+        return []
 
     def init(self, extend=""):
         self.host = "https://h4ivs.sm431.vip"
@@ -38,7 +40,7 @@ class Spider(BaseSpile):
 
     def get(self, url):
         try:
-            r = requests.get(url, headers=self.headers, timeout=15)
+            r = requests.get(url, headers=self.headers, timeout=8)
             r.raise_for_status()
             r.encoding = "utf-8"
             return r.text
@@ -174,7 +176,7 @@ class Spider(BaseSpile):
             try:
                 r = method(url, params=params if method == requests.get else None, 
                           data=params if method == requests.post else None, 
-                          headers=self.headers, timeout=15)
+                          headers=self.headers, timeout=8)
                 r.raise_for_status()
                 r.encoding = "utf-8"
                 html = r.text

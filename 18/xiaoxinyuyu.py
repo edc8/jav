@@ -7,6 +7,8 @@ sys.path.append('..')
 from base.spider import Spider
 
 class Spider(Spider):
+    def getDependence(self):
+        return []
     def init(self, extend=""):
         self.host = "https://xxyy5.cfd"
         self.headers = {
@@ -112,7 +114,7 @@ class Spider(Spider):
     def searchContent(self, key, quick, pg="1"):
         html = ""
         try:
-            r = requests.post(self.host + "/search.php", headers=self.headers, data={"searchword": key}, timeout=12, verify=False)
+            r = requests.post(self.host + "/search.php", headers=self.headers, data={"searchword": key}, timeout=8, verify=False)
             r.encoding = r.apparent_encoding or "utf-8"
             html = r.text
         except Exception:
@@ -140,7 +142,7 @@ class Spider(Spider):
 
     def get(self, url):
         try:
-            r = requests.get(url, headers=self.headers, timeout=12, verify=False)
+            r = requests.get(url, headers=self.headers, timeout=8, verify=False)
             r.encoding = r.apparent_encoding or "utf-8"
             return r.text
         except Exception:

@@ -17,6 +17,10 @@ from base.spider import Spider as BaseSpider
 
 
 class Spider(BaseSpider):
+    def getDependence(self):
+        return []
+    def homeVideoContent(self):
+        return {'list': []}
     def __init__(self):
         self.siteUrl = "https://javfree.com"
         self.session = requests.Session()
@@ -58,7 +62,7 @@ class Spider(BaseSpider):
             print(f"[init] 失败: {e}")
             return False
 
-    def fetch(self, url, timeout=15):
+    def fetch(self, url, timeout=8):
         try:
             resp = self.session.get(url, timeout=timeout)
             resp.encoding = "utf-8"
@@ -67,7 +71,7 @@ class Spider(BaseSpider):
             print(f"[fetch] 失败: {url} | {e}")
             return ""
 
-    def post(self, url, data=None, timeout=15):
+    def post(self, url, data=None, timeout=8):
         try:
             resp = self.session.post(url, data=data, timeout=timeout)
             resp.encoding = "utf-8"
@@ -314,7 +318,7 @@ class Spider(BaseSpider):
                     "X-Requested-With": "XMLHttpRequest",
                     "Origin": "https://javfree.com",
                 },
-                timeout=15
+                timeout=8
             )
             result = resp.json()
             if result.get("status") == 1 and result.get("embed"):
@@ -326,7 +330,7 @@ class Spider(BaseSpider):
                     embed_resp = self.session.get(embed_url, headers={
                         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
                         "Referer": "https://javfree.com/",
-                    }, timeout=15)
+                    }, timeout=8)
                     m3u8_match = re.search(r'(https?://[^\s"\'<>]+\.m3u8)', embed_resp.text)
                     if m3u8_match:
                         return {

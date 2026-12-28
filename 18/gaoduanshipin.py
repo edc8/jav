@@ -5,6 +5,10 @@ from urllib.parse import quote
 from base.spider import Spider
 
 class Spider(Spider):
+    def getDependence(self):
+        return []
+    def homeVideoContent(self):
+        return {'list': []}
     def getName(self): return "低端影视"
     def init(self, extend=""):
         self.host = "https://ddysx.cc"
@@ -17,7 +21,7 @@ class Spider(Spider):
 
     def _get(self, url):
         try:
-            r = self.s.get(url, timeout=10, verify=False)
+            r = self.s.get(url, timeout=8, verify=False)
             r.encoding = r.apparent_encoding or "utf-8"
             return r.text
         except requests.RequestException: return ""

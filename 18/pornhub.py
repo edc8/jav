@@ -248,7 +248,7 @@ def _wrap(url):
     return url
 
 
-def _probe(url, timeout=15):
+def _probe(url, timeout=8):
     """自检用：返回 (是否通, 字节数, 耗时秒, 错误摘要)。"""
     t0 = time.time()
     try:
@@ -658,6 +658,8 @@ def build_detail(key):
 # ---------------------------------------------------------------- Spider
 
 class Spider(Spider):
+    def getDependence(self):
+        return []
     api = "csp_Pornhub"
 
     def getName(self):

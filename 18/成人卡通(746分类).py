@@ -293,6 +293,8 @@ RAW_ALL_CATS = [
 ]
 
 class Spider(SpiderBase):
+    def getDependence(self):
+        return []
     def __init__(self):
         super(Spider, self).__init__()
         self.defaultHost = "https://www.cartoonporno.cc"

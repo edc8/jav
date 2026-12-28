@@ -9,6 +9,8 @@ from bs4 import BeautifulSoup
 from base.spider import Spider
 
 class Spider(Spider):
+    def getDependence(self):
+        return []
     R_IFRAME = re.compile(r'src=["\'](https?://(?:[^"\'/]*(?:d000d|doood|myvidplay)\.[a-z]+)/e/[a-zA-Z0-9]+)', re.I)
     R_MD5 = re.compile(r"/pass_md5/[^'\"]+")
     R_EXT = re.compile(r"\.(mp4|flv|m3u8)(\?|$)", re.I)
@@ -66,7 +68,7 @@ class Spider(Spider):
 
     def _fetch(self, url, headers=None):
         try:
-            r = self.session.get(url, headers=headers or self.headers, timeout=15)
+            r = self.session.get(url, headers=headers or self.headers, timeout=8)
             r.raise_for_status()
             return BeautifulSoup(r.text, "html.parser")
         except: return None
@@ -80,11 +82,11 @@ class Spider(Spider):
             host = f"{urlparse(embed).scheme}://{urlparse(embed).netloc}"
             h_req = {"User-Agent": self.headers['User-Agent'], "Referer": self.host}
             
-            if not (r := self.session.get(embed, headers=h_req, timeout=15)) or not (m := self.R_MD5.search(r.text)):
+            if not (r := self.session.get(embed, headers=h_req, timeout=8)) or not (m := self.R_MD5.search(r.text)):
                 return {'parse': 1, 'url': url, 'header': h_req}
             
             h_req["Referer"] = embed
-            prefix = self.session.get(host + m.group(0), headers=h_req, timeout=15).text.strip()
+            prefix = self.session.get(host + m.group(0), headers=h_req, timeout=8).text.strip()
             
             if not prefix.startswith("http"): return {'parse': 1, 'url': url, 'header': h_req}
             

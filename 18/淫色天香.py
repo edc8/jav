@@ -594,7 +594,7 @@ class Spider(_BaseSpider):
         try:
             if self._pool is not None:
                 # 探活加总时限，超时保守保留全部分类，别让首页一直等
-                results = list(self._pool.map(probe, dyn, timeout=20))
+                results = list(self._pool.map(probe, dyn, timeout=8))
             else:
                 results = [probe(c) for c in dyn]
         except Exception:

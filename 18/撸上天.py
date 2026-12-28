@@ -7,6 +7,10 @@ import html
 from urllib.parse import urljoin
 
 class Spider(Spider):
+    def getDependence(self):
+        return []
+    def homeVideoContent(self):
+        return {'list': []}
     def getName(self):
         return "lust12"
 
@@ -23,7 +27,7 @@ class Spider(Spider):
     def checkDomain(self):
         for d in self.domains:
             try:
-                r = self.session.get(d + "/", timeout=10, verify=False)
+                r = self.session.get(d + "/", timeout=8, verify=False)
                 if r.status_code == 200 and len(r.text) > 1000:
                     return d
             except:
@@ -32,7 +36,7 @@ class Spider(Spider):
 
     def fetch(self, url):
         try:
-            r = self.session.get(url, headers=self.session.headers, timeout=20, verify=False)
+            r = self.session.get(url, headers=self.session.headers, timeout=8, verify=False)
             return r.text
         except:
             return ""

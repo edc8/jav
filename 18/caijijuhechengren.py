@@ -10,6 +10,10 @@ from base.spider import Spider
 
 
 class Spider(Spider):
+    def getDependence(self):
+        return []
+    def homeVideoContent(self):
+        return {'list': []}
     sources = {
         's1': {'name': '杏吧资源', 'api': 'https://xingba111.com/api.php/provide/vod/'},
         's2': {'name': '极品资源', 'api': 'https://jipinvip1.com/api.php/provide/vod/'},

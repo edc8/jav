@@ -9,6 +9,8 @@ except Exception:
             return None
 
 class Spider(BaseSpider):
+    def getDependence(self):
+        return []
     def __init__(self):
         self.host='https://www.adultporna-av107.com'
         self.session=requests.Session()
@@ -32,7 +34,7 @@ class Spider(BaseSpider):
 
     def _get(self,url):
         u=url if str(url).startswith('http') else urljoin(self.host,url)
-        r=self.session.get(u,headers=self.headers,timeout=15,verify=False)
+        r=self.session.get(u,headers=self.headers,timeout=8,verify=False)
         r.encoding=r.apparent_encoding or 'utf-8'
         return r.text
 

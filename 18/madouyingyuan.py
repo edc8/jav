@@ -15,6 +15,8 @@ from base.spider import Spider
 
 
 class Spider(Spider):
+    def getDependence(self):
+        return []
     def getName(self):
         return "MADOUYY"
 
@@ -41,7 +43,7 @@ class Spider(Spider):
                 full = host + url if url.startswith("/") else url
                 h = headers or self.session.headers.copy()
                 h["Referer"] = host + "/"
-                r = self.session.get(full, headers=h, timeout=15)
+                r = self.session.get(full, headers=h, timeout=8)
                 r.encoding = "utf-8"
                 if r.status_code == 200:
                     self.host = host
@@ -472,7 +474,7 @@ class Spider(Spider):
                     self.host + "/index.php/vod/search.html",
                     data={"wd": key},
                     headers=self.session.headers,
-                    timeout=15
+                    timeout=8
                 )
                 r.encoding = "utf-8"
                 html = r.text
@@ -549,7 +551,7 @@ class Spider(Spider):
                 "User-Agent": ua,
                 "Referer": referer,
             }
-            r = requests.get(url, headers=h, timeout=15)
+            r = requests.get(url, headers=h, timeout=8)
             if r.status_code == 200:
                 r.encoding = 'utf-8'
                 return r.text

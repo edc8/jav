@@ -13,6 +13,8 @@ try:
     S.mount("http://",HTTPAdapter(pool_connections=10,pool_maxsize=30,max_retries=1)); S.mount("https://",HTTPAdapter(pool_connections=10,pool_maxsize=30,max_retries=1))
 except Exception: pass
 class Spider(Spider):
+    def getDependence(self):
+        return []
     def getName(self): return "妻子的姐姐"
     def init(self,extend=""):
         self.host="https://qzdjj804.qzdjj2.my"

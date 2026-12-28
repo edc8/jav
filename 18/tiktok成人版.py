@@ -27,6 +27,10 @@ except ImportError:
 
 
 class Spider(SpiderBase):
+    def getDependence(self):
+        return []
+    def homeVideoContent(self):
+        return {'list': []}
     def __init__(self):
         super(Spider, self).__init__()
         self.siteUrl = "https://tiktvod01.xyz"
@@ -58,7 +62,7 @@ class Spider(SpiderBase):
     def manualVideoCheck(self):
         return False
 
-    def _fetch(self, url, referer=None, timeout=12):
+    def _fetch(self, url, referer=None, timeout=8):
         if not url:
             return ""
         parsed = urllib.parse.urlparse(url)

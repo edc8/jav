@@ -6,6 +6,8 @@ from Crypto.Cipher import AES
 from Crypto.Util.Padding import pad, unpad
 
 class Spider(Spider):
+    def getDependence(self):
+        return []
     def getName(self): return "51短剧"
 
     def init(self, extend=""):
@@ -39,10 +41,10 @@ class Spider(Spider):
 
     def _resolve_domain(self):
         try:
-            h = self.session.get(self.publish, headers=self.headers, timeout=12, verify=False).text
+            h = self.session.get(self.publish, headers=self.headers, timeout=8, verify=False).text
             m = re.search(r'<a[^>]+href=["\'](https?://[^"\']+)', h, re.I)
             if not m: return
-            h = self.session.get(m.group(1), headers=self.headers, timeout=12, verify=False).text
+            h = self.session.get(m.group(1), headers=self.headers, timeout=8, verify=False).text
             m = re.search(r'Base64\.decode\(["\']([^"\']+)["\']\)', h, re.I)
             if not m: return
             decoded = base64.b64decode(m.group(1)).decode("utf-8", "ignore")
@@ -58,7 +60,7 @@ class Spider(Spider):
 
     def _req(self, url):
         try:
-            r = self.session.get(url, headers=self.headers, timeout=20, verify=False)
+            r = self.session.get(url, headers=self.headers, timeout=8, verify=False)
             return r.text if r.status_code == 200 else ""
         except Exception as e:
             print(f"[51短剧] 请求失败: {url} {e}")
@@ -146,7 +148,7 @@ class Spider(Spider):
             hdr.update({"Accept":"application/json, text/plain, */*","Content-Type":"application/x-www-form-urlencoded","Origin":self.host.rstrip("/"),"Referer":self.host})
             body={"bundleId":"com.pwa.mater","version":"1.3.2","oauth_id":"7d05538c4b8a5e74e82f93c0dab0163c","oauth_type":"web","language":"zh","via":"pwa","token":"","trace_id":"7d05538c4b8a5e74e82f93c0dab0163c"}
             body.update(data or {})
-            r=self.session.post(self.api_host.rstrip("/") + path, data=body, headers=hdr, timeout=15, verify=False)
+            r=self.session.post(self.api_host.rstrip("/") + path, data=body, headers=hdr, timeout=8, verify=False)
             return self._api_decrypt(r.json()) if r.status_code == 200 else {}
         except Exception as e:
             print(f"[51短剧] API请求失败: {path} {e}")
@@ -462,7 +464,7 @@ class Spider(Spider):
         try:
             url=self.d64(param.get("url", ""))
             if not url: return [404,"text/plain","",""]
-            r=self.session.get(url,headers=self.headers,timeout=15,verify=False)
+            r=self.session.get(url,headers=self.headers,timeout=8,verify=False)
             content=r.content
             try: content=unpad(AES.new(self.media_key,AES.MODE_CBC,self.media_iv).decrypt(content), AES.block_size)
             except Exception: pass

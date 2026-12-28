@@ -41,6 +41,8 @@ def clean_text(text):
     return html.unescape(re.sub(r"<[^>]+>", "", str(text))).strip()
 
 class Spider(BaseSpider):
+    def getDependence(self):
+        return []
     def __init__(self):
         super().__init__()
         self.host = "https://ryoz487.mmyy25.top"
@@ -75,7 +77,7 @@ class Spider(BaseSpider):
         if not self.s:
             return ""
         try:
-            r = self.s.get(url, timeout=15, headers=self.headers)
+            r = self.s.get(url, timeout=8, headers=self.headers)
             r.raise_for_status()
             return r.text
         except Exception:

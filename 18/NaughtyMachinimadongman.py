@@ -12,6 +12,8 @@ import requests
 
 
 class Spider(Spider):
+    def getDependence(self):
+        return []
     def getName(self):
         return "NaughtyMachinima"
 
@@ -34,7 +36,7 @@ class Spider(Spider):
         if self.debug:
             print(f"[Naughty] {msg}")
 
-    def _fetch(self, url, timeout=15):
+    def _fetch(self, url, timeout=8):
         try:
             self._log(f"Fetch: {url}")
             resp = self.session.get(url, timeout=timeout)

@@ -22,6 +22,8 @@ except Exception:
 
 
 class Spider(BaseSpider):
+    def getDependence(self):
+        return []
     name = "BadNews直播放"
     host = "https://bad.news"
     backend_parse = False

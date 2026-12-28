@@ -29,6 +29,10 @@ except ImportError:
 
 
 class Spider(SpiderBase):
+    def getDependence(self):
+        return []
+    def homeVideoContent(self):
+        return {'list': []}
     siteUrl = "https://mdcmai4.xyz"
     api_categories = "/api/v1/categories?type=video"
     api_videos = "/api/v1/videos"
@@ -67,12 +71,12 @@ class Spider(SpiderBase):
         """发起 GET 请求并解析返回的 JSON"""
         try:
             if HAS_REQUESTS:
-                resp = requests.get(url, headers=self.headers, timeout=10)
+                resp = requests.get(url, headers=self.headers, timeout=8)
                 if resp.status_code == 200:
                     return resp.json()
             else:
                 req = urllib.request.Request(url, headers=self.headers)
-                with urllib.request.urlopen(req, timeout=10) as response:
+                with urllib.request.urlopen(req, timeout=8) as response:
                     return json.loads(response.read().decode("utf-8"))
         except Exception:
             pass

@@ -182,7 +182,7 @@ class Spider(BaseSpider):
             if not target or not re.match(r"^https?://", target, re.I):
                 return [400, "text/plain", b"invalid url"]
             
-            resp = self.fetch(target, headers=self.headers, timeout=20)
+            resp = self.fetch(target, headers=self.headers, timeout=8)
             if not resp:
                 return [502, "text/plain", b"fetch failed"]
             
@@ -356,7 +356,7 @@ class Spider(BaseSpider):
 
     def _fetch_html(self, url):
         try:
-            resp = self.fetch(url, headers=self.headers, timeout=15)
+            resp = self.fetch(url, headers=self.headers, timeout=8)
             if resp and hasattr(resp, "status_code") and resp.status_code == 200:
                 return resp.text
             if resp and hasattr(resp, "text"):
@@ -367,7 +367,7 @@ class Spider(BaseSpider):
 
     def _post_html(self, url, data):
         try:
-            resp = self.post(url, data=data, headers=self.headers, timeout=15)
+            resp = self.post(url, data=data, headers=self.headers, timeout=8)
             if resp and hasattr(resp, "status_code") and resp.status_code == 200:
                 return resp.text
             if resp and hasattr(resp, "text"):

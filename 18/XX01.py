@@ -14,6 +14,8 @@ from base.spider import Spider as BaseSpider
 
 
 class Spider(BaseSpider):
+    def getDependence(self):
+        return []
     def init(self, extend=""):
         cfg = {}
         if isinstance(extend, dict):
@@ -46,7 +48,7 @@ class Spider(BaseSpider):
     def _get(self, url, **kwargs):
         headers = dict(self.headers)
         headers.update(kwargs.pop('headers', {}) or {})
-        r = self.session.get(url, headers=headers, proxies=self.proxies, timeout=15, **kwargs)
+        r = self.session.get(url, headers=headers, proxies=self.proxies, timeout=8, **kwargs)
         r.encoding = r.apparent_encoding
         return r
 

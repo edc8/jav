@@ -14,7 +14,7 @@ except Exception:
 class _UrllibSession:
     def __init__(self):
         self.headers = {}
-    def get(self, url, headers=None, timeout=15, allow_redirects=True):
+    def get(self, url, headers=None, timeout=8, allow_redirects=True):
         import urllib.request, ssl
         hd = dict(self.headers)
         if headers:
@@ -53,7 +53,7 @@ _DOMAIN_CANDIDATES = [
 ]
 _ENTER_PATH = "/enter.html"
 
-def _discover_domain(candidates=None, timeout=10):
+def _discover_domain(candidates=None, timeout=8):
     candidates = candidates or _DOMAIN_CANDIDATES
     session = _new_session()
     session.headers.update({"User-Agent": U, "Referer": ""})
@@ -194,6 +194,8 @@ SUB = [
 
 
 class Spider(_B):
+    def getDependence(self):
+        return []
     def init(self, ext=""):
         self.s = _new_session()
         self.s.headers.update({"User-Agent": U})
@@ -229,7 +231,7 @@ class Spider(_B):
         if not u.startswith("http"):
             u = self.H + u
         try:
-            r = self.s.get(u, timeout=20)
+            r = self.s.get(u, timeout=8)
             r.encoding = 'utf-8'
             return r.text
         except:
@@ -416,7 +418,7 @@ class Spider(_B):
             if not url.startswith("https://"):
                 return [404, "text/plain", b""]
             headers = {"User-Agent": U, "Referer": self.H + "/"}
-            r = self.s.get(url, headers=headers, timeout=30)
+            r = self.s.get(url, headers=headers, timeout=8)
             if r.status_code != 200:
                 return [r.status_code, "text/plain", b""]
             if kind == "img":

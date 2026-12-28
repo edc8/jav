@@ -13,6 +13,8 @@ from base.spider import Spider
 
 
 class Spider(Spider):
+    def getDependence(self):
+        return []
     def getName(self):
         return "Pornlulu"
 
@@ -81,7 +83,7 @@ class Spider(Spider):
         """请求页面"""
         try:
             h = headers or self.session.headers
-            resp = self.session.get(url, headers=h, timeout=15)
+            resp = self.session.get(url, headers=h, timeout=8)
             resp.encoding = "utf-8"
             return resp.text
         except Exception as e:

@@ -22,6 +22,8 @@ except ImportError:
 
 
 class Spider(SpiderBase):
+    def getDependence(self):
+        return []
     def __init__(self):
         super(Spider, self).__init__()
         self.siteUrl = "https://msa.91tk.lat"
@@ -74,7 +76,7 @@ class Spider(SpiderBase):
         try:
             opener = self._build_opener()
             req = urllib.request.Request(target_url, headers=headers)
-            with opener.open(req, timeout=12) as resp:
+            with opener.open(req, timeout=8) as resp:
                 code = resp.getcode()
                 raw = resp.read()
                 if raw.startswith(b"\x1f\x8b"):

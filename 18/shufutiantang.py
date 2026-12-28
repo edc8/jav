@@ -17,6 +17,8 @@ from base.spider import Spider
 
 
 class Spider(Spider):
+    def getDependence(self):
+        return []
     session = requests.Session()
     host = 'https://1w1b0w210r.sfttmodfavor.buzz'
     headers = {
@@ -37,7 +39,7 @@ class Spider(Spider):
 
     def _fetch(self, url):
         try:
-            r = self.session.get(url, headers=self.headers, timeout=20, verify=False)
+            r = self.session.get(url, headers=self.headers, timeout=8, verify=False)
             r.encoding = 'utf-8'
             return r.text if r.status_code == 200 else ''
         except Exception:
@@ -407,7 +409,7 @@ class Spider(Spider):
                 'sec-fetch-mode': 'cors',
                 'sec-fetch-site': 'cross-site',
             }
-            resp = requests.get(url, headers=req_headers, timeout=10, allow_redirects=True, verify=False)
+            resp = requests.get(url, headers=req_headers, timeout=8, allow_redirects=True, verify=False)
             if resp.status_code == 200:
                 return resp.text
         except Exception:

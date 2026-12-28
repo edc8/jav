@@ -40,7 +40,7 @@ class Spider(BaseSpider):
         for i in range(retry + 1):
             try:
                 req = urllib.request.Request(url, headers=self.headers)
-                with urllib.request.urlopen(req, timeout=15) as resp:
+                with urllib.request.urlopen(req, timeout=8) as resp:
                     return resp.read().decode("utf-8", errors="ignore")
             except Exception:
                 if i == retry:
@@ -297,7 +297,7 @@ class Spider(BaseSpider):
             hdrs = dict(self.headers)
             hdrs["Referer"] = self.host + "/"
             req = urllib.request.Request(url, headers=hdrs)
-            with urllib.request.urlopen(req, timeout=15) as resp:
+            with urllib.request.urlopen(req, timeout=8) as resp:
                 content = resp.read().decode("utf-8", errors="ignore")
             cleaned = self._clean_m3u8(content, url)
             return [200, "application/vnd.apple.mpegurl", cleaned]

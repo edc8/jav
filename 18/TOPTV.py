@@ -7,6 +7,10 @@ from requests.packages.urllib3.util.retry import Retry
 from base.spider import Spider
 
 class Spider(Spider):
+    def getDependence(self):
+        return []
+    def homeVideoContent(self):
+        return {'list': []}
     def getName(self):
         return "TOPTV"
 
@@ -20,7 +24,7 @@ class Spider(Spider):
         self.sess = requests.Session()
         self.sess.mount("https://", HTTPAdapter(max_retries=Retry(total=3, backoff_factor=1)))
 
-    def fetch(self, url, timeout=10):
+    def fetch(self, url, timeout=8):
         try:
             res = self.sess.get(url, headers=self.headers, timeout=timeout, verify=False)
             res.encoding = "utf-8"

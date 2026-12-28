@@ -9,6 +9,8 @@ from base.spider import Spider
 sys.path.append("..")
 
 class Spider(Spider):
+    def getDependence(self):
+        return []
     def init(self, extend="{}"):
         self.create_session_with_retry()
         self.dynamic_urls = ["https://zh.stripchat.com", "https://zh.stripchat.global", "https://zh.stripol.com"]
@@ -173,7 +175,7 @@ class Spider(Spider):
             headers = {'User-Agent': self.headers.get('User-Agent'), 'Origin': self.host, 'Referer': f'{self.host}/'}
             # 使用备用线路（sacfedge）
             m3u8_url = f'https://edge-hls.sacfedge.com/hls/{sid}/master/{sid}_auto.m3u8?playlistType=lowLatency'
-            r = self.session_get(m3u8_url, headers=headers, timeout=10)
+            r = self.session_get(m3u8_url, headers=headers, timeout=8)
             if r and r.status_code == 200:
                 lines = r.text.strip().split('\n')
                 for i, line in enumerate(lines):
@@ -184,7 +186,7 @@ class Spider(Spider):
             else:
                 # 降级到主线路
                 m3u8_url = f'https://edge-hls.{self.Doppiocdn}/hls/{sid}/master/{sid}_auto.m3u8?playlistType=lowLatency'
-                r = self.session_get(m3u8_url, headers=headers, timeout=10)
+                r = self.session_get(m3u8_url, headers=headers, timeout=8)
                 if r and r.status_code == 200:
                     lines = r.text.strip().split('\n')
                     for i, line in enumerate(lines):

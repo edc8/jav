@@ -99,7 +99,7 @@ class _UrllibSession(object):
             self._opener = urllib.request.build_opener(
                 urllib.request.HTTPSHandler(context=_SSL_CTX))
 
-    def get(self, url, timeout=15, **kw):
+    def get(self, url, timeout=8, **kw):
         req = urllib.request.Request(url)
         for k, v in self.headers.items():
             req.add_header(k, v)
@@ -129,7 +129,7 @@ def _new_session():
     return s
 
 
-def _kw(timeout=15):
+def _kw(timeout=8):
     """curl_cffi 特有的指纹参数，标准库分支下自动忽略。"""
     return {"timeout": timeout, "impersonate": "chrome120"} if _HAS_CFFI else {"timeout": timeout}
 
@@ -163,6 +163,8 @@ def _unq(s):
 
 
 class Spider(_Base):
+    def getDependence(self):
+        return []
     def init(self, extend=""):
         self._s = _new_session()
         self._bd = _discover_body(self._s)
@@ -177,7 +179,7 @@ class Spider(_Base):
     def manualVideoCheck(self):
         return False
 
-    def _get(self, url, timeout=15):
+    def _get(self, url, timeout=8):
         if not url.startswith("http"):
             url = HOST + self._bd + url
         try:

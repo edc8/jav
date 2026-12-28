@@ -14,6 +14,8 @@ from base.spider import Spider
 
 
 class Spider(Spider):
+    def getDependence(self):
+        return []
     def init(self, extend=""):
         self.site_url = "https://bep.sjry7.pics"
         self.base_url = "https://bep.sjry7.pics/cn/home/web/"

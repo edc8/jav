@@ -111,7 +111,7 @@ def extract_play_url(html_text, host):
                     r = requests.get(iframe_url, headers={
                         "User-Agent": "Mozilla/5.0",
                         "Referer": host
-                    }, timeout=10, verify=False)
+                    }, timeout=8, verify=False)
                     return extract_play_url(r.text, iframe_url)
                 except:
                     pass
@@ -138,6 +138,8 @@ def decode_all_d_calls(html_text):
 
 
 class Spider(BaseSpider):
+    def getDependence(self):
+        return []
     def __init__(self):
         super().__init__()
         self.host = "https://xbffh.swwlt15.xyz"
@@ -183,7 +185,7 @@ class Spider(BaseSpider):
         if referer:
             h["Referer"] = referer
         try:
-            r = self.s.get(url, timeout=15, headers=h)
+            r = self.s.get(url, timeout=8, headers=h)
             r.raise_for_status()
             r.encoding = 'utf-8'
             return r.text
@@ -198,7 +200,7 @@ class Spider(BaseSpider):
         if referer:
             h["Referer"] = referer
         try:
-            r = self.s.post(url, data=data, timeout=15, headers=h)
+            r = self.s.post(url, data=data, timeout=8, headers=h)
             r.raise_for_status()
             r.encoding = 'utf-8'
             return r.text

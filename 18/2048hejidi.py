@@ -18,6 +18,8 @@ from base.spider import Spider as BaseSpider
 
 
 class Spider(BaseSpider):
+    def getDependence(self):
+        return []
     # ========== 多域名配置 ==========
     # hosts[0] 是主域名，失效时自动从发布页获取更新
     hosts = ['https://s7t8u9v0.luanlunba15.cc']
@@ -124,7 +126,7 @@ class Spider(BaseSpider):
         for pub in self.PUBLISH_PAGES:
             try:
                 # Step 1: 获取Cookie验证页
-                r1 = self.session.get(pub + '/', headers=self._get_headers(), timeout=10, verify=False)
+                r1 = self.session.get(pub + '/', headers=self._get_headers(), timeout=8, verify=False)
                 cookie_match = re.search(r'document\.cookie\s*=\s*"([^"]+)"', r1.text)
                 
                 if cookie_match:
@@ -143,7 +145,7 @@ class Spider(BaseSpider):
                 ajax_headers = self._get_headers(pub + '/')
                 ajax_headers['X-Requested-With'] = 'XMLHttpRequest'
                 
-                r2 = self.session.get(ajax_url, headers=ajax_headers, timeout=10, verify=False)
+                r2 = self.session.get(ajax_url, headers=ajax_headers, timeout=8, verify=False)
                 if not r2.encoding or r2.encoding.lower() in ('iso-8859-1', 'latin-1'):
                     r2.encoding = r2.apparent_encoding
                 
@@ -555,7 +557,7 @@ class Spider(BaseSpider):
         try:
             headers = self.session.headers.copy()
             headers['Referer'] = referer
-            resp = requests.get(url, headers=headers, timeout=15)
+            resp = requests.get(url, headers=headers, timeout=8)
             if resp.status_code == 200:
                 if not resp.encoding or resp.encoding.lower() in ('iso-8859-1', 'latin-1'):
                     resp.encoding = resp.apparent_encoding

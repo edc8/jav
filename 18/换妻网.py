@@ -10,6 +10,10 @@ except:
         def init(self, extend=""): pass
 
 class Spider(BaseSpider):
+    def getDependence(self):
+        return []
+    def homeVideoContent(self):
+        return {'list': []}
     siteUrl = "https://www.huanqiwang2.cc"
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
@@ -27,7 +31,7 @@ class Spider(BaseSpider):
     def homeContent(self, filter):
         classes = self.classes()
         try:
-            r = self.session.get(self.siteUrl + "/a/", timeout=15)
+            r = self.session.get(self.siteUrl + "/a/", timeout=8)
             r.encoding = r.apparent_encoding
             items = self.parseList(r.text)
         except:
@@ -119,7 +123,7 @@ class Spider(BaseSpider):
             url = self.siteUrl + "/a/index.php/vod/type/id/%s.html" % tid
         else:
             url = self.siteUrl + "/a/index.php/vod/type/id/%s/page/%s.html" % (tid, pg)
-        r = self.session.get(url, timeout=15)
+        r = self.session.get(url, timeout=8)
         r.encoding = r.apparent_encoding
         html = r.text
         items = self.parseList(html)
@@ -129,7 +133,7 @@ class Spider(BaseSpider):
 
     def detailContent(self, ids):
         url = ids[0]
-        r = self.session.get(url, timeout=15)
+        r = self.session.get(url, timeout=8)
         r.encoding = r.apparent_encoding
         html = r.text
         title = ""
@@ -174,14 +178,14 @@ class Spider(BaseSpider):
             url = self.siteUrl + "/a/index.php/vod/search/page/%d/wd/%s.html" % (page, wd)
         else:
             url = self.siteUrl + "/a/index.php/vod/search/wd/" + wd + ".html"
-        r = self.session.get(url, timeout=15)
+        r = self.session.get(url, timeout=8)
         r.encoding = r.apparent_encoding
         videos = self.parseList(r.text)
         return {"page": page, "pagecount": page + 1 if videos else page,
                 "limit": len(videos), "total": len(videos), "list": videos}
 
     def playerContent(self, flag, id, vipFlags):
-        r = self.session.get(id, timeout=15)
+        r = self.session.get(id, timeout=8)
         r.encoding = r.apparent_encoding
         m = re.search(r'player_aaaa\s*=\s*(\{.*?\})\s*</script>', r.text, re.S)
         if m:
@@ -203,7 +207,7 @@ class Spider(BaseSpider):
         try:
             params = dict(urllib.parse.parse_qsl(param))
             url = params.get("url", "")
-            r = self.session.get(url, timeout=15)
+            r = self.session.get(url, timeout=8)
             ctype = r.headers.get("Content-Type", "application/octet-stream")
             body = r.content
             if b"#EXTM3U" in body[:200] or "mpegurl" in ctype:

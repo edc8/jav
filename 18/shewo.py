@@ -30,6 +30,8 @@ except Exception:
 
 
 class Spider(BaseSpider):
+    def getDependence(self):
+        return []
     # 候选主站（发布页会跳到带随机子域的 shewo40/41/42）
     HOST_CANDIDATES = [
         "https://shewo40.cc",
@@ -96,7 +98,7 @@ class Spider(BaseSpider):
                         return r.text
                 else:
                     req = urlrequest.Request(url, headers=self._headers(referer))
-                    with urlrequest.urlopen(req, timeout=20) as resp:
+                    with urlrequest.urlopen(req, timeout=8) as resp:
                         return resp.read().decode("utf-8", "replace")
             except Exception as e:
                 self._log("fetch %s %s" % (url, e))

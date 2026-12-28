@@ -7,6 +7,8 @@ from base.spider import Spider
 
 
 class Spider(Spider):
+    def getDependence(self):
+        return []
     name = '777hub'
     base_url = 'https://leaves-fall-gracefully.777hub129.xyz/label/sort999'
     ua = 'Mozilla/5.0 (Linux; Android 11) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36'
@@ -41,7 +43,7 @@ class Spider(Spider):
         if params:
             url += ('&' if '?' in url else '?') + urllib.parse.urlencode(params)
         try:
-            response = self.fetch(url, headers=self._headers(), timeout=20)
+            response = self.fetch(url, headers=self._headers(), timeout=8)
             text = getattr(response, 'text', '') if response else ''
             if text:
                 return text

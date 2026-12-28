@@ -20,6 +20,8 @@ except ImportError:
 
 
 class Spider(SpiderBase):
+    def getDependence(self):
+        return []
     def __init__(self):
         super(Spider, self).__init__()
         # cedgwc.ydg9.skin 现跳转到 qjnl.ydg3.beauty（2026-12-28 真实IP核对）
@@ -100,7 +102,7 @@ class Spider(SpiderBase):
             if referer:
                 headers["Referer"] = referer
             req = urllib.request.Request(url, headers=headers)
-            with self.opener.open(req, timeout=10) as resp:
+            with self.opener.open(req, timeout=8) as resp:
                 self._last_url = resp.geturl()
                 data = resp.read()
                 if resp.headers.get("Content-Encoding") == "gzip":

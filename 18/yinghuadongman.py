@@ -20,7 +20,7 @@ except ImportError:
     class Spider:
         def fetch(self, url, headers=None, **kw):
             kw.pop('timeout', None)
-            r = rq.get(url, headers=headers, timeout=15, **kw)
+            r = rq.get(url, headers=headers, timeout=8, **kw)
             r.encoding = 'utf-8'
             return r
 
@@ -82,6 +82,8 @@ DEFAULT_CLASSES = [
 
 
 class Spider(Spider):
+    def getDependence(self):
+        return []
 
     # ================================================================ 基础
     def init(self, extend=""):
@@ -126,7 +128,7 @@ class Spider(Spider):
             time.sleep(wait)
         self._last_req = time.time()
 
-    def _get(self, url, timeout=15, tries=2):
+    def _get(self, url, timeout=8, tries=2):
         for i in range(tries):
             try:
                 self._throttle()

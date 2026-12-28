@@ -140,6 +140,8 @@ class _AESCBC:
         return data[:-n] if 1 <= n <= 16 else data
 
 class Spider(BaseSpider):
+    def getDependence(self):
+        return []
     def __init__(self):
         self.host = "https://lzlukvca.cc"
         self.api = self.host + "/api"
@@ -325,7 +327,7 @@ class Spider(BaseSpider):
         last = None
         for _ in range(3):
             try:
-                r = self.session.get(url, headers=self.media_header, timeout=15, verify=False)
+                r = self.session.get(url, headers=self.media_header, timeout=8, verify=False)
                 r.raise_for_status()
                 return r
             except Exception as e:
@@ -368,7 +370,7 @@ class Spider(BaseSpider):
         h = dict(self.headers)
         h.update({"version": self.version, "deviceType": self.device_type, "time": str(ts), "sign": sign, "requestId": rid, "sessionId": self.session_id, "deviceBrand": "", "deviceModel": "", "systemName": "", "systemVersion": ""})
         try:
-            r = self.session.post(self.api + path, data=body, headers=h, timeout=20, verify=False)
+            r = self.session.post(self.api + path, data=body, headers=h, timeout=8, verify=False)
             r.raise_for_status()
             return self._decode(r.content, rid)
         except Exception:

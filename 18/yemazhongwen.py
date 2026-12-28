@@ -87,6 +87,8 @@ def decrypt_magnet(bin_str):
 
 
 class Spider(Spider):
+    def getDependence(self):
+        return []
     def __init__(self):
         self.siteUrl = "https://www.yemajh.xyz"
         self.userAgent = (
@@ -281,7 +283,7 @@ class Spider(Spider):
         post_headers["Content-Type"] = "application/x-www-form-urlencoded"
         post_headers["X-Requested-With"] = "XMLHttpRequest"
         try:
-            resp = self.session.post(api_url, headers=post_headers, data=f"ids={ids_param}", timeout=10, verify=False)
+            resp = self.session.post(api_url, headers=post_headers, data=f"ids={ids_param}", timeout=8, verify=False)
             if resp.status_code == 200:
                 data = resp.json()
                 if "error" not in data:
@@ -727,18 +729,18 @@ class Spider(Spider):
             }
             try:
                 if param.get("type") == "cover":
-                    r = requests.get(url, headers=headers, timeout=10, verify=False)
+                    r = requests.get(url, headers=headers, timeout=8, verify=False)
                     if r.status_code == 200 and r.content:
                         return [200, r.headers.get("Content-Type", "image/jpeg"), r.content]
                     return [404, "text/plain", "cover not found"]
                 elif param.get("type") == "m3u8":
-                    content = requests.get(url, headers=headers, timeout=10, verify=False).text
+                    content = requests.get(url, headers=headers, timeout=8, verify=False).text
                     return [200, "application/vnd.apple.mpegurl", content]
                 elif param.get("type") == "media":
-                    r = requests.get(url, headers=headers, stream=True, timeout=10, verify=False)
+                    r = requests.get(url, headers=headers, stream=True, timeout=8, verify=False)
                     return [206, "application/octet-stream", r.content]
                 else:
-                    content = requests.get(url, headers=headers, timeout=10, verify=False).text
+                    content = requests.get(url, headers=headers, timeout=8, verify=False).text
                     return [200, "text/plain", content]
             except Exception as e:
                 print(f"[ERROR] localProxy failed: {e}")

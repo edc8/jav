@@ -24,7 +24,7 @@ class _UrllibSession:
     def __init__(self):
         self.headers = {}
         self.verify = False
-    def _open(self, url, data=None, params=None, timeout=10):
+    def _open(self, url, data=None, params=None, timeout=8):
         import urllib.request, ssl
         if params:
             url += ('&' if '?' in url else '?') + urllib.parse.urlencode(params)
@@ -36,9 +36,9 @@ class _UrllibSession:
                 return _UrllibResp(r.status, r.read().decode('utf-8', 'ignore'))
         except urllib.error.HTTPError as e:
             return _UrllibResp(e.code, e.read().decode('utf-8', 'ignore'))
-    def get(self, url, params=None, timeout=10, verify=False):
+    def get(self, url, params=None, timeout=8, verify=False):
         return self._open(url, params=params, timeout=timeout)
-    def post(self, url, data=None, params=None, timeout=10, verify=False):
+    def post(self, url, data=None, params=None, timeout=8, verify=False):
         return self._open(url, data=data, params=params, timeout=timeout)
 
 U = "Mozilla/5.0 (Linux; Android 12; TFY-AN00 Build/HONORTFY-AN00; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/92.0.4515.105 Mobile Safari/537.36 uni-app Html5Plus/1.0 (Immersed/33.0)"
@@ -60,6 +60,8 @@ BACKUP_DOMAINS = [
 ]
 
 class Spider(_B):
+    def getDependence(self):
+        return []
     token = ""
     s = None
     domains = []
@@ -126,7 +128,7 @@ class Spider(_B):
         """从API获取域名列表并缓存 - 不过滤黑名单，全部轮询"""
         try:
             # 使用单独的requests，忽略SSL
-            r = requests.get(DOMAIN_API, timeout=10, verify=False)
+            r = requests.get(DOMAIN_API, timeout=8, verify=False)
             
             # 尝试解析JSON
             try:
@@ -268,9 +270,9 @@ class Spider(_B):
             url = f"{protocol}://{domain}{path}"
             try:
                 if method.lower() == 'get':
-                    r = self.s.get(url, params=params, timeout=10, verify=False)
+                    r = self.s.get(url, params=params, timeout=8, verify=False)
                 else:
-                    r = self.s.post(url, data=data, params=params, timeout=10, verify=False)
+                    r = self.s.post(url, data=data, params=params, timeout=8, verify=False)
                 
                 if r.status_code == 200:
                     return r

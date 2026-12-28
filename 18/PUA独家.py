@@ -17,6 +17,8 @@ except Exception:
             self.extend = {}
 
 class Spider(Spider):
+    def homeVideoContent(self):
+        return {'list': []}
     def __init__(self):
         super().__init__()
         self.rawSite = "https://g3h4i5j6.puapua7.cc"
@@ -84,7 +86,7 @@ class Spider(Spider):
         sess = self._get_session()
         if self._use_curl_cffi and sess:
             try:
-                r = sess.get(url, timeout=15)
+                r = sess.get(url, timeout=8)
                 return r.text
             except Exception:
                 return ""
@@ -97,7 +99,7 @@ class Spider(Spider):
             }
             try:
                 req = urllib.request.Request(url, headers=headers)
-                with urllib.request.urlopen(req, timeout=15) as resp:
+                with urllib.request.urlopen(req, timeout=8) as resp:
                     return resp.read().decode('utf-8', errors='ignore')
             except Exception:
                 return ""
@@ -110,14 +112,14 @@ class Spider(Spider):
         sess = self._get_session()
         if self._use_curl_cffi and sess:
             try:
-                r = sess.get(url, timeout=15)
+                r = sess.get(url, timeout=8)
                 text = r.text
                 # 如果返回的还是挑战页，强制刷新cookie重试
                 if text and len(text) < 500 and "ge_js_validator" in text:
                     self.cookie = ""
                     self._cookie_ts = 0
                     self._get_cookie()
-                    r = sess.get(url, timeout=15)
+                    r = sess.get(url, timeout=8)
                     text = r.text
                 return text
             except Exception:
@@ -134,7 +136,7 @@ class Spider(Spider):
                 headers["Cookie"] = self.cookie
             try:
                 req = urllib.request.Request(url, headers=headers)
-                with urllib.request.urlopen(req, timeout=15) as resp:
+                with urllib.request.urlopen(req, timeout=8) as resp:
                     data = resp.read()
                     charset = "utf-8"
                     ct = resp.headers.get("Content-Type", "")

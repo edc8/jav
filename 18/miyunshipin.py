@@ -44,6 +44,8 @@ except Exception:
 
 
 class Spider(SpiderBase):
+    def getDependence(self):
+        return []
     siteUrl = "https://xn--0810-3cc-i30mr40izsbt77d4ir52ihu1g.zilitv64.cfd"
     siteName = "蜜云视频"
 
@@ -275,7 +277,7 @@ class Spider(SpiderBase):
             "Connection": "keep-alive",
         }
 
-    def _fetch_text(self, url, referer=None, timeout=12):
+    def _fetch_text(self, url, referer=None, timeout=8):
         if not requests:
             return ""
         try:

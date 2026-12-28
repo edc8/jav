@@ -9,7 +9,7 @@ try:
     from base.spider import Spider as BaseSpider
 except ImportError:
     class BaseSpider():
-        def fetch(self, url, headers=None, timeout=10):
+        def fetch(self, url, headers=None, timeout=8):
             try:
                 res = requests.get(url, headers=headers, timeout=timeout, allow_redirects=True)
                 res.encoding = 'utf-8'
@@ -20,6 +20,8 @@ except ImportError:
 
 
 class Spider(BaseSpider):
+    def getDependence(self):
+        return []
     def getName(self):
         return "小学妹"
 
@@ -606,7 +608,7 @@ class Spider(BaseSpider):
                 'sec-fetch-site': 'cross-site',
             }
             print(f"[下载m3u8] URL: {url}")
-            resp = requests.get(url, headers=headers, timeout=10, allow_redirects=True)
+            resp = requests.get(url, headers=headers, timeout=8, allow_redirects=True)
             print(f"[下载m3u8] 状态码: {resp.status_code}")
             if resp.status_code == 200:
                 text = resp.text

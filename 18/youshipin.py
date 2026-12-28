@@ -7,6 +7,8 @@ from Crypto.PublicKey import RSA
 from Crypto.Util.Padding import pad,unpad
 
 class Spider(Spider):
+    def getDependence(self):
+        return []
     def __init__(self):
         super().__init__()
         self.base_url = 'https://api-h5.uvod.tv'; self.web_url = 'https://www.uvod.tv'; self.token = ''; self._iv = b"abcdefghijklmnop"
@@ -94,7 +96,7 @@ fEOzPz7hb/vItV43vBJV2FcM72Hdcv3DccIFuEV9LQ8vcmuetld98eksja9vQ1Ol
         url = self.base_url.rstrip('/') + path
         try:
             body = self._encrypt(json.dumps(payload, ensure_ascii=False)); headers = self._build_headers(path, payload)
-            rsp = self.post(url, data=body, headers=headers, timeout=15)
+            rsp = self.post(url, data=body, headers=headers, timeout=8)
             if rsp.status_code != 200 or not rsp.text: return None
             txt = rsp.text.strip(); obj = None
             try: dec = self._decrypt(txt); obj = json.loads(dec)

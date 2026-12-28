@@ -18,6 +18,8 @@ _SEED = [{"vod_id": "4727879", "vod_name": "デリヘル　中出し", "vod_pic"
 
 
 class Spider(BaseSpider):
+    def getDependence(self):
+        return []
     def __init__(self):
         try:
             super().__init__()
@@ -57,7 +59,7 @@ class Spider(BaseSpider):
     def manualVideoCheck(self):
         return False
 
-    def _get(self, path, timeout=18):
+    def _get(self, path, timeout=8):
         url = path if path.startswith("http") else (self.host.rstrip("/") + path)
         self._ensure_session()
         headers = dict(self.headers)

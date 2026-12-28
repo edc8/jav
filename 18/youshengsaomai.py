@@ -10,6 +10,8 @@ from base.spider import Spider
 
 
 class Spider(Spider):
+    def getDependence(self):
+        return []
     def getName(self):
         return "有声骚麦"
 
@@ -31,7 +33,7 @@ class Spider(Spider):
 
     def _fetch(self, url):
         try:
-            r = self.session.get(url, timeout=15)
+            r = self.session.get(url, timeout=8)
             r.encoding = "utf-8"
             return r.text
         except Exception as e:

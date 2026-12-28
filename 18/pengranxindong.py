@@ -56,7 +56,7 @@ class Spider(BaseSpider):
     def _fetch(self, url):
         """请求页面，返回 HTML 文本"""
         try:
-            rsp = self.fetch(url, headers=self.headers, timeout=15000)
+            rsp = self.fetch(url, headers=self.headers, timeout=8)
             if rsp and hasattr(rsp, 'text'):
                 return rsp.text
             return None

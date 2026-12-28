@@ -151,7 +151,7 @@ class Spider(_BaseSpider):
                 "User-Agent": self.ua,
                 "Referer": self.host + "/",
             })
-            resp = urllib.request.urlopen(req, timeout=15, context=self._ssl_ctx)
+            resp = urllib.request.urlopen(req, timeout=8, context=self._ssl_ctx)
             data = resp.read()
             ct = resp.headers.get("Content-Type", "image/jpeg")
             return [200, ct, data]
@@ -178,7 +178,7 @@ class Spider(_BaseSpider):
             "Accept-Language": "zh-CN,zh;q=0.9",
             "Accept-Encoding": "identity",
         })
-        resp = urllib.request.urlopen(req, timeout=20, context=self._ssl_ctx)
+        resp = urllib.request.urlopen(req, timeout=8, context=self._ssl_ctx)
         raw = resp.read()
         for enc in ["utf-8", "gbk", "gb2312"]:
             try:

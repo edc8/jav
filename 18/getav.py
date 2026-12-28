@@ -7,6 +7,10 @@ from base.spider import Spider as BaseSpider
 
 
 class Spider(BaseSpider):
+    def getDependence(self):
+        return []
+    def homeVideoContent(self):
+        return {'list': []}
     def init(self, extend=""):
         self.host = "https://getav.co"
         self.api = "https://getav.co/api"
@@ -246,7 +250,7 @@ class Spider(BaseSpider):
         try:
             import requests
 
-            r = requests.get(url, headers=self.headers, timeout=15)
+            r = requests.get(url, headers=self.headers, timeout=8)
             r.raise_for_status()
             return r.text
         except Exception:
@@ -255,7 +259,7 @@ class Spider(BaseSpider):
             import urllib.request
 
             req = urllib.request.Request(url, headers=self.headers)
-            with urllib.request.urlopen(req, timeout=15) as resp:
+            with urllib.request.urlopen(req, timeout=8) as resp:
                 return resp.read().decode("utf-8", errors="ignore")
         except Exception:
             return ""

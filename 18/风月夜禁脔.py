@@ -245,7 +245,7 @@ class Spider(_BaseSpider):
             self._session.headers.update(NAV_HEADERS)
         return self._session
 
-    def _fetch(self, url, timeout=12):
+    def _fetch(self, url, timeout=8):
         cache_key = url
         if cache_key in self._cache:
             ts, data = self._cache[cache_key]
@@ -518,10 +518,10 @@ class Spider(_BaseSpider):
         try:
             headers = {"User-Agent": UA, "Referer": self.rawSite + "/"}
             if _HAS_CFFI:
-                r = _cf_requests.get(url, headers=headers, impersonate=self._preferred_fp, timeout=10)
+                r = _cf_requests.get(url, headers=headers, impersonate=self._preferred_fp, timeout=8)
             else:
                 import requests as _rq
-                r = _rq.get(url, headers=headers, timeout=10)
+                r = _rq.get(url, headers=headers, timeout=8)
             if r.status_code != 200:
                 return [404, "text/plain", ""]
             content = r.text

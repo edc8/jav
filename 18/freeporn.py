@@ -22,6 +22,10 @@ except ImportError:
 
 
 class Spider(SpiderBase):
+    def getDependence(self):
+        return []
+    def homeVideoContent(self):
+        return {'list': []}
     def __init__(self):
         super(Spider, self).__init__()
         self.siteUrl = "https://www.freepornvideos.xxx"
@@ -76,7 +80,7 @@ class Spider(SpiderBase):
 
         try:
             req = urllib.request.Request(target_url, headers=headers)
-            with self.opener.open(req, timeout=15) as resp:
+            with self.opener.open(req, timeout=8) as resp:
                 code = resp.getcode()
                 raw = resp.read()
                 if raw.startswith(b"\x1f\x8b"):
@@ -106,7 +110,7 @@ class Spider(SpiderBase):
             try:
                 fallback_ctx = ssl._create_unverified_context()
                 req2 = urllib.request.Request(target_url, headers=headers)
-                with urllib.request.urlopen(req2, context=fallback_ctx, timeout=15) as resp2:
+                with urllib.request.urlopen(req2, context=fallback_ctx, timeout=8) as resp2:
                     code2 = resp2.getcode()
                     raw2 = resp2.read()
                     if raw2.startswith(b"\x1f\x8b"):

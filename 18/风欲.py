@@ -84,6 +84,8 @@ def _extract_vid(href: str) -> Optional[str]:
 
 
 class Spider(BaseSpider):
+    def getDependence(self):
+        return []
 
     def init(self, extend=""):
         if extend and isinstance(extend, str) and extend.startswith("http"):
@@ -115,15 +117,15 @@ class Spider(BaseSpider):
         for attempt in range(3):
             try:
                 if _HAS_REQ:
-                    resp = session.get(url, timeout=20, verify=False)
+                    resp = session.get(url, timeout=8, verify=False)
                     return resp.text
                 elif _HAS_HTTPX:
-                    resp = session.get(url, timeout=20)
+                    resp = session.get(url, timeout=8)
                     return resp.text
                 else:
                     import urllib.request
                     req = urllib.request.Request(url, headers=HEADERS)
-                    with urllib.request.urlopen(req, timeout=20) as r:
+                    with urllib.request.urlopen(req, timeout=8) as r:
                         return r.read().decode("utf-8", errors="replace")
             except Exception as e:
                 print(f"[jbm] fetch error (attempt {attempt+1}): {e}", file=sys.stderr)

@@ -58,7 +58,7 @@ def extract_play(html_text, host):
     if m:
         iframe = fix_url(m.group(1), host)
         try:
-            r = requests.get(iframe, headers={"User-Agent":"Mozilla/5.0","Referer":host}, timeout=10, verify=False)
+            r = requests.get(iframe, headers={"User-Agent":"Mozilla/5.0","Referer":host}, timeout=8, verify=False)
             if r: return extract_play(r.text, host)
         except: pass
     m = re.search(r"videoSources\s*:\s*(\[.*?\])", html_text, re.DOTALL)
@@ -95,6 +95,8 @@ def extract_content(html_text):
     return ""
 
 class Spider(BaseSpider):
+    def getDependence(self):
+        return []
     def __init__(self):
         super().__init__()
         self.host = "https://172608.zzxiaohua1.top"
@@ -119,7 +121,7 @@ class Spider(BaseSpider):
     def _fetch(self, url):
         if not self.s: return ""
         try:
-            r = self.s.get(url, timeout=15, headers=self.headers, verify=False)
+            r = self.s.get(url, timeout=8, headers=self.headers, verify=False)
             r.raise_for_status()
             r.encoding = "utf-8"
             return r.text

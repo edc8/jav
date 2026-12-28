@@ -8,6 +8,8 @@ sys.path.append('..')
 from base.spider import Spider
 
 class Spider(Spider):
+    def getDependence(self):
+        return []
     def init(self, extend=""):
         self.host = "https://gzbk.didi51-tedb0997.cc"
         self.hosts = [self.host, "https://www.gg51.com", "https://gg51.com"]

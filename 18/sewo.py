@@ -98,7 +98,7 @@ class _ProxyHandler(BaseHTTPRequestHandler):
                 "Referer": qs.get("ref", ["https://sewo.my/"])[0],
                 "Accept": "*/*",
             }
-            resp = requests.get(target, headers=headers, timeout=15, stream=True)
+            resp = requests.get(target, headers=headers, timeout=8, stream=True)
             content_type = resp.headers.get("Content-Type", "application/vnd.apple.mpegurl")
 
             body = resp.content
@@ -215,6 +215,8 @@ class LocalProxy:
 # 色窝网 Spider
 # ══════════════════════════════════════════════════════════════
 class Spider(SpiderBase):
+    def getDependence(self):
+        return []
     def __init__(self):
         # 部分加载器会调 __init__，部分只调 init，两边都初始化
         self.siteUrl = HOSTS[0]

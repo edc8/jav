@@ -16,6 +16,8 @@ from base.spider import Spider as BaseSpider
 
 
 class Spider(BaseSpider):
+    def getDependence(self):
+        return []
 
     # 预设备用域名池
     DOMAINS = [
@@ -334,7 +336,7 @@ class Spider(BaseSpider):
             )
 
         try:
-            res = self.fetch(api_url, headers=api_headers, timeout=10)
+            res = self.fetch(api_url, headers=api_headers, timeout=8)
             if not res:
                 return ""
 
@@ -1043,7 +1045,7 @@ class Spider(BaseSpider):
         }
 
         try:
-            res = self.fetch(url, headers=img_headers, allow_redirects=True, timeout=15)
+            res = self.fetch(url, headers=img_headers, allow_redirects=True, timeout=8)
             content = res.content if res else b""
 
             if not content or len(content) < 100:

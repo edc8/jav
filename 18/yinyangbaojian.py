@@ -20,6 +20,8 @@ from base.spider import Spider
 
 
 class Spider(Spider):
+    def getDependence(self):
+        return []
     name = "仙缘秘录阁"
 
     _nm_h_hex = ["68", "74", "74", "70", "73", "3a", "2f", "2f"]
@@ -154,7 +156,7 @@ class Spider(Spider):
         responses = []
         if self.nm_session:
             try:
-                responses.append(self.nm_session.post(url, data=payload, timeout=15))
+                responses.append(self.nm_session.post(url, data=payload, timeout=8))
             except Exception:
                 pass
         post_fn = getattr(self, "post", None)
@@ -170,7 +172,7 @@ class Spider(Spider):
         if not responses:
             try:
                 request = Request(url, data=payload, headers=self.nm_headers, method="POST")
-                responses.append(urlopen(request, timeout=15).read())
+                responses.append(urlopen(request, timeout=8).read())
             except Exception:
                 pass
         for response in responses:

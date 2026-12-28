@@ -11,6 +11,8 @@ from bs4 import BeautifulSoup
 
 
 class Spider(Spider):
+    def getDependence(self):
+        return []
     def getName(self):
         return "一牛影视"
 
@@ -35,7 +37,7 @@ class Spider(Spider):
             return self.host + url
         return self.host + "/" + url
 
-    def _fetch(self, url, timeout=20):
+    def _fetch(self, url, timeout=8):
         try:
             resp = self.session.get(url, timeout=timeout)
             if resp.status_code == 200:
@@ -506,7 +508,7 @@ class Spider(Spider):
             resp = self.session.get(url, headers={
                 "Referer": self.host + "/",
                 "User-Agent": self.session.headers.get("User-Agent", "Mozilla/5.0"),
-            }, timeout=15)
+            }, timeout=8)
             content_type = resp.headers.get("Content-Type", "image/jpeg")
             return [200, content_type, resp.content]
         except Exception as e:

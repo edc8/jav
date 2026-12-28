@@ -10,6 +10,8 @@ from base.spider import Spider
 
 
 class Spider(Spider):
+    def getDependence(self):
+        return []
     def getName(self):
         return "禁片天堂"
 

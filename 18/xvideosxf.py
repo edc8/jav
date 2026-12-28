@@ -25,6 +25,8 @@ except ImportError:
         def delCache(self, key): return "fail"
 
 class Spider(SpiderBase):
+    def getDependence(self):
+        return []
     def __init__(self):
         super(Spider, self).__init__()
         self.siteUrl = "https://www.xvideos.com"
@@ -90,7 +92,7 @@ class Spider(SpiderBase):
                 if is_post:
                     post_bytes = b"" if data is None else (data.encode("utf-8") if isinstance(data, str) else data)
                 req = urllib.request.Request(target_url, data=post_bytes, headers=headers)
-                with self.opener.open(req, timeout=12) as resp:
+                with self.opener.open(req, timeout=8) as resp:
                     code = resp.getcode()
                     final_url = resp.geturl()
                     raw = resp.read()

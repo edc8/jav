@@ -12,6 +12,8 @@ from lxml import etree
 from urllib.parse import urljoin
 
 class Spider(Spider):
+    def getDependence(self):
+        return []
     
     def getName(self):
         return "苹果视频"
@@ -638,7 +640,7 @@ class Spider(Spider):
         """日志输出"""
         print(f"[苹果视频] {message}")
 
-    def fetch(self, url, headers=None, method='GET', data=None, timeout=10):
+    def fetch(self, url, headers=None, method='GET', data=None, timeout=8):
         """网络请求"""
         try:
             if headers is None:

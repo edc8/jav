@@ -6,6 +6,8 @@ from Crypto.Cipher import AES
 from Crypto.Util.Padding import unpad, pad
 
 class Spider(Spider):
+    def getDependence(self):
+        return []
     def getName(self):
         return "小男娘"
 
@@ -52,7 +54,7 @@ class Spider(Spider):
         key_raw = None
         for pub in self.publish_urls:
             try:
-                r = self.session.get(pub, headers=self.headers, timeout=10, verify=False)
+                r = self.session.get(pub, headers=self.headers, timeout=8, verify=False)
                 if r.status_code != 200:
                     continue
                 html = r.text
@@ -96,7 +98,7 @@ class Spider(Spider):
 
     def _req(self, url):
         try:
-            r = self.session.get(url, headers=self.headers, timeout=15, verify=False)
+            r = self.session.get(url, headers=self.headers, timeout=8, verify=False)
             if r.status_code == 200:
                 return r.text
         except Exception as e:
@@ -510,7 +512,7 @@ class Spider(Spider):
                 url = self.d64(param.get("url", ""))
                 if not url:
                     return [404, "text/plain", "", ""]
-                res = requests.get(url, headers=self.headers, timeout=10, verify=False)
+                res = requests.get(url, headers=self.headers, timeout=8, verify=False)
                 if res.status_code == 200:
                     content = res.content
                     try:

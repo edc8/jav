@@ -15,6 +15,8 @@ sys.path.append('..')
 from base.spider import Spider
 
 class Spider(Spider):
+    def getDependence(self):
+        return []
     def __init__(self):
         self.siteUrl = "https://hubff.com/"
         self.headers = {
@@ -273,6 +275,6 @@ class Spider(Spider):
         from pyquery import PyQuery as pq
         return pq(content)
 
-    def fetch(self, url, headers=None, timeout=10):
+    def fetch(self, url, headers=None, timeout=8):
         import requests
         return requests.get(url, headers=headers or self.headers, timeout=timeout)

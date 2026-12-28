@@ -38,7 +38,7 @@ def _ssl_ctx():
     return ctx
 
 
-def _get(url, timeout=15):
+def _get(url, timeout=8):
     try:
         req = urllib.request.Request(url, headers={
             "User-Agent": UA,
@@ -51,7 +51,7 @@ def _get(url, timeout=15):
         return ""
 
 
-def _fetch_page(path, timeout=15):
+def _fetch_page(path, timeout=8):
     return _get(BASE_URL + path, timeout)
 
 

@@ -4,6 +4,8 @@ from urllib.parse import quote
 from base.spider import Spider as BaseSpider
 
 class Spider(BaseSpider):
+    def getDependence(self):
+        return []
     def getName(self):
         return "一抖阁"
 
@@ -28,7 +30,7 @@ class Spider(BaseSpider):
         return "Destroy"
 
     def _html(self, url):
-        return self.session.get(url if url.startswith("http") else self.host+url,timeout=12).text
+        return self.session.get(url if url.startswith("http") else self.host+url,timeout=8).text
 
     def _text(self, s):
         return re.sub(r"\s+"," ",re.sub(r"<[^>]+>","",s or "")).strip()

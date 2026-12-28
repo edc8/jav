@@ -34,6 +34,8 @@ except ImportError:
         def getName(self): return "Base"
 
 class Spider(BaseSpider):
+    def getDependence(self):
+        return []
     def __init__(self):
         self.host = "https://4tw3gy653a.bulunhufait.buzz"
         self.headers = {
@@ -75,7 +77,7 @@ class Spider(BaseSpider):
         if not self.session:
             return ""
         try:
-            r = self.session.get(url, headers=self.headers, timeout=15, verify=False)
+            r = self.session.get(url, headers=self.headers, timeout=8, verify=False)
             r.encoding = "utf-8"
             return r.text
         except Exception:

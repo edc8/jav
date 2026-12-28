@@ -31,6 +31,8 @@ _FALLBACK = [
 
 
 class Spider(Spider):
+    def getDependence(self):
+        return []
     host = 'http://sekihfde.com'
     ua = 'ok'
     classes = [{'type_name': n, 'type_id': i} for i, n in _FALLBACK]
@@ -39,7 +41,7 @@ class Spider(Spider):
     def init(self, extend=''):
         pass
 
-    def _get(self, u, timeout=10):
+    def _get(self, u, timeout=8):
         for i in range(2):
             try:
                 r = requests.get(u, headers={'User-Agent': self.ua}, timeout=timeout, verify=False)

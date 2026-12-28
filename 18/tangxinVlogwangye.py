@@ -17,6 +17,8 @@ from base.spider import Spider
 
 
 class Spider(Spider):
+    def getDependence(self):
+        return []
     name = "糖心Vlog"
     host = "https://tangxinvlog.pro"
     timeout = 25

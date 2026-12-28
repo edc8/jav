@@ -37,7 +37,7 @@ class Spider(_BaseSpider):
         self._ensure_init()
         try:
             req = urllib.request.Request(url, headers=self.headers)
-            with urllib.request.urlopen(req, timeout=15) as resp:
+            with urllib.request.urlopen(req, timeout=8) as resp:
                 return resp.read().decode('utf-8', errors='ignore')
         except Exception as e:
             return None

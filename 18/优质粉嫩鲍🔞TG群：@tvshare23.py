@@ -10,6 +10,8 @@ from bs4 import BeautifulSoup
 import requests
 
 class Spider(Spider):
+    def getDependence(self):
+        return []
     def __init__(self):
         self.host = "https://fcy.yzfnb8.lat/cn/home/web/"
         self.session = requests.Session()
@@ -53,7 +55,7 @@ class Spider(Spider):
             return "https:" + url
         return urllib.parse.urljoin(self.host, url)
 
-    def _fetch(self, url, timeout=15):
+    def _fetch(self, url, timeout=8):
         try:
             resp = self.session.get(url, timeout=timeout)
             resp.encoding = "utf-8"
@@ -321,7 +323,7 @@ class Spider(Spider):
             if not url:
                 return [404, "text/plain", "no url"]
             headers = {"Referer": self.host, "User-Agent": "Mozilla/5.0"}
-            resp = self.session.get(url, headers=headers, timeout=10)
+            resp = self.session.get(url, headers=headers, timeout=8)
             if resp.status_code != 200:
                 return [resp.status_code, "text/plain", ""]
             return [200, resp.headers.get("Content-Type", "image/jpeg"), resp.content]

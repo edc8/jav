@@ -65,7 +65,7 @@ class Spider(BaseSpider):
 
     def _probe(self):
         try:
-            r = self.fetch('http://127.0.0.1:9978/proxy?do=ping', timeout=1200)
+            r = self.fetch('http://127.0.0.1:9978/proxy?do=ping', timeout=8)
             self.proxy_ok = bool(r)
         except Exception:
             self.proxy_ok = False
@@ -74,7 +74,7 @@ class Spider(BaseSpider):
     def _fetch_decoded(self, url):
         for _ in range(2):
             try:
-                resp = self.fetch(url, headers=self.headers, timeout=10000)
+                resp = self.fetch(url, headers=self.headers, timeout=8)
                 if not resp or not hasattr(resp, "text"):
                     continue
                 html = resp.text
@@ -100,7 +100,7 @@ class Spider(BaseSpider):
 
     def _data_uri(self, url):
         try:
-            r = self.fetch(url, headers=self.headers, timeout=10000)
+            r = self.fetch(url, headers=self.headers, timeout=8)
             if not r:
                 return url
             raw = r.text.strip()
@@ -268,7 +268,7 @@ class Spider(BaseSpider):
                 try:
                     hd = dict(self.headers)
                     hd['Range'] = 'bytes=0-1'
-                    r = self.fetch(u, headers=hd, timeout=4000)
+                    r = self.fetch(u, headers=hd, timeout=8)
                     return r is not None and getattr(r, 'status_code', 0) in (200, 206)
                 except Exception:
                     return False
@@ -345,7 +345,7 @@ class Spider(BaseSpider):
                 if u.startswith(('http://', 'https://')) or ('%3A' not in u.upper() and '%2F' not in u.upper()):
                     break
                 u = urllib.parse.unquote(u)
-            resp = self.fetch(u, headers=self.headers, timeout=15000)
+            resp = self.fetch(u, headers=self.headers, timeout=8)
             if not resp:
                 return [404, 'text/plain', '']
             raw = resp.text.strip()

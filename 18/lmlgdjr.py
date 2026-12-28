@@ -21,7 +21,7 @@ except ImportError:
         def fetch(self, url, headers=None, **kw):
             import requests as rq
             kw.pop('timeout', None)
-            r = rq.get(url, headers=headers, timeout=15, **kw)
+            r = rq.get(url, headers=headers, timeout=8, **kw)
             r.encoding = 'utf-8'
             return r
 
@@ -363,7 +363,7 @@ def _proxy_fetch(u):
         try:
             with _SEM:
                 time.sleep(attempt * 0.2)
-                r = _http_get(u, {'User-Agent': UA, 'Referer': _ref()}, timeout=15)
+                r = _http_get(u, {'User-Agent': UA, 'Referer': _ref()}, timeout=8)
                 if r.status_code != 200:
                     if attempt < 2:
                         continue
@@ -548,6 +548,8 @@ def _start_proxy():
 
 
 class Spider(Spider):
+    def getDependence(self):
+        return []
     _settings = None
 
     def getName(self):

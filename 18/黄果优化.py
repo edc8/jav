@@ -104,7 +104,7 @@ try:
         headers = {"User-Agent": UA, "Referer": referer,
                    "Accept": "image/*"}
         try:
-            rr = rq.get(u, headers=headers, timeout=15, verify=False,
+            rr = rq.get(u, headers=headers, timeout=8, verify=False,
                         allow_redirects=True)
             if rr.status_code == 200 and rr.content and len(rr.content) > 50:
                 return rr.content
@@ -200,6 +200,8 @@ except Exception:
 
 
 class Spider(Spider):
+    def getDependence(self):
+        return []
 
     # 主站连续失败超过该阈值后，自动把 self.host 切到首个可用备用
     _PRIMARY_FAIL_THRESHOLD = 3
@@ -278,7 +280,7 @@ class Spider(Spider):
                     results.append(r)
 
         with ThreadPoolExecutor(max_workers=min(6, len(backups))) as ex:
-            list(ex.map(_do_probe, backups, timeout=10))
+            list(ex.map(_do_probe, backups, timeout=8))
         # 原子写入（浅拷贝即可）
         self._working_backups = results
 
@@ -1015,7 +1017,7 @@ class Spider(Spider):
             if not url:
                 return None
             headers = {"User-Agent": UA, "Referer": self.host + "/", "Accept": "image/*"}
-            rr = rq.get(url, headers=headers, timeout=15, verify=False, allow_redirects=True)
+            rr = rq.get(url, headers=headers, timeout=8, verify=False, allow_redirects=True)
             if rr.status_code == 200 and rr.content and len(rr.content) > 50:
                 data = _decrypt_img(rr.content)
                 ctype = _detect_mime(data)
@@ -1035,7 +1037,7 @@ class Spider(Spider):
             if not raw.startswith("http"):
                 return None
             headers = {"User-Agent": UA, "Referer": self.host + "/"}
-            data = rq.get(raw, headers=headers, timeout=15, verify=False).content
+            data = rq.get(raw, headers=headers, timeout=8, verify=False).content
             data = _decrypt_img(data)
             mime = _detect_mime(data)
             return [200, mime, data]
