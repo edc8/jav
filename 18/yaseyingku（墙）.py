@@ -172,3 +172,4 @@ class Spider(BaseSpider):
             if m:
                 return self._abs(m.group(1).replace('\\/','/'))
         return ''
+# yaseyingku（墙）
