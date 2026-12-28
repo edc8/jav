@@ -92,21 +92,35 @@ class Spider(_BaseSpider):
         pass
 
     def _get(self, url):
-        h = dict(self.header)
-        if self.s is not None:
+        uas = [
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+            self.header["User-Agent"],
+        ]
+        best = ""
+        for ua in uas:
+            h = dict(self.header); h["User-Agent"] = ua
+            if self.s is not None:
+                try:
+                    r = self.s.get(url, headers=h, timeout=12, allow_redirects=True, verify=False)
+                    if r.status_code < 400 and len(r.text) > len(best):
+                        best = r.text
+                    if "/vod/" in best:
+                        return best
+                except Exception:
+                    pass
             try:
-                r = self.s.get(url, headers=h, timeout=12, allow_redirects=True)
-                if r.status_code < 400:
-                    return r.text
+                import urllib.request, ssl
+                req = urllib.request.Request(url, headers=h)
+                ctx = ssl._create_unverified_context()
+                with urllib.request.urlopen(req, timeout=12, context=ctx) as resp:
+                    t = resp.read().decode("utf-8", "ignore")
+                    if len(t) > len(best):
+                        best = t
+                    if "/vod/" in best:
+                        return best
             except Exception:
                 pass
-        try:
-            import urllib.request
-            req = urllib.request.Request(url, headers=h)
-            with urllib.request.urlopen(req, timeout=12) as resp:
-                return resp.read().decode("utf-8", "ignore")
-        except Exception:
-            return ""
+        return best
 
     def _u(self, u):
         if not u:
@@ -128,11 +142,9 @@ class Spider(_BaseSpider):
             if vid in seen:
                 continue
             seg = html[m.start():m.start() + 1200]
-            im = re.search(r'<img[^>]+src="([^"]+)"', seg)
-            tm = re.search(r'<p>([^<]{1,80})</p>', seg)
-            if not im:
-                continue
-            pic = im.group(1)
+            im = re.search(r'<img[^>]+(?:data-src|data-original|src)="([^"]+)"', seg)
+            tm = re.search(r'<p>([^<]{1,80})</p>', seg) or re.search(r'title="([^"]{1,80})"', seg)
+            pic = im.group(1) if im else ""
             title = tm.group(1).strip() if tm else vid
             seen.add(vid)
             out.append({
@@ -148,11 +160,8 @@ class Spider(_BaseSpider):
         return {"class": cats, "filters": {}, "list": []}
 
     def homeVideoContent(self):
-        # 诊断版
         html = self._get(self.site + "/f/21/1/")
-        import re as _re
-        msg = "诊%d v%d i%d n%d" % (len(html), len(_re.findall(r'href="/vod/\d+/"', html)), html.count("<img"), len(self._items(html)))
-        return {"list": [{"vod_id": "diag", "vod_name": msg, "vod_pic": "", "vod_remarks": "诊断"}]}
+        return {"list": self._items(html)[:20]}
 
     def categoryContent(self, tid, pg=1, filter=None, extend=None):
         try:
