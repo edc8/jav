@@ -86,6 +86,18 @@ class Spider(SpiderBase):
     def init(self, extend=""):
         return True
 
+    def getName(self):
+        return "悠悠乐园"
+
+    def getDependence(self):
+        return []
+
+    def homeVideoContent(self):
+        try:
+            return {"list": self.categoryContent("20", 1, False, {}).get("list", [])}
+        except Exception:
+            return {"list": []}
+
     def isVideoFormat(self, url):
         low = (url or "").lower()
         return any(k in low for k in (".m3u8", ".mp4", ".flv", ".mkv", ".avi", ".ts"))
@@ -114,7 +126,7 @@ class Spider(SpiderBase):
 
         try:
             req = urllib.request.Request(target_url, headers=headers)
-            with self.opener.open(req, timeout=15) as resp:
+            with self.opener.open(req, timeout=8) as resp:
                 code = resp.getcode()
                 raw = resp.read()
                 if raw.startswith(b"\x1f\x8b"):
