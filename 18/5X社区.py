@@ -15,7 +15,7 @@ except ImportError:
     class Spider:
         def fetch(self, url, headers=None, **kw):
             kw.pop('timeout', None)
-            r = requests.get(url, headers=headers, timeout=15, **kw)
+            r = requests.get(url, headers=headers, timeout=8, **kw)
             r.encoding = 'utf-8'
             return r
 
@@ -424,7 +424,7 @@ class CFGuard(object):
             self._log('[恢复] 写回CookieManager失败: ' + str(e))
             return False
 
-    def wv_html(self, url, timeout=15, ua=None):
+    def wv_html(self, url, timeout=8, ua=None):
         if not self.available():
             return None
         cached = self.cookies_data(self._domain(url))
@@ -693,7 +693,7 @@ class Spider(Spider):
             pass
 
     # ★必检①(方法级) 取页：会话复用 + 对冲hedge(1.5s后追二路) + 过期可用 + 后台刷新
-    def _fetch(self, url, timeout=15):
+    def _fetch(self, url, timeout=8):
         hd = self._hd()
         box = ['']
         pool = ThreadPoolExecutor(2)
@@ -708,7 +708,7 @@ class Spider(Spider):
         pool.shutdown(wait=False)
         return box[0]
 
-    def _bg(self, url, timeout=15):
+    def _bg(self, url, timeout=8):
         if url in self._bgq:
             return
         self._bgq[url] = 1
@@ -732,7 +732,7 @@ class Spider(Spider):
         except Exception:
             self._bgq.pop(url, None)
 
-    def _get(self, url, headers=None, timeout=15):
+    def _get(self, url, headers=None, timeout=8):
         c = self._gc.get(url)
         now = time.time()
         if c:
@@ -762,7 +762,7 @@ class Spider(Spider):
                 u = self._cat_url(t, 1, {})
                 if u in self._gc:
                     return
-                self._get(u, timeout=15)
+                self._get(u, timeout=8)
             except Exception:
                 pass
 
@@ -863,7 +863,7 @@ class Spider(Spider):
         lim = self._pc.get('pc|%s' % str(tid))
         if lim and pn > int(lim[0]) + 2:
             return {'page': pn, 'pagecount': int(lim[0]), 'limit': PAGE_SIZE, 'total': int(lim[0]) * PAGE_SIZE, 'list': []}
-        h = self._get(self._cat_url(tid, pn, ex), timeout=15)
+        h = self._get(self._cat_url(tid, pn, ex), timeout=8)
         if not h:
             if cc:
                 return cc[1]
@@ -1246,7 +1246,7 @@ class Spider(Spider):
 
     def _img_raw(self, u):
         try:
-            r = requests.get(u, headers={'User-Agent': self.ua, 'Referer': PIC_REFERER or self.ref}, timeout=15)
+            r = requests.get(u, headers={'User-Agent': self.ua, 'Referer': PIC_REFERER or self.ref}, timeout=8)
             return 200, r.content, r.headers.get('Content-Type', 'image/jpeg')
         except Exception:
             return 404, b'', 'text/plain'

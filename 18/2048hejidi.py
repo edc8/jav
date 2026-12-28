@@ -556,7 +556,7 @@ class Spider(BaseSpider):
         try:
             headers = self.session.headers.copy()
             headers['Referer'] = referer
-            resp = requests.get(url, headers=headers, timeout=15)
+            resp = requests.get(url, headers=headers, timeout=8)
             if resp.status_code == 200:
                 if not resp.encoding or resp.encoding.lower() in ('iso-8859-1', 'latin-1'):
                     resp.encoding = resp.apparent_encoding

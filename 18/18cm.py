@@ -37,7 +37,7 @@ class Spider(_BaseSpider):
         self._ensure_init()
         try:
             req = urllib.request.Request(url, headers=self.headers)
-            with urllib.request.urlopen(req, timeout=15) as resp:
+            with urllib.request.urlopen(req, timeout=8) as resp:
                 return resp.read().decode('utf-8', errors='ignore')
         except Exception as e:
             return None
@@ -213,7 +213,8 @@ class Spider(_BaseSpider):
             url = urllib.parse.urljoin(self.host, "/%s/" % vod_id)
         html = self._fetch(url)
         if not html:
-            return {"list": []}
+            return {"list": [{"vod_id": vod_id, "vod_name": "视频", "vod_pic": "",
+                              "vod_play_from": "18CM", "vod_play_url": "正片$" + url}]}
         
         vod_name = "未知标题"
         m = re.search(r'<h1[^>]*class="entry-title"[^>]*>([^<]*)</h1>', html)
@@ -241,7 +242,10 @@ class Spider(_BaseSpider):
             vod_content = re.sub(r'\s+', ' ', vod_content)[:200]
         
         play_url = ""
-        m = re.search(r'<iframe[^>]*src="([^"]*)"', html)
+        mm = re.search(r'(https?://[^"\'<>\s]+?\.(?:m3u8|mp4)[^"\'<>\s]*)', html.replace('\\/', '/'))
+        if mm:
+            play_url = mm.group(1)
+        m = re.search(r'<iframe[^>]*src="([^"]*)"', html) if not play_url else None
         if m:
             iframe_src = m.group(1)
             q_m = re.search(r'q=([^&]+)', iframe_src)
@@ -274,6 +278,9 @@ class Spider(_BaseSpider):
 
     def playerContent(self, flag, id, vipFlags):
         self._ensure_init()
-        if id.startswith('http'):
-            return {"url": id}
-        return {"url": urllib.parse.urljoin(self.host, id)}
+        url = id if id.startswith('http') else urllib.parse.urljoin(self.host, id)
+        if re.search(r'\.(m3u8|mp4)(\?|$)', url, re.I):
+            return {"parse": 0, "url": url,
+                    "header": {"User-Agent": self.headers.get("User-Agent", ""), "Referer": self.host + "/"}}
+        return {"parse": 1, "url": url,
+                "header": {"User-Agent": self.headers.get("User-Agent", ""), "Referer": self.host + "/"}}

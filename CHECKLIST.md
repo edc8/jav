@@ -3,16 +3,16 @@
 顺序与仓库 18/ 列表一致。状态：✅已自检（代码/协议）｜🔧本批已修｜⏳待壳内验证（列表/播放）｜⚠️需重点看
 
 1. 11奶（墙）.py — 无免翻域名，需开代理 ⏳待壳内验证（hc1.33nai.sbs,hc1.35nai.sbs）
-2. 18AV.py — 🔧本批已修 ⏳待壳内验证（mjv011.com）
-3. 18cm.py — ⚠️无直链提取 ⏳待壳内验证（186416.xyz）
-4. 2048hejidi.py — 🔧本批已修 ⏳待壳内验证（s7t8u9v0.luanlunba13.cc,s7t8u9v0.luanlunba14.cc）
-5. 2048成人短剧.py — 🔧本批已修 ⏳待壳内验证（mdcmai4.xyz,t.me）
-6. 51anwang.py — ✅已自检 ⏳待壳内验证（51aw23.com,adjust.gtrazibvz.com）
-7. 51吃瓜.py — ✅已自检 ⏳待壳内验证（attack.fjsxfbcm.cc,t.me）
-8. 51短剧.py — 🔧本批已修 ⏳待壳内验证（51dj20.com,api.51dj1.com）
-9. 57短剧.py — 🔧本批已修 ⏳待壳内验证（57cg4.com,57duanju.org）
-10. 591av.py — 🔧本批已修 ⏳待壳内验证（591av.ws,t.me）
-11. 5X社区.py — ✅已自检 ⏳待壳内验证（5xsq.com,cdnmm1.m3uu.cc）
+2. 18AV.py — 已探站2026-12-28: mjv011.com分类页年龄门,云端结构探不到;代码m3u8直链(play.php videoSources),超时已缩短,待壳内验证
+3. 18cm.py — 已探站2026-12-28: 186416.xyz云端403探不到;已修详情永不空+裸m3u8提取+playerContent parse/header,待壳内验证
+4. 2048hejidi.py — 已探站2026-12-28: luanlunba13.cc JS加速页/发布页链接不外露;代码已有域名发现+m3u8代理清洗,超时已缩短,待壳内验证
+5. 2048成人短剧.py — 已探站2026-12-28: mdcmai4.xyz此前真实IP可开;代码直链parse=0,超时已缩短,待壳内验证
+6. 51anwang.py — 已探站2026-12-28: 51aw23.com为导航页,代码走gtrazibvz域名发现轮换+m3u8提取,待壳内验证
+7. 51吃瓜.py — 已探站2026-12-28: 旧域名已跳attack.usgxebzq.cc,已换主域名;列表/archives/结构与代码一致,待壳内验证
+8. 51短剧.py — 已探站2026-12-28: API源(api.51dj1.com加密),云端不验API;代码直链提取,超时已缩短,待壳内验证
+9. 57短剧.py — 已探站2026-12-28: 57cg4.com列表正常(缓存页);代码直链parse=0,超时已缩短,待壳内验证
+10. 591av.py — 已探站2026-12-28: 591av.ws云端403探不到;代码stream直链parse=0,超时已缩短,待壳内验证
+11. 5X社区.py — 已探站2026-12-28: 5xsq.com云端策略拦截探不到;代码m3u8直链,超时已缩短,待壳内验证
 12. 777wuyeyingyuan.py — 🔧本批已修 ⏳待壳内验证（leaves-fall-gracefully.777hub129.xyz）
 13. 8x.py — 🔧本批已修 ⏳待壳内验证（www.3abfug92d.com）
 14. 91Pornkedouwo.py — 🔧本批已修 ⏳待壳内验证（91kdw.cc）
