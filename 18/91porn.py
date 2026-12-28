@@ -64,6 +64,9 @@ class Spider(Spider):
     def getName(self):
         return self.name
 
+    def getDependence(self):
+        return []
+
     def init(self, extend=""):
         pass
 
@@ -285,7 +288,7 @@ class Spider(Spider):
             ev_url = self._get_ev_url(html, detail_url)
             if ev_url:
                 try:
-                    ev_resp = self._fetch(ev_url, headers={**self.headers, 'Referer': self.host}, timeout=10)
+                    ev_resp = self._fetch(ev_url, headers={**self.headers, 'Referer': self.host}, timeout=8)
                     video_url = self._extract_video_url_from_html(ev_resp.text)
                 except:
                     pass
@@ -366,7 +369,7 @@ class Spider(Spider):
     def localProxy(self, param):
         return [404, 'text/plain', '']
 
-    def _fetch(self, url, params=None, headers=None, timeout=15):
+    def _fetch(self, url, params=None, headers=None, timeout=8):
         """核心改进：使用 self.session 来发起请求，自动保存和携带服务端返回的所有 Cookie"""
         req_headers = (headers or self.headers).copy()
 
