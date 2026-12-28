@@ -138,28 +138,9 @@ class Spider(SpiderBase):
             "Connection": "close"
         }
         try:
-            req = urllib.request.Request(safe_url, headers=headers)
-            with self.opener.open(req, timeout=8) as resp:
-                raw = resp.read()
-                if raw.startswith(b"\x1f\x8b"):
-                    raw = gzip.decompress(raw)
-                try:
-                    text = raw.decode("utf-8")
-                except Exception:
-                    text = raw.decode("gbk", errors="ignore")
-                return {"code": resp.getcode(), "text": text, "url": resp.geturl()}
-        except urllib.error.HTTPError as e:
-            raw_err = e.read()
-            if raw_err.startswith(b"\x1f\x8b"):
-                try:
-                    raw_err = gzip.decompress(raw_err)
-                except Exception:
-                    pass
-            try:
-                err_text = raw_err.decode("utf-8")
-            except Exception:
-                err_text = raw_err.decode("latin1", errors="ignore")
-            return {"code": e.code, "text": err_text, "url": safe_url}
+            import requests
+            r = requests.get(safe_url, headers=headers, timeout=8)
+            return {"code": r.status_code, "text": r.text, "url": r.url}
         except Exception as e:
             return {"code": -1, "text": "", "url": safe_url, "err": str(e)}
 
