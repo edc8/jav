@@ -17,8 +17,7 @@ class Spider(BaseSpider):
     def getDependence(self): return []
 
     def init(self, extend=''):
-        self.hosts = ['https://91sextube.com','https://91sextube.cc','https://91sextube.co','https://18j.co','https://18jtv.tv']
-        self.host = self.hosts[0]
+        self.host = 'https://91sextube.com'
         self.headers = {
             'User-Agent':'Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36',
             'Accept':'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
@@ -129,22 +128,8 @@ class Spider(BaseSpider):
             self.log('列表解析失败 %s %s' % (url, e)); return []
 
     def html(self, url):
-        # 免翻域名轮换：锁定可用域名优先，逐个试到拿到有效页面
-        path = re.sub(r'^https?://[^/]+', '', url or '') or '/'
-        hosts = [self.host] + [h for h in self.hosts if h != self.host]
-        last = ''
-        for h in hosts:
-            try:
-                hdrs = dict(self.headers); hdrs['Referer'] = h + '/'
-                r = self.fetch(h + path, headers=hdrs, timeout=5)
-                txt = r.content.decode('utf-8','ignore') if hasattr(r,'content') and r.content else getattr(r,'text','')
-                if txt and ('/vod/play/id/' in txt or 'player_' in txt):
-                    self.host = h
-                    return txt
-                if txt and len(txt) > len(last): last = txt
-            except Exception:
-                continue
-        return last
+        r = self.fetch(url, headers=self.headers, timeout=8)
+        return r.content.decode('utf-8','ignore') if hasattr(r,'content') and r.content else getattr(r,'text','')
     def fix(self, url): return urljoin(self.host + '/', (url or '').replace('&amp;','&').strip()) if url else ''
     def find1(self, txt, pat):
         m = re.search(pat, txt or '', re.I); return m.group(1) if m else ''
