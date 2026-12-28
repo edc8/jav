@@ -95,7 +95,7 @@ class Spider(_BaseSpider):
         h = dict(self.header)
         if self.s is not None:
             try:
-                r = self.s.get(url, headers=h, timeout=12, allow_redirects=True)
+                r = self.s.get(url, headers=h, timeout=8, allow_redirects=True)
                 if r.status_code < 400:
                     return r.text
             except Exception:
@@ -103,7 +103,7 @@ class Spider(_BaseSpider):
         try:
             import urllib.request
             req = urllib.request.Request(url, headers=h)
-            with urllib.request.urlopen(req, timeout=12) as resp:
+            with urllib.request.urlopen(req, timeout=8) as resp:
                 return resp.read().decode("utf-8", "ignore")
         except Exception:
             return ""
@@ -130,9 +130,7 @@ class Spider(_BaseSpider):
             seg = html[m.start():m.start() + 1200]
             im = re.search(r'<img[^>]+src="([^"]+)"', seg)
             tm = re.search(r'<p>([^<]{1,80})</p>', seg)
-            if not im:
-                continue
-            pic = im.group(1)
+            pic = im.group(1) if im else ""
             title = tm.group(1).strip() if tm else vid
             seen.add(vid)
             out.append({
