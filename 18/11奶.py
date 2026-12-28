@@ -148,7 +148,11 @@ class Spider(_BaseSpider):
         return {"class": cats, "filters": {}, "list": []}
 
     def homeVideoContent(self):
-        return {"list": []}
+        # 诊断版
+        html = self._get(self.site + "/f/21/1/")
+        import re as _re
+        msg = "诊断:页%d字 vod链接%d img%d 条目%d" % (len(html), len(_re.findall(r'href="/vod/\d+/"', html)), html.count("<img"), len(self._items(html)))
+        return {"list": [{"vod_id": "diag", "vod_name": msg, "vod_pic": "", "vod_remarks": "诊断"}]}
 
     def categoryContent(self, tid, pg=1, filter=None, extend=None):
         try:
