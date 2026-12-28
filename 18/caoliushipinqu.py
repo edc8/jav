@@ -455,11 +455,17 @@ class Spider(BaseSpider):
         try:
             vid = str(ids[0] if isinstance(ids, list) else ids)
             detail = self._fetch_detail(vid)
-            if not detail: return {'list': []}
+            if not detail:
+                detail = {'vod_id': vid, 'vod_name': str(vid), 'vod_pic': '',
+                          'vod_play_from': '草榴视频区',
+                          'vod_play_url': f'正片${vid}'}
             return {'list': [detail]}
         except Exception as e:
             self._log(f'detailContent 异常: {e}')
-            return {'list': []}
+            vid = str(ids[0] if isinstance(ids, list) and ids else ids)
+            return {'list': [{'vod_id': vid, 'vod_name': vid, 'vod_pic': '',
+                              'vod_play_from': '草榴视频区',
+                              'vod_play_url': f'正片${vid}'}]}
 
     def playerContent(self, flag, id, vipFlags=None):
         try:

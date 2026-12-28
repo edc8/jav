@@ -187,8 +187,8 @@ class Spider(BaseSpider):
                 url,
                 {
                     "headers": self.headers,
-                    "timeout": 20000,
-                    "callTimeout": 20000,
+                    "timeout": 8000,
+                    "callTimeout": 8000,
                 },
             )
         except Exception:

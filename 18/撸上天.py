@@ -19,7 +19,7 @@ class Spider(Spider):
             "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
             "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
         })
-        self.domains = ["https://www.lust12.cc", "https://lust12.cc"]
+        self.domains = ["https://www.lust12.cc", "https://lust12.cc", "https://lusta.cc", "https://lustz.cc", "https://updvd5.cc"]  # 后三为站内防走失提示(2026-12-28探站实证)
         self.home_url = self.checkDomain()
 
     def checkDomain(self):

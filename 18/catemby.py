@@ -149,7 +149,7 @@ class Spider(BaseSpider):
 
     def init(self, extend=""):
         config = self._parse_dict(extend)
-        self.timeout = self._bounded_int(config.get("timeout"), self.timeout, 5, 45)
+        self.timeout = self._bounded_int(config.get("timeout"), self.timeout, 5, 8)
         self.speed_probe_timeout = self._bounded_int(
             config.get("speed_probe_timeout"), self.speed_probe_timeout, 1, 8
         )

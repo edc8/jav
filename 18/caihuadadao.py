@@ -12,7 +12,7 @@ try:
 except ImportError:
     class Spider:
         def fetch(self, url, headers=None, **kw):
-            t = kw.pop('timeout', 20)
+            t = kw.pop('timeout', 8)
             r = requests.get(url, headers=headers, timeout=t, verify=False, **kw)
             r.encoding = 'utf-8'
             return r

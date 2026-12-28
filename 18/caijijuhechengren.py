@@ -220,6 +220,10 @@ class Spider(Spider):
 
             result.append(cleaned)
 
+        if not result:
+            result = [{"vod_id": ids, "vod_name": str(real_id),
+                       "vod_pic": "", "vod_play_from": source["name"],
+                       "vod_play_url": "正片$" + url}]
         return {"list": result}
 
     def search_one(self, source_key, source, keyword, pg):
@@ -288,10 +292,20 @@ class Spider(Spider):
         }
 
     def playerContent(self, flag, id, vipFlags):
+        url = str(id or "")
+        if "ac=detail" in url:
+            # 详情兜底集:再取采集详情提取首集直链
+            try:
+                data = json.loads(self.fetch(url) or "{}")
+                play = (data.get("list") or [{}])[0].get("vod_play_url", "")
+                first = play.split("#")[0]
+                url = first.split("$", 1)[1] if "$" in first else first
+            except Exception:
+                url = ""
         return {
             "parse": 0,
             "playUrl": "",
-            "url": id,
+            "url": url,
             "header": self.headers
         }
 

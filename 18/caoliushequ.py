@@ -345,7 +345,9 @@ class Spider(Spider):
         url = f'{self.host}/voddetail/{vid}.html'
         text = self._fetch(url)
         if not text:
-            return {'list': []}
+            return {'list': [{'vod_id': vid, 'vod_name': str(vid),
+                              'vod_pic': '', 'vod_play_from': '草榴社区',
+                              'vod_play_url': f'正片$/vodplay/{vid}/1/1.html'}]}
 
         title = ''
         m = re.search(r'<h1[^>]*>(.*?)</h1>', text, re.S)

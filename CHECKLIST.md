@@ -20,7 +20,7 @@
 16. 91crdj.py — 探站：91crdj.com 首页可开、分类/列表在；代码超时已8s、直链提取在，未改；待壳内验证。
 17. 91heiliao.py — 探站：www.adultporna-av107.com 云端DNS/连接失败探不到待壳内验证（不判死）；超时15→8，player_aaaa 补 encrypt 1/2 解码。
 18. 91porn.py — 探站：91porn.com 云端策略拦截探不到待壳内验证；代码含备用域名轮换；超时10/15→8。
-19. 91rebao.py — API源未探（限流）；超时10→8；待壳内验证。
+19. 91rebao.py — 已探2026-12-28: rb.jnyk08.icu打开无可提取文本(SPA/API源),云端探不到待壳内验证;超时10→8。
 20. 91吃瓜.py — 探站：bird.jvuwfhwe.cc 可开、列表在，首页FAQ公布官方 www.91cg1.com/免翻 91vip12.com；已加两域名备用轮换（主域名失败自动切并锁定），TIMEOUT_MS 15000→8000；待壳内验证播放直链。
 21. 91爱视频.py — 探站：a2d.91aimf.fun 云端403探不到待壳内验证；超时12→8，player_aaaa 补 encrypt 1/2，详情无直链补播放页兜底集、player 非直链改 parse=1 嗅探。
 22. 91网址.py — 探站：91wz4.life 首页可开、列表/分类在，与代码结构吻合；超时12→8，详情补 player_aaaa+encrypt 提取（原只有裸m3u8）、无直链补播放页兜底集、player 非直链改 parse=1；待壳内验证。
@@ -28,31 +28,31 @@
 24. AVxingqiu.py — 探站：xqxq1.cc 云端403探不到待壳内验证；超时15→8。
 25. AdultpornaAV.py — 同#17域名云端探不到待壳内验证；超时15→8，player_aaaa 补 encrypt 1/2。
 26. AdultpornaAVTG群：@tvshare23.py — 同#25（与#17/#25内容重复）；超时15→8，player_aaaa 补 encrypt 1/2；待壳内验证。
-27. BadNews.py — 未探（限流）待壳内验证；self.timeout 15→8。
-28. Cam4zhibo.py — 未探（限流）待壳内验证；代码无长超时、直链parse=0，未改。
-29. EPORNER.py — 未探（限流）待壳内验证；代码已有XHR直链提取parse=0、嗅探仅兜底（清单⚠️只有parse=1为误标）；self.timeout 10→8。
-30. FCJAVXF.py — 未探（限流）待壳内验证；超时15→8。
-31. FullHD.py — 未探（限流）待壳内验证；timeout 10000/20000/30000（误写毫秒）→8，详情失败/无源改返回详情页兜底集（原空列表），播放mp4直链parse=0在。
-32. GG51.py — 未探（限流）待壳内验证；超时已≤8、域名轮换在，未改。
-33. JAV36.py — 未探（限流）待壳内验证；超时15/10→8，contentUrl 直链补转义斜杠还原，提取不到改 parse=1 嗅探（原 parse=0 交网页）。
-34. Javmenu.py — 未探（限流）待壳内验证；超时15→8，详情抓不到返回详情页兜底集。
-35. NaughtyMachinimadongman.py — 未探（限流）待壳内验证；超时15→8，详情抓不到返回详情页兜底集。
-36. PUA独家.py — 未探（限流）待壳内验证；超时15→8，player_aaaa 已 unquote（encrypt1），详情抓不到返回 vodplay 兜底集。
-37. TOPTV.py — 未探（限流）待壳内验证；fetch超时10→8，player_aaaa 补 encrypt 1/2+转义斜杠（原无直链提取），详情抓不到返回兜底集。
-38. TnAflix.py — 未探（限流）待壳内验证；超时20→8。
-39. VFsijilaopian.py — 未探（限流）待壳内验证；超时12→8。
-40. XNXX（墙）.py — 未探（限流）待壳内验证；无长超时、直链提取在，未改（墙内需代理预期）。
-41. XX01.py — 未探（限流）待壳内验证；超时15→8。
-42. av3698.py — 未探（限流）待壳内验证；超时15/20→8。
-43. avjoyme（墙）.py — 未探（限流）待壳内验证；超时15→8。
-44. avple.py — 未探（限流）待壳内验证；超时12→8。
-45. baopianku.py — 未探（限流）待壳内验证；超时10→8（5s保留）。
-46. baose.py — 未探（限流）待壳内验证；超时20→8。
-47. caihuadadao.py — 未探（限流）待壳内验证；超时10→8。
-48. caijijuhechengren.py — 未探（限流）待壳内验证；采集API源超时已8s、播放parse=0直交采集直链，未改。
-49. caoliushequ.py — 未探（限流）待壳内验证；超时20→8，player iframe兜底改 parse=1（直链仍parse=0），player_aaaa 已有base64/unquote解码。
-50. caoliushipinqu.py — 未探（限流）待壳内验证；超时10/20/30→8。
-51. catemby.py — 未探（限流）待壳内验证；self.timeout 20→8（alist_timeout=120 为本地代理流式超时，保留未动）。
+27. BadNews.py — 已探2026-12-28: bad.news首页列表正常,含video.twimg.com m3u8直链,结构与代码吻合;self.timeout 15→8;待壳内验证播放。
+28. Cam4zhibo.py — 探站2026-12-28: zh.cam4.com云端策略拦截探不到待壳内验证(直播API directoryCams);代码无长超时、直链parse=0，未改。
+29. EPORNER.py — 探站2026-12-28: www.eporner.com云端策略拦截探不到待壳内验证;代码API+XHR直链提取parse=0、嗅探仅兜底;self.timeout 10→8。
+30. FCJAVXF.py — 探站2026-12-28: fcjav.com/movies云端策略拦截探不到待壳内验证;超时15→8。
+31. FullHD.py — 已探2026-12-28: www.fullhd.to首页列表正常、域名未跳,结构与代码吻合;timeout误写毫秒→8,详情兜底集,mp4直链parse=0;待壳内验证分类/播放。
+32. GG51.py — 探站2026-12-28: gzbk.didi51-tedb0997.cc云端DNS/连接失败探不到待壳内验证(不判死);代码有域名轮换+域名发现,超时已≤8,未改。
+33. JAV36.py — 探站2026-12-28: jav36.com云端策略拦截探不到待壳内验证;超时15/10→8,contentUrl直链转义斜杠还原,提取不到parse=1嗅探兜底。
+34. Javmenu.py — 探站2026-12-28: javmenu.com云端策略拦截探不到待壳内验证;超时15→8,详情抓不到兜底集。
+35. NaughtyMachinimadongman.py — 探站2026-12-28: www.naughtymachinima.com云端策略拦截探不到待壳内验证;超时15→8,详情抓不到兜底集。
+36. PUA独家.py — 已探2026-12-28: g3h4i5j6.puapua7.cc/vodtype/11.html分类列表+分页正常,结构与代码吻合;超时15→8,player_aaaa unquote,详情兜底集;待壳内验证播放。
+37. TOPTV.py — 已探2026-12-28: toptv15.cyou分类页(/index.php/vod/type/id/1/page/1.html)列表正常(缓存页),结构与代码吻合;fetch超时10→8,player_aaaa encrypt1/2,详情兜底集;待壳内验证播放。
+38. TnAflix.py — 探站2026-12-28: www.tnaflix.com云端策略拦截探不到待壳内验证;超时20→8。
+39. VFsijilaopian.py — 已探2026-12-28: vintagepornfun.com/category/50s-porn/云端策略拦截探不到待壳内验证(不判死);代码/category/{slug}/page/{n}/、详情兜底、player直链parse=0/嗅探兜底,超时已8s,未改。
+40. XNXX（墙）.py — 已探2026-12-28: www.xnxx.com/hits云端策略拦截探不到待壳内验证(墙站需代理);修shell fetch timeout/callTimeout 20000→8000ms;直链提取parse=0。
+41. XX01.py — 已探2026-12-28: xx01.com/chinese-subtitle云端策略拦截探不到待壳内验证(不判死);代码详情不空、直链parse=0、超时已8s,未改。
+42. av3698.py — 已探2026-12-28: av3698.cc分类页云端521探不到待壳内验证(不判死);修详情空/无直链→详情页兜底集,playerContent提取data-stream/裸m3u8 parse=0、提取不到parse=1嗅探;mock测通过。
+43. avjoyme（墙）.py — 已探2026-12-28: cn.avjoy.me/videos云端策略拦截探不到待壳内验证(墙站);修详情异常兜底、player提取不到/异常改parse=1嗅探详情页(原parse=0空地址)。
+44. avple.py — 已探2026-12-28: avple.tv/tags/121/1/date云端策略拦截探不到待壳内验证(不判死);代码NextData+CDN m3u8 parse=0、详情兜底、超时已8s,未改。
+45. baopianku.py — 已探2026-12-28: bkpk82.baokuanpk.cc/bb分类页云端403探不到待壳内验证(不判死);修详情API/HTML空→播放页兜底集(player提取m3u8代理parse=0)。
+46. baose.py — 已探2026-12-28: baoporn.com/video列表正常16条与代码limit一致、域名未跳;修详情无直链/异常兜底,playerContent抓详情页data-url解密/裸直链parse=0、提取不到parse=1嗅探;待壳内验证播放。
+47. caihuadadao.py — 已探2026-12-28: sekihfde.com/api/videosort/58返回正常(rescont.data id/title/coverpath、last_page分页与代码吻合);修fallback fetch超时20→8;m3u8 parse=0,待壳内验证播放。
+48. caijijuhechengren.py — 已探2026-12-28: 采集API xingba111.com ac=list正常(list/class/pagecount与代码吻合);修详情空→采集详情兜底集,playerContent取首集直链parse=0;mock测通过。
+49. caoliushequ.py — 已探2026-12-28: g3h4i5j6.caoliu28.cc/vodtype/1.html列表正常、/voddetail/{id}.html与代码一致、域名未跳;修_vod_detail抓不到兜底播放页集;待壳内验证播放。
+50. caoliushipinqu.py — 已探2026-12-28: t66yy.cc首页为JS验证页(数据处理中)云端结构探不到待壳内验证(不判死);修详情空/异常兜底集(player按vid重抓提取)。
+51. catemby.py — 已探2026-12-28: API源jdforrepam.com/api根路径404(非分类端点)云端结构未核待壳内验证;修配置timeout上限45→8(alist 120本地代理保留);详情异常兜底、直链parse=0。
 52. dadiaoshipin.py — 探站 dadiao.cc 首页可达、分区/分类链接在，最终域名未变；仅缩长超时至≤8s；待壳内验证列表/播放
 53. freeporn.py — 探站域名被策略拦截，云端探不到待壳内验证（不判死）；仅缩长超时至≤8s；待壳内验证列表/播放
 54. fulao2.py — 云端探不到（探站限流）待壳内验证；代码审计签名/getDependence[]/直链 parse 结构吻合；仅缩长超时至≤8s；待壳内验证列表/播放
@@ -190,54 +190,54 @@
 186. 夜夜春梦.py — 云端探不到(429限流)待壳内验证;修详情抓不到返回空→给播放页兜底永不空;m3u8 parse=0;超时15→8s
 187. 夜映者.py — 云端探不到(429限流)待壳内验证;API源91yyz.com/api/v1+m3u8 parse=0;TIMEOUT10→8s
 188. 夜社.py — 云端探不到(429限流)待壳内验证;代码m3u8 parse=0嗅探兜底;超时15→8s
-189. 大象影视.py — 云端探不到(探站接口限流未探)待壳内验证;代码API/直链parse=0;超时15→8s
-190. 大香蕉.py — 云端探不到(限流未探)待壳内验证;代码域名轮换xiangjiao.info/2.com+unescape m3u8 parse=0;超时15/12/10→8s
-191. 天天A片.py — 云端探不到(限流未探)待壳内验证;代码/index.php/vod/type+m3u8 parse=0;超时15/10→8s
-192. 好莱污影院 .py — 云端探不到(限流未探)待壳内验证;修player_aaaa提取不到返回空地址→交播放页parse=1嗅探兜底,补裸m3u8提取(encrypt0/1/2已有);超时20000ms→8000ms;mock测通过
-193. 小红薯APP🔞TG群：@tvshare23.py — 云端探不到(限流未探)待壳内验证;API源(/api/short/video)+m3u8 parse=0;超时15/12→8s(8s保留)
-194. 巨婴云播.py — 云端探不到(限流未探)待壳内验证;代码unescape m3u8 parse=0;超时15/12→8s
-195. 悠悠乐园.py — 云端探不到(限流未探)待壳内验证;代码player_aaaa encrypt+m3u8 parse=0;超时15→8s
-196. 成人卡通(746分类).py — 云端探不到(限流未探)待壳内验证;代码多域名轮换+m3u8 parse=0,超时已≤4s结构吻合未改动
-197. 抖阴.py — 云端探不到(限流未探)待壳内验证;代码域名发现(dys18.com等)+m3u8 parse=0;超时15/10→8s(探活3s保留)
-198. 抠爆B处.py — 云端探不到(限流未探)待壳内验证;代码m3u8 parse=0嗅探兜底;超时15/12→8s(探活4s保留)
-199. 换妻网.py — 云端探不到(限流未探)待壳内验证;代码/a/index.php/vod/type+player_aaaa encrypt m3u8 parse=0;超时15→8s
-200. 撸上天.py — 云端探不到(限流未探)待壳内验证;代码unescape m3u8 parse=0;超时20/10→8s
-201. 望春视频.py — 云端探不到(限流未探)待壳内验证;代码/vodtype/2x.html+player_aaaa encrypt m3u8 parse=0;超时12→8s
-202. 极品少女🔞TG群：@tvshare23.py — 云端探不到(限流未探)待壳内验证;代码player_aaaa encrypt/unescape m3u8 parse=0;self.timeout15→8且配置timeout封顶8s
-203. 欲女心经.py — 云端探不到(限流未探)待壳内验证;详情永不空+播放提取/嗅探已有;补分类标题链接兜底解析(封面可选,防videopic结构变化列表空);超时12→8s;mock测通过
-204. 水兰亭.py — 云端探不到(限流未探)待壳内验证;代码m3u8 parse=0嗅探兜底;超时20/15→8s
-205. 汤头条.py — 云端探不到(限流未探)待壳内验证;代码/category/{tid}/{pg}/+unescape直链parse=0;超时12→8s
-206. 浮生影院.py — 云端探不到(限流未探)待壳内验证;代码/category+unescape直链parse=0;超时12→8s
-207. 海角.py — 云端探不到(限流未探)待壳内验证;代码m3u8代理parse=0;搜索/页面请求超时22→8s(图片/媒体代理流超时25/(10,35)保留)
-208. 淫母原味🔞TG群：@tvshare23.py — 云端探不到(限流未探)待壳内验证;代码player_aaaa encrypt/unescape直链parse=0;超时20/15→8s
-209. 淫色天香.py — 云端探不到(限流未探)待壳内验证;代码双域名9.ystx5074/4773.cc:8888+unescape m3u8 parse=0;TIMEOUT/PIC 10→8,分类探活池20→8s
-210. 淫荡阁.py — 云端探不到(限流未探)待壳内验证;同风月阁站qjnl.ydg3.beauty:修列表封面链接硬过滤(风月阁翻车模式)→h6标题链接为准封面附近找可选,详情抓不到永不空给播放页,直链提取补base64候选优先abc90;超时10→8s;mock测通过
-211. 溏心次元🔞TG群：@tvshare23.py — 云端探不到(限流未探)待壳内验证;代码/vodtype//voddetail//vodplay/+m3u8 parse=0;超时15→8s
+189. 大象影视.py — 已探2026-12-28: jj88mm.com首页(缓存108天)大象视频分类传媒/视频/电影与代码API(data.7wzx9.com/forward)吻合,直链parse=0;API POST云端未验待壳内验证;超时8s未改动
+190. 大香蕉.py — 已探2026-12-28: www.xiangjiao.info首页新鲜抓取直达列表(国产传媒等),代码永久入口+xiangjiao2轮换+/index.php/vod/type吻合,m3u8 parse=0;待壳内验证播放;未改动
+191. 天天A片.py — 已探2026-12-28: ttap21.life云端403探不到待壳内验证(≠死站);代码/index.php/vod/type+m3u8 parse=0;超时8s未改动
+192. 好莱污影院 .py — 已探2026-12-28: boutiquefire.xyz/index.php/vod/type/id/20.html新鲜抓取列表2148条与代码tid20/21吻合;player_aaaa提取+嗅探兜底;待壳内验证播放;未改动
+193. 小红薯APP🔞TG群：@tvshare23.py — 已探2026-12-28: API根域fhoumpjjih.work存活(welcome loading),随机子域+POST签名token云端无法验API待壳内验证;代码/api/short/video+m3u8 parse=0;未改动
+194. 巨婴云播.py — 已探2026-12-28: vhd823jr7ypw.ngyouxi.com云端403探不到待壳内验证;代码/list/video+unescape m3u8 parse=0;未改动
+195. 悠悠乐园.py — 已探2026-12-28: 主域miyoooooo666oom72.top分类页云端DNS/网络失败探不到待壳内验证(代码有yb1.yoooooo666oo7.com备用);player_aaaa encrypt+m3u8 parse=0;未改动
+196. 成人卡通(746分类).py — 已探2026-12-28: www.cartoonporno.cc/videos云端403探不到待壳内验证;代码多域名轮换(x99dh.*)+m3u8 parse=0,超时≤4s;未改动
+197. 抖阴.py — 已探2026-12-28: dys18.com/video/drqp/best-recently/1云端403探不到待壳内验证;代码域名发现(18dyw.net发布页)+m3u8 parse=0;未改动
+198. 抠爆B处.py — 已探2026-12-28: kbbshape.buzz/vodtype/1/云端520探不到待壳内验证;代码域名轮换+m3u8 parse=0嗅探兜底;未改动
+199. 换妻网.py — 已探2026-12-28: www.huanqiwang2.cc/a/index.php/vod/type/id/244.html云端403探不到待壳内验证;代码player_aaaa encrypt m3u8 parse=0;未改动
+200. 撸上天.py — 已探2026-12-28: www.lust12.cc/index.php/vod/type/id/44.html(缓存107天)国产AV列表与代码tid44-48吻合;按站内防走失提示补备用域lusta.cc/lustz.cc/updvd5.cc轮换;unescape m3u8 parse=0;待壳内验证
+201. 望春视频.py — 已探2026-12-28: asfdyq.wcsp7.beer/vodtype/20.html云端502探不到待壳内验证;代码/vodtype/2x.html+player_aaaa encrypt m3u8 parse=0;未改动
+202. 极品少女🔞TG群：@tvshare23.py — 已探2026-12-28: xn--0809-kb2g560h.jpsn47.top/jpsn/index.php/vod/type/id/174/page/1.html云端无可提取文本探不到待壳内验证(不判死);代码player_aaaa encrypt/unescape m3u8 parse=0;超时已8s;未改动
+203. 欲女心经.py — 已探2026-12-28: dqhf.ynxj4.monster/vodtype/21.html云端502探不到待壳内验证(不判死);详情永不空+分类标题链接兜底解析已有;超时已8s;未改动
+204. 水兰亭.py — 已探2026-12-28: eij.slt8.boats/vodtype/20-1.html云端DNS/连接失败探不到待壳内验证(不判死);代码m3u8 parse=0嗅探兜底;超时已8s;未改动
+205. 汤头条.py — 已探2026-12-28: m.tangttiao.cc/category/cate3/云端465探不到待壳内验证(不判死);代码/category/{tid}/{pg}/+unescape直链parse=0;超时已8s;未改动
+206. 浮生影院.py — 已探2026-12-28: tv.fushengr.cc/category/cate29/云端465探不到待壳内验证(不判死);代码/category+unescape直链parse=0;超时已8s;未改动
+207. 海角.py — 已探2026-12-28: hjsqn.com/category/hjyc/新鲜抓取列表正常、分类与代码一致、域名未跳(站内提示最新地址hjsq2.co但现域名可用未换);代码m3u8代理parse=0;待壳内验证播放;未改动
+208. 淫母原味🔞TG群：@tvshare23.py — 已探2026-12-28: hbzey01ctr.emuywhat.buzz/vodtype/1/云端520探不到待壳内验证(不判死);代码player_aaaa encrypt/unescape直链parse=0;超时已8s;未改动
+209. 淫色天香.py — 已探2026-12-28: 9.ystx5074.cc:8888/type/1云端403探不到待壳内验证(不判死);代码双域名轮换+unescape m3u8 parse=0;超时已8s;未改动
+210. 淫荡阁.py — 已探2026-12-28: qjnl.ydg3.beauty/vodtype/20.html云端502探不到待壳内验证(不判死,同风月阁站);列表h6标题链接为准/详情永不空/直链base64候选已有;超时已8s;未改动
+211. 溏心次元🔞TG群：@tvshare23.py — 已探2026-12-28: lhej.txcy-emo.buzz/vodtype/1.html云端520探不到待壳内验证(不判死);代码/vodtype//voddetail//vodplay/+m3u8 parse=0;超时已8s;未改动
 212. 熟女与老头.py — 云端探不到（www.mzdmm1.top 缓存页 not found）待壳内验证；超时15→8、详情空→兜底。
 213. 爆操留学生.py — 云端探不到（eeorbb.bclxsu.top 无可提取文本）待壳内验证；超时15→8，详情原本不空。
 214. 爽水妹.py — 云端探不到（zcl.ssm4.xyz 502）待壳内验证；超时12→8、详情空→兜底，player_aaaa 提取在。
 215. 狼友天堂.py — 云端403探不到（yri.lytt6.motorcycles）待壳内验证；超时20→8、详情结果空→兜底。
-216. 碧娜夫人.py — 云端未探（限流）待壳内验证；超时12→8，详情原本构造条目不空。
+216. 碧娜夫人.py — 已探2026-12-28: xn--tfr240n8eb.bnbrightgammac.xyz/vodlist/type/43/.../page/1.html域名未跳、页面可达但无列表文本(JS渲染)结构云端核不到待壳内验证;超时已8s、详情不空;未改动。
 217. 第七区.py — 云端探不到（618600.xyz 无可提取文本）待壳内验证；超时15→8、详情空→兜底。
 218. 腾迅影视.py — 云端验证页探不到（78vc9ew4.niu16.top 浏览器验证）待壳内验证；超时12→8、详情空→兜底，player_aaaa 在。
 219. 臻美视界.py — 云端探不到（ommjs4.xxsxlz.top 无可提取文本）待壳内验证；超时15→8，详情原本不空。
 220. 色花堂图鉴.py — 云端403探不到（dyz.shtsp3.lol）待壳内验证；超时15/20→8、详情结果空→兜底，player_aaaa 在。
-221. 花千色.py — 云端未探（429限流）待壳内验证；超时12→8、详情空→兜底，player_aaaa 在。
+221. 花千色.py — 已探2026-12-28: eetftz.hqs2.homes/vodtype/20.html云端502探不到待壳内验证(不判死);超时已8s、详情兜底、player_aaaa在;未改动。
 222. 花真好影视.py — 已探 www.hzhys.shop 首页列表正常、结构存在；超时10/15→8，详情原本不空，待壳内验证播放。
 223. 草榴社区🔞TG群：@tvshare23.py — 云端加速页探不到结构（g3h4i5j6.caoliu28.cc）待壳内验证；超时20→8、详情空→兜底。
 224. 草草.py — 已探 ccctv1.top 为发布页（代码走分流子域名）待壳内验证分流域名；超时12/15→8、详情空→兜底。
-225. 蘑菇影院.py — 云端未探（限流）待壳内验证；超时12→8、详情空→兜底，player_aaaa 在。
-226. 蜜桃臀.py — 云端未探（限流）待壳内验证；超时15→8、详情空→兜底。
-227. 酒与花.py — 云端未探（限流）待壳内验证；超时15/20→8、详情空→兜底。
-228. 采集合集.py — API聚合源云端未探（限流）待壳内验证；超时原本2s、详情空→兜底，playerContent m3u8/mp4 parse=0 其余嗅探兜底。
-229. 鉴黄师.py — 云端未探（限流）待壳内验证；超时10/15→8、详情空→兜底，播放走本地代理 parse=0（无裸m3u8字面量）。
-230. 霸王鸟视频.py — 云端未探（限流）待壳内验证；超时12→8、详情空→兜底。
-231. 青禾视界.py — 云端未探（限流）待壳内验证；超时15→8，详情原本不空，player_aaaa 在。
-232. 风月夜禁脔.py — 云端未探（限流）待壳内验证；超时10/12→8、详情结果空→兜底。
+225. 蘑菇影院.py — 已探2026-12-28: abp.mgyy5.skin/vodtype/20.html云端502探不到待壳内验证(不判死);超时已8s、详情兜底、player_aaaa在;未改动。
+226. 蜜桃臀.py — 已探2026-12-28: okav30.cc/index.php/vod/type/id/43.html云端403探不到待壳内验证(不判死);超时15→8、详情空→兜底;未改动。
+227. 酒与花.py — 已探2026-12-28: caywfd.jyh9.yachts/vodtype/20.html云端502探不到待壳内验证(不判死);超时15/20→8、详情空→兜底;未改动。
+228. 采集合集.py — 已探2026-12-28: 代表采集API 155api.com/api.php/provide/vod?ac=list新鲜正常(code1/list/class/pagecount与代码吻合);超时原本2s、详情空→兜底,playerContent m3u8/mp4 parse=0其余嗅探兜底;待壳内验证播放;未改动。
+229. 鉴黄师.py — 已探2026-12-28: www.javrate.com首页新鲜正常列表在、域名未跳,结构与代码吻合;超时10/15→8、详情空→兜底,播放走本地代理parse=0;待壳内验证分类/播放;未改动。
+230. 霸王鸟视频.py — 已探2026-12-28: xn--cl0a.bawangniao.click/videos/categories/guochan/?page=1云端404探不到待壳内验证(代码第1页为无?page路径、带welcome Referer,不判死不猜结构);超时12→8、详情空→兜底;未改动。
+231. 青禾视界.py — 已探2026-12-28: msdtcd6h.student29.xyz/vodtype/20.html新鲜正常、分类标题列表与代码tid20吻合、域名未跳;超时15→8,详情原本不空,player_aaaa在;待壳内验证播放;未改动。
+232. 风月夜禁脔.py — 已探2026-12-28: kux.yyll3.yachts/cn/home/web/index.php/vod/type/id/21.html云端403探不到待壳内验证(不判死);超时10/12→8、详情结果空→兜底;未改动。
 233. 风月阁.py — 跳过（已壳内验证可播放）
-234. 风欲.py — 云端未探（限流）待壳内验证；超时>8→8、详情空→兜底，苹果CMS player_data 结构注释与代码一致。
-235. 香女园.py — 云端未探（限流）待壳内验证；超时10/15→8、详情结果空→兜底。
-236. 鲍鱼影视.py — 云端未探（限流）待壳内验证；超时原本≤6s、详情不空，未改动。
-237. 黄果优化.py — 云端未探（限流）待壳内验证；超时10/15→8（含并行预取10→8）、详情空→兜底。
-238. 黄豆短剧.py — 云端未探（限流）待壳内验证；超时15/20→8、详情空→兜底。
-239. 🔞TG群：@tvshare23.py — 云端未探（限流）待壳内验证；超时10/15→8、详情抓不到→兜底条目（播放页URL）。
+234. 风欲.py — 已探2026-12-28: jbm.fysn9.ink/cn/home/web/index.php/vod/type/id/20.html云端502探不到待壳内验证(不判死);超时>8→8、详情空→兜底,苹果CMS player_data结构与代码一致;未改动。
+235. 香女园.py — 已探2026-12-28: ikt.xny6.makeup/cn/home/web/index.php/vod/type/id/20/page/1.html云端502探不到待壳内验证(不判死);超时10/15→8、详情结果空→兜底;未改动。
+236. 鲍鱼影视.py — 已探2026-12-28: www.xvideos.com云端策略拦截探不到待壳内验证(不判死,代码多站聚合xvideos/xnxx等);超时原本≤6s、详情不空;未改动。
+237. 黄果优化.py — 已探2026-12-28: huangguoai.com首页新鲜正常列表在、站内声明唯一官网huangguoai.com与代码主域名一致;超时10/15→8(含并行预取10→8)、详情空→兜底;待壳内验证分类API/播放;未改动。
+238. 黄豆短剧.py — 已探2026-12-28: lzlukvca.cc首页可达但无可提取文本(SPA/API源)云端结构探不到待壳内验证;超时15/20→8、详情空→兜底,m3u8直链parse=0;未改动。
+239. 🔞TG群：@tvshare23.py — 已探2026-12-28: xbffh.swwlt15.xyz/list.php?id=6097633&page=1云端403探不到待壳内验证(不判死);超时10/15→8、详情抓不到→兜底条目(播放页URL);未改动。

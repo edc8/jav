@@ -164,7 +164,9 @@ class Spider(BaseSpider):
             html = rsp.text
         except Exception as e:
             print(f"detailContent error: {e}")
-            return {'list': []}
+            return {'list': [{'vod_id': vid, 'vod_name': f'视频{vid}',
+                              'vod_pic': '', 'vod_play_from': 'AVJoy',
+                              'vod_play_url': f'正片${vid}'}]}
 
         # 标题
         title_match = re.search(r'<h1[^>]*>([^<]+)</h1>', html, re.I) or \
@@ -222,7 +224,7 @@ class Spider(BaseSpider):
             html = rsp.text
         except Exception as e:
             print(f"playerContent fetch error: {e}")
-            return {'parse': 0, 'url': '', 'header': self.headers}
+            return {'parse': 1, 'url': detail_url, 'header': self.headers}
 
         # 提取当前有效的 MP4 直链
         mp4_pattern = r'https?://media-cdn\d*\.avjoy\.me/video/[^"\'\s]+?\.mp4'
@@ -249,7 +251,7 @@ class Spider(BaseSpider):
                 'header': self.headers
             }
 
-        return {'parse': 0, 'url': '', 'header': self.headers}
+        return {'parse': 1, 'url': detail_url, 'header': self.headers}
 
     def localProxy(self, param):
         return None

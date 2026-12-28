@@ -208,7 +208,9 @@ class Spider(BaseSpider):
             did = '/xwatch/' + did
         html = _http_get(HOST + did)
         if not html:
-            return {'list': []}
+            return {'list': [{'vod_id': did, 'vod_name': did, 'vod_pic': '',
+                              'vod_play_from': 'av3698',
+                              'vod_play_url': f'正片${HOST + did}'}]}
 
         title_m = re.search(r'<title>([^<]+)', html)
         title = title_m.group(1).replace(' · av3698.cc', '').strip() if title_m else did
@@ -230,7 +232,7 @@ class Spider(BaseSpider):
             pic = pm.group(1)
 
         if not stream:
-            return {'list': []}
+            stream = HOST + did
 
         vod = {
             'vod_id': did,
@@ -257,9 +259,20 @@ class Spider(BaseSpider):
 
     # ---------- 播放 ----------
     def playerContent(self, flag, id, vipFlags=None):
+        url = str(id or '')
+        if '.m3u8' not in url and '.mp4' not in url:
+            # 详情兜底集传的是详情页:在此提取直链,提取不到交壳嗅探详情页
+            page = url if url.startswith('http') else HOST + '/' + url.lstrip('/')
+            html = _http_get(page).replace('\\/', '/')
+            m = re.search(r'data-stream="([^"]+)"', html) or re.search(
+                r'https?://[^"\'\s\\]+\.(?:m3u8|mp4)[^"\'\s\\]*', html)
+            if not m:
+                return {'parse': 1, 'url': page,
+                        'header': {'User-Agent': UA, 'Referer': HOST + '/'}}
+            url = m.group(1) if m.lastindex else m.group(0)
         return {
             'parse': 0,
-            'url': id,
+            'url': url,
             'jx': 0,
             'header': {
                 'User-Agent': UA,

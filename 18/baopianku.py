@@ -340,10 +340,18 @@ class Spider(Spider):
 
     # ========== 视频详情（全集提取） ==========
     def detailContent(self, ids):
-        did = ids[0]
+        did = str(ids[0])
         if self.use_api and did.isdigit():
-            return self._api_detail_content(did)
-        return self._html_detail_content(did)
+            result = self._api_detail_content(did)
+        else:
+            result = self._html_detail_content(did)
+        if not result.get('list'):
+            m = re.search(r'(\d+)', did)
+            vid = m.group(1) if m else did
+            result = {'list': [{'vod_id': did, 'vod_name': vid, 'vod_pic': '',
+                                'vod_play_from': '直链播放',
+                                'vod_play_url': f'正片$/bb/index.php/vod/play/id/{vid}/sid/1/nid/1.html'}]}
+        return result
 
     def _api_detail_content(self, did):
         videos = []

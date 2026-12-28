@@ -229,7 +229,7 @@ class Spider(BaseSpider):
                 content += f'\n\n标签: {tag_str}'
 
             if not play_url:
-                return {'list': []}
+                play_url = did  # 兜底:playerContent 再抓详情页提取
 
             return {'list': [{
                 'vod_id': did,
@@ -241,7 +241,13 @@ class Spider(BaseSpider):
                 'vod_remarks': 'MP4',
             }]}
         except Exception:
-            return {'list': []}
+            try:
+                did = str(ids[0] if isinstance(ids, list) else ids)
+            except Exception:
+                did = ''
+            return {'list': [{'vod_id': did, 'vod_name': did or '视频',
+                              'vod_pic': '', 'vod_play_from': 'BaoPorn',
+                              'vod_play_url': f'播放${did}'}]}
 
     # ---------- 搜索 ----------
     def searchContent(self, key, quick, pg=1):
@@ -257,9 +263,21 @@ class Spider(BaseSpider):
 
     # ---------- 播放 ----------
     def playerContent(self, flag, id, vipFlags=None):
+        url = str(id or '')
+        if not url.startswith('http'):
+            page = f'{self.host}/video/{url}'
+            html = self._fetch(page).replace('\\/', '/')
+            m = re.search(r'data-url="([^"]+)"', html)
+            url = self._decrypt_data_url(m.group(1)) if m else ''
+            if not url:
+                m2 = re.search(r'https?://[^"\'\s\\]+\.(?:m3u8|mp4)[^"\'\s\\]*', html)
+                url = m2.group(0) if m2 else ''
+            if not url:
+                return {'parse': 1, 'url': page, 'jx': 0,
+                        'header': {'Referer': self.host + '/'}}
         return {
             'parse': 0,
-            'url': id,
+            'url': url,
             'jx': 0,
             'header': {
                 'User-Agent': 'Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36',
