@@ -27,14 +27,13 @@ class Spider(SpiderBase):
     def __init__(self):
         super(Spider, self).__init__()
         self.domains = [
-            "https://m.tangttiao.cc",
             "https://tangttiao.cc"
         ]
         self.currentDomain = self.domains[0]
         self.tgGroup = "https://t.me/yingshifx1"
         self.brandActor = "🎬 TG群: @yingshifx1"
         self.brandDirector = "🎬 自建影视"
-        self._ua = "Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 Mobile/15E148 Safari/604.1"
+        self._ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 
         self.ctx = ssl.create_default_context()
         self.ctx.check_hostname = False
@@ -205,7 +204,7 @@ class Spider(SpiderBase):
         return True
 
     def _fetch_safe(self, path, referer="", headers_extra=None, raw_bytes=False):
-        candidates = [self.currentDomain] + [d for d in self.domains if d != self.currentDomain]
+        candidates = [self.currentDomain, self.currentDomain]
 
         for domain in candidates:
             if path.startswith("http://") or path.startswith("https://"):
@@ -217,52 +216,23 @@ class Spider(SpiderBase):
                 "User-Agent": self._ua,
                 "Referer": referer if referer else (domain + "/"),
                 "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
-                "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
-                "Connection": "close"
+                "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8"
             }
             if headers_extra:
                 headers.update(headers_extra)
 
             try:
-                req = urllib.request.Request(target_url, headers=headers)
-                with self.opener.open(req, timeout=8) as resp:
-                    code = resp.getcode()
-                    if code != 200:
+                import requests
+                r = requests.get(target_url, headers=headers, timeout=8)
+                if r.status_code != 200:
+                    continue
+                text = r.text
+                if raw_bytes:
+                    return {"code": 200, "bytes": r.content, "text": "", "err": ""}
+                if not (path.startswith("http://") or path.startswith("https://")):
+                    if not self._is_valid_html(text):
                         continue
-
-                    final_url = resp.geturl()
-                    raw = resp.read()
-                    if raw.startswith(b"\x1f\x8b"):
-                        raw = gzip.decompress(raw)
-                    elif getattr(resp, "headers", {}).get("Content-Encoding") == "deflate":
-                        try:
-                            raw = zlib.decompress(raw)
-                        except Exception:
-                            raw = zlib.decompress(raw, -zlib.MAX_WBITS)
-
-                    if raw_bytes:
-                        return {"code": code, "bytes": raw, "text": "", "err": ""}
-
-                    try:
-                        text = raw.decode("utf-8")
-                    except Exception:
-                        try:
-                            text = raw.decode("gbk")
-                        except Exception:
-                            text = raw.decode("latin1", errors="ignore")
-
-                    if not (path.startswith("http://") or path.startswith("https://")):
-                        if not self._is_valid_html(text):
-                            continue
-
-                    parts = urllib.parse.urlsplit(final_url)
-                    real_base = "%s://%s" % (parts.scheme, parts.netloc)
-                    if real_base and real_base.startswith("http") and real_base != self.currentDomain:
-                        self.currentDomain = real_base
-                        if real_base not in self.domains:
-                            self.domains.insert(0, real_base)
-
-                    return {"code": code, "text": text, "bytes": raw, "err": ""}
+                return {"code": 200, "text": text, "bytes": r.content, "err": ""}
             except Exception:
                 continue
 
@@ -275,7 +245,7 @@ class Spider(SpiderBase):
         covers = {}
         for m in re.finditer(r'<img([^>]+)>', html_text):
             tag = m.group(1)
-            cm = re.search(r'data-cover=["\'](https?://[^"\']+)["\']', tag)
+            cm = re.search(r'data-(?:cover|original)=["\'](https?://[^"\']+)["\']', tag)
             vm = re.search(r'img(\d{15,})', tag)
             if cm and vm:
                 vid = vm.group(1)
@@ -300,7 +270,7 @@ class Spider(SpiderBase):
             pic = covers.get(vid) or covers.get(vid + "0") or ""
             if not pic:
                 chunk = html_text[max(0, m.start() - 500):m.end() + 200]
-                cm = re.search(r'data-cover=["\'](https?://[^"\']+)["\']', chunk)
+                cm = re.search(r'data-(?:cover|original)=["\'](https?://[^"\']+)["\']', chunk)
                 if cm:
                     pic = cm.group(1)
 
@@ -421,7 +391,7 @@ class Spider(SpiderBase):
             title = self._clean(m.group(1).split("|")[0].split("_")[0])
 
         pic = ""
-        pm = re.search(r'data-cover=["\'](https?://[^"\']+)["\']', html_text)
+        pm = re.search(r'data-(?:cover|original)=["\'](https?://[^"\']+)["\']', html_text)
         if pm:
             pic = pm.group(1)
 
