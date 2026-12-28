@@ -96,30 +96,35 @@ class Spider(_BaseSpider):
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
             self.header["User-Agent"],
         ]
+        urls = [url]
+        for alt in ("https://tj5.123776.xyz", "http://hc2.34nai.sbs"):
+            if url.startswith(self.site):
+                urls.append(alt + url[len(self.site):])
         best = ""
-        for ua in uas:
-            h = dict(self.header); h["User-Agent"] = ua
-            if self.s is not None:
+        for u in urls:
+            for ua in uas:
+                h = dict(self.header); h["User-Agent"] = ua
+                if self.s is not None:
+                    try:
+                        r = self.s.get(u, headers=h, timeout=12, allow_redirects=True, verify=False)
+                        if r.status_code < 400 and len(r.text) > len(best):
+                            best = r.text
+                        if "/vod/" in best:
+                            return best
+                    except Exception:
+                        pass
                 try:
-                    r = self.s.get(url, headers=h, timeout=12, allow_redirects=True, verify=False)
-                    if r.status_code < 400 and len(r.text) > len(best):
-                        best = r.text
-                    if "/vod/" in best:
-                        return best
+                    import urllib.request, ssl
+                    req = urllib.request.Request(u, headers=h)
+                    ctx = ssl._create_unverified_context()
+                    with urllib.request.urlopen(req, timeout=12, context=ctx) as resp:
+                        t = resp.read().decode("utf-8", "ignore")
+                        if len(t) > len(best):
+                            best = t
+                        if "/vod/" in best:
+                            return best
                 except Exception:
                     pass
-            try:
-                import urllib.request, ssl
-                req = urllib.request.Request(url, headers=h)
-                ctx = ssl._create_unverified_context()
-                with urllib.request.urlopen(req, timeout=12, context=ctx) as resp:
-                    t = resp.read().decode("utf-8", "ignore")
-                    if len(t) > len(best):
-                        best = t
-                    if "/vod/" in best:
-                        return best
-            except Exception:
-                pass
         return best
 
     def _u(self, u):
