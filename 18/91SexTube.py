@@ -135,6 +135,25 @@ class Spider(BaseSpider):
         m = re.search(r'(//[^"\'<>\s]+?\.(?:m3u8|mp4)[^"\'<>\s]*)', plain, re.I)
         if m:
             return 'https:' + m.group(1)
+        m = re.search(r'"url"\s*:\s*"([^"]+?\.(?:m3u8|mp4)[^"]*)"', plain, re.I)
+        if m:
+            return m.group(1)
+        # iframe 播放器二跳
+        for src in re.findall(r'<iframe[^>]+src=["\']([^"\']+)', txt, re.I):
+            if 'javascript' in src:
+                continue
+            if getattr(self, '_in_iframe', False):
+                break
+            try:
+                self._in_iframe = True
+                inner = self.html(self.fix(src))
+                got = self.extractMedia(inner) if inner and inner != txt else ''
+                self._in_iframe = False
+                if got:
+                    return got
+            except Exception:
+                pass
+            break
         # base64 藏的 m3u8
         for blob in re.findall(r'[A-Za-z0-9+/=]{40,}', txt):
             try:
@@ -187,7 +206,8 @@ class Spider(BaseSpider):
         if path is None:
             return self._fetch(url, MOBILE_UA)
         best = ''
-        for base in self.hosts:
+        order = [self.host] + [b for b in self.hosts if b != self.host]
+        for base in order:
             txt = self._fetch(base + path, MOBILE_UA)
             if '/index.php/vod/play/id/' in txt or 'player_' in txt:
                 self.host = base
@@ -203,7 +223,7 @@ class Spider(BaseSpider):
         headers['User-Agent'] = ua
         # 壳内 fetch
         try:
-            r = self.fetch(url, headers=headers, timeout=8)
+            r = self.fetch(url, headers=headers, timeout=5)
             if hasattr(r, 'content') and r.content:
                 return r.content.decode('utf-8', 'ignore')
             if getattr(r, 'text', ''):
@@ -214,17 +234,19 @@ class Spider(BaseSpider):
         try:
             import requests, urllib3
             urllib3.disable_warnings()
-            r = requests.get(url, headers=headers, timeout=8, verify=False)
+            r = requests.get(url, headers=headers, timeout=5, verify=False)
             if r.content:
                 return r.content.decode('utf-8', 'ignore')
-        except Exception:
+        except ImportError:
             pass
+        except Exception:
+            return ''
         # urllib
         try:
             import ssl, urllib.request
             ctx = ssl._create_unverified_context()
             req = urllib.request.Request(url, headers=headers)
-            with urllib.request.urlopen(req, timeout=8, context=ctx) as resp:
+            with urllib.request.urlopen(req, timeout=5, context=ctx) as resp:
                 return resp.read().decode('utf-8', 'ignore')
         except Exception:
             return ''
