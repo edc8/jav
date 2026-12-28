@@ -11,7 +11,7 @@ try:
     from base.spider import Spider as BaseSpider
 except ImportError:
     class BaseSpider():
-        def fetch(self, url, headers=None, timeout=10):
+        def fetch(self, url, headers=None, timeout=8):
             try:
                 res = requests.get(url, headers=headers, timeout=timeout, allow_redirects=True)
                 res.encoding = 'utf-8'

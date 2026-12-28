@@ -67,7 +67,7 @@ class Spider(Spider):
 
     def _fetch(self, url, headers=None):
         try:
-            r = self.session.get(url, headers=headers or self.headers, timeout=15)
+            r = self.session.get(url, headers=headers or self.headers, timeout=8)
             r.raise_for_status()
             return BeautifulSoup(r.text, "html.parser")
         except: return None
@@ -81,11 +81,11 @@ class Spider(Spider):
             host = f"{urlparse(embed).scheme}://{urlparse(embed).netloc}"
             h_req = {"User-Agent": self.headers['User-Agent'], "Referer": self.host}
             
-            if not (r := self.session.get(embed, headers=h_req, timeout=15)) or not (m := self.R_MD5.search(r.text)):
+            if not (r := self.session.get(embed, headers=h_req, timeout=8)) or not (m := self.R_MD5.search(r.text)):
                 return {'parse': 1, 'url': url, 'header': h_req}
             
             h_req["Referer"] = embed
-            prefix = self.session.get(host + m.group(0), headers=h_req, timeout=15).text.strip()
+            prefix = self.session.get(host + m.group(0), headers=h_req, timeout=8).text.strip()
             
             if not prefix.startswith("http"): return {'parse': 1, 'url': url, 'header': h_req}
             
@@ -165,7 +165,7 @@ class Spider(Spider):
         }
 
     def detailContent(self, ids):
-        if not (soup := self._fetch(ids[0])): return {'list': []}
+        if not (soup := self._fetch(ids[0])): return {"list": [{"vod_id": str(ids[0]), "vod_name": str(ids[0]), "vod_pic": "", "vod_play_from": "在线播放", "vod_play_url": "正片$" + str(ids[0])}]}
         
         meta_img = soup.find('meta', property='og:image')
         meta_desc = soup.find('meta', property='og:description')

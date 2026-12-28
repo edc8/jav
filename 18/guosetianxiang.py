@@ -124,7 +124,7 @@ class Spider(Spider):
             "AppleWebKit/537.36 (KHTML, like Gecko) "
             "Chrome/120.0.0.0 Safari/537.36"
         )
-        self.timeout = 15
+        self.timeout = 8
         self.session = requests.Session()
         self.session.headers.update({
             "User-Agent": self.userAgent,
@@ -175,7 +175,7 @@ class Spider(Spider):
                 return False, url, 0
             try:
                 # 先尝试 HEAD，减少流量
-                resp = self.session.head(url, timeout=10, allow_redirects=False)
+                resp = self.session.head(url, timeout=8, allow_redirects=False)
 
                 if resp.status_code == 200:
                     return True, url, 200
@@ -188,14 +188,14 @@ class Spider(Spider):
                     return False, url, resp.status_code
 
                 if resp.status_code == 881:
-                    resp_get = self.session.get(url, timeout=10, allow_redirects=False)
+                    resp_get = self.session.get(url, timeout=8, allow_redirects=False)
                     redirect_url = _extract_redirect_url_from_881(resp_get.text)
                     if redirect_url:
                         return False, redirect_url, 881
                     return False, url, 881
 
                 # 其他状态码，尝试 GET 确认
-                resp_get = self.session.get(url, timeout=10, allow_redirects=False)
+                resp_get = self.session.get(url, timeout=8, allow_redirects=False)
                 if resp_get.status_code == 200:
                     return True, url, 200
                 if resp_get.status_code in (301, 302, 307, 308):
@@ -243,7 +243,7 @@ class Spider(Spider):
 
             if is_valid:
                 try:
-                    test_resp = self.session.get(f"{final_url}/data.json", timeout=10, allow_redirects=False)
+                    test_resp = self.session.get(f"{final_url}/data.json", timeout=8, allow_redirects=False)
                     if test_resp.status_code == 200 or test_resp.status_code == 881:
                         print(f"[INFO] 网址验证通过(HTTP {test_resp.status_code}): {final_url}")
                         break
@@ -609,7 +609,7 @@ class Spider(Spider):
             resp = self.fetch(play_url)
             if resp:
                 html_text = resp.text
-                m = re.search(r'https?://[^\s"\']+\.m3u8[^\s"\']*', html_text)
+                m = re.search(r'https?://[^\s"\'<>]+\.m3u8[^\s"\'<>]*', html_text.replace('\\/', '/'))
                 if m:
                     result["parse"] = 0
                     result["url"] = m.group(0)
@@ -649,19 +649,19 @@ class Spider(Spider):
             }
             try:
                 if param.get('type') == 'cover':
-                    r = requests.get(url, headers=headers, timeout=10)
+                    r = requests.get(url, headers=headers, timeout=8)
                     if r.status_code == 200 and r.content:
                         decrypted = bytes(b ^ 0x88 for b in r.content)
                         return [200, "image/webp", decrypted]
                     return [404, "text/plain", "cover not found"]
                 elif param.get('type') == 'm3u8':
-                    content = requests.get(url, headers=headers, timeout=10).text
+                    content = requests.get(url, headers=headers, timeout=8).text
                     return [200, "application/vnd.apple.mpegurl", content]
                 elif param.get('type') == 'media':
-                    r = requests.get(url, headers=headers, stream=True, timeout=10)
+                    r = requests.get(url, headers=headers, stream=True, timeout=8)
                     return [206, "application/octet-stream", r.content]
                 else:
-                    content = requests.get(url, headers=headers, timeout=10).text
+                    content = requests.get(url, headers=headers, timeout=8).text
                     return [200, "text/plain", content]
             except Exception as e:
                 print(f"[ERROR] localProxy failed: {e}")

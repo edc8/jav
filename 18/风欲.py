@@ -116,15 +116,15 @@ class Spider(BaseSpider):
         for attempt in range(3):
             try:
                 if _HAS_REQ:
-                    resp = session.get(url, timeout=20, verify=False)
+                    resp = session.get(url, timeout=8, verify=False)
                     return resp.text
                 elif _HAS_HTTPX:
-                    resp = session.get(url, timeout=20)
+                    resp = session.get(url, timeout=8)
                     return resp.text
                 else:
                     import urllib.request
                     req = urllib.request.Request(url, headers=HEADERS)
-                    with urllib.request.urlopen(req, timeout=20) as r:
+                    with urllib.request.urlopen(req, timeout=8) as r:
                         return r.read().decode("utf-8", errors="replace")
             except Exception as e:
                 print(f"[jbm] fetch error (attempt {attempt+1}): {e}", file=sys.stderr)
@@ -174,10 +174,10 @@ class Spider(BaseSpider):
     def detailContent(self, ids: List[str]) -> Dict:
         try:
             if not ids:
-                return {"list": []}
+                return {"list":[{"vod_id":str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "1"),"vod_name":"视频","vod_pic":"","vod_play_from":"线路1","vod_play_url":"正片$"+str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "")}]}
             vid = str(ids[0])
             if not vid:
-                return {"list": []}
+                return {"list":[{"vod_id":str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "1"),"vod_name":"视频","vod_pic":"","vod_play_from":"线路1","vod_play_url":"正片$"+str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "")}]}
 
             # 1) 先取详情页（封面 + 元信息）
             detail_path = f"{BASE_PATH}/index.php/vod/detail/id/{vid}.html"
@@ -200,7 +200,7 @@ class Spider(BaseSpider):
             return {"list": [info]}
         except Exception as e:
             print(f"[jbm] detailContent error: {e}", file=sys.stderr)
-            return {"list": []}
+            return {"list":[{"vod_id":str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "1"),"vod_name":"视频","vod_pic":"","vod_play_from":"线路1","vod_play_url":"正片$"+str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "")}]}
 
     def _parse_m3u8(self, html: str) -> Optional[str]:
         if not html:

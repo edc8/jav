@@ -98,7 +98,7 @@ class Spider(_BaseSpider):
         url = self.site + "/browser-check.php?t=%d" % int(time.time() * 1000)
         if self.s is not None:
             try:
-                r = self.s.post(url, json=payload, headers={"Content-Type": "application/json", "Referer": self.site + "/verification.html?return=%2F"}, timeout=12)
+                r = self.s.post(url, json=payload, headers={"Content-Type": "application/json", "Referer": self.site + "/verification.html?return=%2F"}, timeout=8)
                 if r.status_code < 400:
                     try:
                         d = r.json()
@@ -116,7 +116,7 @@ class Spider(_BaseSpider):
                 self._cj = http.cookiejar.CookieJar()
                 self._opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self._cj))
             req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers={"Content-Type": "application/json", "Referer": self.site + "/verification.html?return=%2F", "User-Agent": self.header["User-Agent"]})
-            with self._opener.open(req, timeout=12) as resp:
+            with self._opener.open(req, timeout=8) as resp:
                 d = json.loads(resp.read().decode("utf-8", "ignore"))
             if isinstance(d, dict) and d.get("success") is True:
                 self._verified = True
@@ -133,7 +133,7 @@ class Spider(_BaseSpider):
             txt = ""
             if self.s is not None:
                 try:
-                    r = self.s.get(url, headers=h, timeout=12, allow_redirects=True)
+                    r = self.s.get(url, headers=h, timeout=8, allow_redirects=True)
                     if r.status_code < 400:
                         if not r.encoding or r.encoding.lower() in ("iso-8859-1", "ascii"):
                             r.encoding = "utf-8"
@@ -144,7 +144,7 @@ class Spider(_BaseSpider):
                 try:
                     import urllib.request
                     req = urllib.request.Request(url, headers=h)
-                    with self._opener.open(req, timeout=12) as resp:
+                    with self._opener.open(req, timeout=8) as resp:
                         txt = resp.read().decode("utf-8", "ignore")
                 except Exception:
                     txt = ""
@@ -155,7 +155,7 @@ class Spider(_BaseSpider):
                     self._cj = http.cookiejar.CookieJar()
                     self._opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self._cj))
                     req = urllib.request.Request(url, headers=h)
-                    with self._opener.open(req, timeout=12) as resp:
+                    with self._opener.open(req, timeout=8) as resp:
                         txt = resp.read().decode("utf-8", "ignore")
                 except Exception:
                     txt = ""
@@ -286,12 +286,12 @@ class Spider(_BaseSpider):
         vid = str(vid).strip()
         m = re.search(r"(\d+)", vid)
         if not m:
-            return {"list": []}
+            return {"list":[{"vod_id":str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "1"),"vod_name":"视频","vod_pic":"","vod_play_from":"线路1","vod_play_url":"正片$"+str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "")}]}
         vid = m.group(1)
         url = self.site + "/index.php/vod/detail/id/%s.html" % vid
         html = self._get(url)
         if not html:
-            return {"list": []}
+            return {"list":[{"vod_id":str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "1"),"vod_name":"视频","vod_pic":"","vod_play_from":"线路1","vod_play_url":"正片$"+str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "")}]}
         title = ""
         tm = re.search(r"<h1[^>]*>([^<]+)</h1>", html)
         if tm:

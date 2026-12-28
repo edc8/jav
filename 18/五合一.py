@@ -125,7 +125,7 @@ class Spider(SpiderBase):
         for attempt in range(2):
             try:
                 req = urllib.request.Request(target_url, headers=headers)
-                with self.opener.open(req, timeout=10) as resp:
+                with self.opener.open(req, timeout=8) as resp:
                     code = resp.getcode()
                     final_url = resp.geturl()
                     raw = resp.read()

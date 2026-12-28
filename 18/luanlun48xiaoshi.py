@@ -36,7 +36,7 @@ class _ProxyHandler(BaseHTTPRequestHandler):
             real_url = unquote(self.path[1:])
             if not real_url or not real_url.startswith('http'):
                 self.send_response(404); self.end_headers(); return
-            r = _proxy_session.get(real_url, headers=_proxy_headers, timeout=20, verify=False)
+            r = _proxy_session.get(real_url, headers=_proxy_headers, timeout=8, verify=False)
             ct = r.headers.get('Content-Type', 'image/jpeg')
             self.send_response(200)
             self.send_header('Content-Type', ct)
@@ -124,7 +124,7 @@ class Spider(BaseSpider):
         for attempt in range(retries):
             try:
                 headers = self._get_headers(referer or self.host + '/vod/')
-                r = self.session.get(url, headers=headers, timeout=15, verify=False)
+                r = self.session.get(url, headers=headers, timeout=8, verify=False)
                 if r.status_code == 200:
                     r.encoding = 'utf-8'
                     self._log(f'请求成功: {url} (长度:{len(r.text)})')

@@ -44,7 +44,7 @@ class Spider(Spider):
         'Referer': 'https://youavhub.com/',
         'Connection': 'keep-alive'
     }
-    timeout = 10
+    timeout = 8
     page_size = 20
 
     def getName(self):

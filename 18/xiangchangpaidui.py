@@ -157,7 +157,7 @@ class Spider(Spider):
         url = f"{self.host}/voddetail/{vid}.html"
         rsp = self.fetch(url, headers=self.header())
         if rsp.status_code != 200:
-            return {"list": []}
+            return {"list": [{"vod_id": str(vid), "vod_name": str(vid), "vod_pic": "", "vod_play_from": "默认", "vod_play_url": "播放$" + str(url)}]}
         
         root = BeautifulSoup(rsp.text, 'html.parser')
         
@@ -297,7 +297,7 @@ class Spider(Spider):
         
         rsp = self.fetch(play_url, headers=self.header())
         if rsp.status_code != 200:
-            return {"parse": 0, "playUrl": play_url}
+            return {"parse": 1, "url": play_url, "header": self.header()}
         
         html = rsp.text
         
@@ -308,8 +308,15 @@ class Spider(Spider):
                 js_str = match.group(1)
                 js_str = re.sub(r'(\w+):', r'"\1":', js_str)
                 player_data = json.loads(js_str)
-                if player_data.get('url'):
-                    return {"parse": 0, "playUrl": player_data['url']}
+                _u = str(player_data.get('url') or '').replace('\\/', '/')
+                _enc = str(player_data.get('encrypt', '0'))
+                if _enc == '1':
+                    _u = urllib.parse.unquote(_u)
+                elif _enc == '2':
+                    import base64 as _b64
+                    _u = urllib.parse.unquote(_b64.b64decode(_u).decode('utf-8', 'ignore'))
+                if _u.startswith('http'):
+                    return {"parse": 0, "url": _u, "header": self.header()}
             except:
                 pass
         
@@ -322,10 +329,10 @@ class Spider(Spider):
             m3u8_match = re.search(r'[?&]url=([^&]+)', iframe_url)
             if m3u8_match:
                 m3u8_url = urllib.parse.unquote(m3u8_match.group(1))
-                return {"parse": 0, "playUrl": m3u8_url}
+                return {"parse": 0, "url": m3u8_url, "header": self.header()}
             # 如果 iframe 本身就是 m3u8
             if '.m3u8' in iframe_url:
-                return {"parse": 0, "playUrl": iframe_url}
+                return {"parse": 0, "url": iframe_url, "header": self.header()}
         
         # 方法3：直接查找 iframe
         iframe_match2 = re.search(r'<iframe[^>]+src="([^"]+)"', html)
@@ -334,15 +341,15 @@ class Spider(Spider):
             m3u8_match = re.search(r'[?&]url=([^&]+)', iframe_url)
             if m3u8_match:
                 m3u8_url = urllib.parse.unquote(m3u8_match.group(1))
-                return {"parse": 0, "playUrl": m3u8_url}
+                return {"parse": 0, "url": m3u8_url, "header": self.header()}
         
         # 方法4：直接查找 m3u8
         m3u8 = re.search(r'https?://[^"\']+\.m3u8[^"\']*', html)
         if m3u8:
-            return {"parse": 0, "playUrl": m3u8.group(0)}
+            return {"parse": 0, "url": m3u8.group(0), "header": self.header()}
         
         # 方法5：让系统解析
-        return {"parse": 1, "url": play_url}
+        return {"parse": 1, "url": play_url, "header": self.header()}
 
     def localProxy(self, params):
         return [200, "video/MP2T", ""]

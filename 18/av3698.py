@@ -40,7 +40,7 @@ def _get_session():
     return _session
 
 
-def _http_get(url, timeout=15):
+def _http_get(url, timeout=8):
     """GET → str（requests 优先，urllib 兜底）"""
     if requests is not None:
         try:
@@ -82,7 +82,7 @@ _CATS = [
 ]
 
 
-def _http_get(url, timeout=15):
+def _http_get(url, timeout=8):
     """urllib GET → str"""
     try:
         req = urllib.request.Request(url, headers={
@@ -124,7 +124,7 @@ class Spider(BaseSpider):
         try:
             import urllib.request
             req = urllib.request.Request(param, headers={'User-Agent': UA})
-            resp = urllib.request.urlopen(req, timeout=20)
+            resp = urllib.request.urlopen(req, timeout=8)
             data = resp.read()
             ctype = resp.headers.get('Content-Type', 'application/octet-stream')
             return [200, ctype, data]

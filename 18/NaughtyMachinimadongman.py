@@ -35,7 +35,7 @@ class Spider(Spider):
         if self.debug:
             print(f"[Naughty] {msg}")
 
-    def _fetch(self, url, timeout=15):
+    def _fetch(self, url, timeout=8):
         try:
             self._log(f"Fetch: {url}")
             resp = self.session.get(url, timeout=timeout)
@@ -212,7 +212,7 @@ class Spider(Spider):
             url = self.host + "/video/" + vid
             html = self._fetch(url)
             if not html:
-                return {"list": []}
+                return {"list": [{"vod_id": vid, "vod_name": str(vid), "vod_pic": "", "vod_play_from": "播放", "vod_play_url": "播放$%s" % url}]}
 
             soup = BeautifulSoup(html, "html.parser")
 

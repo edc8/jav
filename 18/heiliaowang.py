@@ -47,7 +47,7 @@ class Spider(BaseSpider):
 
     def _get(self, url):
         try:
-            r = self.session.get(url, headers=self.headers, timeout=20)
+            r = self.session.get(url, headers=self.headers, timeout=8)
             r.encoding = r.apparent_encoding or 'utf-8'
             return r.text
         except:
@@ -266,7 +266,7 @@ class Spider(BaseSpider):
             if not url:
                 return [404, 'text/plain', b'not found']
             url = unquote(url)
-            r = self.session.get(url, headers={'User-Agent': self.headers['User-Agent'], 'Referer': self.host + '/'}, timeout=15, verify=False)
+            r = self.session.get(url, headers={'User-Agent': self.headers['User-Agent'], 'Referer': self.host + '/'}, timeout=8, verify=False)
             data = r.content
             if not data:
                 return [404, 'text/plain', b'not found']

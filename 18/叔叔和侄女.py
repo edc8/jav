@@ -31,7 +31,7 @@ class Spider(Spider):
 
     def _get(self, url):
         try:
-            response = requests.get(url, headers=self.headers, timeout=15, verify=False)
+            response = requests.get(url, headers=self.headers, timeout=8, verify=False)
             response.raise_for_status()
             ct = response.headers.get("Content-Type", "")
             m = re.search(r"charset=([\w-]+)", ct)

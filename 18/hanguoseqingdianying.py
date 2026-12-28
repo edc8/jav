@@ -82,7 +82,7 @@ class Spider(Spider):
         
         # 构建播放列表
         playFrom = ['韩国色情电影']
-        playList = [play_url] if play_url else []
+        playList = [('播放$' + play_url) if play_url else ('播放$' + url)]
         
         result = {
             'list': [
@@ -113,7 +113,7 @@ class Spider(Spider):
 
     def playerContent(self, flag, id, vipFlags):
         result = {}
-        result["parse"] = 0
+        result["parse"] = 0 if (".m3u8" in str(id) or ".mp4" in str(id)) else 1
         result["playUrl"] = ''
         result["url"] = id
         result["header"] = {

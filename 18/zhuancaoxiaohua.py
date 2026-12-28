@@ -46,19 +46,25 @@ def extract_play(html_text, host):
     if m: return m.group(1)
     m = re.search(r"var\s+now\s*=\s*['\"]([^'\"]+)['\"]", html_text)
     if m: return m.group(1)
-    m = re.search(r"player_data\s*=\s*(\{.*?\})", html_text, re.DOTALL)
-    if m:
-        try: return json.loads(m.group(1)).get("url", "")
-        except: pass
-    m = re.search(r"var\s+player_aaaa\s*=\s*(\{.*?\})", html_text, re.DOTALL)
-    if m:
-        try: return json.loads(m.group(1)).get("url", "")
-        except: pass
+    for _pat in (r"player_data\s*=\s*(\{.*?\})", r"var\s+player_aaaa\s*=\s*(\{.*?\})"):
+        m = re.search(_pat, html_text, re.DOTALL)
+        if m:
+            try:
+                _d = json.loads(m.group(1)); _u = str(_d.get("url", "") or "").replace("\\/", "/")
+                _enc = str(_d.get("encrypt", "0"))
+                if _enc == "2":
+                    import base64 as _b64
+                    _u = _b64.b64decode(_u).decode("utf-8", "ignore")
+                if _enc in ("1", "2"):
+                    from urllib.parse import unquote as _uq
+                    _u = _uq(_u)
+                if _u: return _u
+            except Exception: pass
     m = re.search(r"<iframe[^>]+src\s*=\s*['\"]([^'\"]+)['\"]", html_text)
     if m:
         iframe = fix_url(m.group(1), host)
         try:
-            r = requests.get(iframe, headers={"User-Agent":"Mozilla/5.0","Referer":host}, timeout=10, verify=False)
+            r = requests.get(iframe, headers={"User-Agent":"Mozilla/5.0","Referer":host}, timeout=8, verify=False)
             if r: return extract_play(r.text, host)
         except: pass
     m = re.search(r"videoSources\s*:\s*(\[.*?\])", html_text, re.DOTALL)
@@ -120,7 +126,7 @@ class Spider(BaseSpider):
     def _fetch(self, url):
         if not self.s: return ""
         try:
-            r = self.s.get(url, timeout=15, headers=self.headers, verify=False)
+            r = self.s.get(url, timeout=8, headers=self.headers, verify=False)
             r.raise_for_status()
             r.encoding = "utf-8"
             return r.text

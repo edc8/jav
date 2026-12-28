@@ -221,7 +221,7 @@ class Spider(BaseSpider):
         obj = self._api("/drama/detail", {"id": vid})
         data = obj.get("data", obj) if isinstance(obj, dict) else {}
         if not isinstance(data, dict):
-            return {"list": []}
+            return {"list":[{"vod_id":str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "1"),"vod_name":"视频","vod_pic":"","vod_play_from":"线路1","vod_play_url":"正片$"+str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "")}]}
         data = self._unlock(data)
         vod_id = self._sid(data.get("id") or data.get("drama_id") or vid)
         name = data.get("name") or data.get("title") or data.get("t") or vod_id
@@ -326,7 +326,7 @@ class Spider(BaseSpider):
         last = None
         for _ in range(3):
             try:
-                r = self.session.get(url, headers=self.media_header, timeout=15, verify=False)
+                r = self.session.get(url, headers=self.media_header, timeout=8, verify=False)
                 r.raise_for_status()
                 return r
             except Exception as e:
@@ -369,7 +369,7 @@ class Spider(BaseSpider):
         h = dict(self.headers)
         h.update({"version": self.version, "deviceType": self.device_type, "time": str(ts), "sign": sign, "requestId": rid, "sessionId": self.session_id, "deviceBrand": "", "deviceModel": "", "systemName": "", "systemVersion": ""})
         try:
-            r = self.session.post(self.api + path, data=body, headers=h, timeout=20, verify=False)
+            r = self.session.post(self.api + path, data=body, headers=h, timeout=8, verify=False)
             r.raise_for_status()
             return self._decode(r.content, rid)
         except Exception:

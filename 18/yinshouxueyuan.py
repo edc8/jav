@@ -138,7 +138,7 @@ class Spider(_BaseSpider):
         super().__init__()
         self.host = "https://xn--b4w04e.ysxysp.buzz"
         self.name = "淫兽穴院"
-        self.timeout = 20
+        self.timeout = 8
         self.verify = False
         self.headers = {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0 Safari/537.36",
@@ -166,7 +166,7 @@ class Spider(_BaseSpider):
         referer = str(cfg.get("referer") or cfg.get("Referer") or "").strip()
         self.headers["Referer"] = referer if referer.startswith(("http://", "https://")) else self.host + "/y.php"
         try:
-            self.timeout = max(3, int(cfg.get("timeout", self.timeout)))
+            self.timeout = min(8, max(3, int(cfg.get("timeout", self.timeout))))
         except (ValueError, TypeError):
             pass
         if self.session:
@@ -254,7 +254,7 @@ class Spider(_BaseSpider):
         response = self._get(url)
         source = getattr(response, "text", "") if response else ""
         if not source:
-            return {"list": []}
+            return {"list": [{"vod_id": str(vid), "vod_name": str(vid), "vod_pic": "", "vod_play_from": "默认", "vod_play_url": "播放$" + str(url)}]}
         title_match = re.search(r'<h1\b[^>]*class=["\'][^"\']*videotitle[^"\']*["\'][^>]*>(.*?)</h1>', source, re.I | re.S)
         if not title_match:
             title_match = re.search(r"<title>(.*?)</title>", source, re.I | re.S)

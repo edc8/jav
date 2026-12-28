@@ -85,7 +85,7 @@ class Spider(BaseSpider):
             super().__init__()
         except Exception:
             pass
-        self.timeout = 15
+        self.timeout = 8
         self.verify_tls = True
         self.trust_env = True
         self.proxy = ""

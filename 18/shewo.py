@@ -88,7 +88,7 @@ class Spider(BaseSpider):
                     r = self.session.get(
                         url,
                         headers=self._headers(referer),
-                        timeout=(10, 20),
+                        timeout=(5, 8),
                         verify=False,
                         allow_redirects=True,
                     )
@@ -97,7 +97,7 @@ class Spider(BaseSpider):
                         return r.text
                 else:
                     req = urlrequest.Request(url, headers=self._headers(referer))
-                    with urlrequest.urlopen(req, timeout=20) as resp:
+                    with urlrequest.urlopen(req, timeout=8) as resp:
                         return resp.read().decode("utf-8", "replace")
             except Exception as e:
                 self._log("fetch %s %s" % (url, e))
@@ -323,7 +323,7 @@ class Spider(BaseSpider):
             vid = str(ids[0] if isinstance(ids, list) else ids)
             html = self._fetch("%s/voddetail/%s.html" % (self.host, vid))
             if not html:
-                return {"list": []}
+                return {"list": [{"vod_id": str(vid), "vod_name": str(vid), "vod_pic": "", "vod_play_from": "在线播放", "vod_play_url": "正片$" + str(vid)}]}
 
             title = ""
             m = re.search(r"<h1[^>]*>([\s\S]*?)</h1>", html)
@@ -374,7 +374,7 @@ class Spider(BaseSpider):
                     from_lines = ["线路1"]
                     url_lines = ["播放$%s" % m3u8s[0]]
                 else:
-                    return {"list": []}
+                    return {"list": [{"vod_id": str(vid), "vod_name": str(vid), "vod_pic": "", "vod_play_from": "在线播放", "vod_play_url": "正片$" + str(vid)}]}
 
             return {
                 "list": [
@@ -389,7 +389,7 @@ class Spider(BaseSpider):
             }
         except Exception as e:
             self._log("detail %s" % e)
-            return {"list": []}
+            return {"list": [{"vod_id": str((ids[0] if isinstance(ids, list) and ids else ids)), "vod_name": str((ids[0] if isinstance(ids, list) and ids else ids)), "vod_pic": "", "vod_play_from": "在线播放", "vod_play_url": "正片$" + str((ids[0] if isinstance(ids, list) and ids else ids))}]}
 
     def playerContent(self, flag, id, vipFlags=None):
         try:

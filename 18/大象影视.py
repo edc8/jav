@@ -283,7 +283,7 @@ class Spider(BaseSpider):
                     url,
                     json=data,
                     headers=build_headers(self.cfg),
-                    timeout=15
+                    timeout=8
                 )
                 if resp.status_code != 200:
                     if self.cfg.get("debug"):

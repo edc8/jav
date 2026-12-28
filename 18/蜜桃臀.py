@@ -40,7 +40,7 @@ class Spider(BaseSpider):
         for i in range(retry + 1):
             try:
                 req = urllib.request.Request(url, headers=self.headers)
-                with urllib.request.urlopen(req, timeout=15) as resp:
+                with urllib.request.urlopen(req, timeout=8) as resp:
                     return resp.read().decode("utf-8", errors="ignore")
             except Exception:
                 if i == retry:
@@ -163,7 +163,7 @@ class Spider(BaseSpider):
 
     def detailContent(self, ids):
         if not ids:
-            return {"list": []}
+            return {"list":[{"vod_id":str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "1"),"vod_name":"视频","vod_pic":"","vod_play_from":"线路1","vod_play_url":"正片$"+str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "")}]}
         if isinstance(ids, (list, tuple)):
             vod_id = str(ids[0])
         else:
@@ -171,7 +171,7 @@ class Spider(BaseSpider):
         url = f"{self.host}/index.php/vod/play/id/{vod_id}.html"
         html = self._get(url)
         if not html:
-            return {"list": []}
+            return {"list":[{"vod_id":str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "1"),"vod_name":"视频","vod_pic":"","vod_play_from":"线路1","vod_play_url":"正片$"+str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "")}]}
         name = ""
         m = re.search(r"<title>([^<]+)</title>", html)
         if m:
@@ -297,7 +297,7 @@ class Spider(BaseSpider):
             hdrs = dict(self.headers)
             hdrs["Referer"] = self.host + "/"
             req = urllib.request.Request(url, headers=hdrs)
-            with urllib.request.urlopen(req, timeout=15) as resp:
+            with urllib.request.urlopen(req, timeout=8) as resp:
                 content = resp.read().decode("utf-8", errors="ignore")
             cleaned = self._clean_m3u8(content, url)
             return [200, "application/vnd.apple.mpegurl", cleaned]

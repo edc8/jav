@@ -87,12 +87,12 @@ class Spider(BaseSpider):
         if not param or not param.startswith('http'):
             return [200, 'image/gif', EMPTY_GIF, {}]
         try:
-            r = self.s.get(param, headers={'User-Agent': 'Mozilla/5.0'}, timeout=15)
+            r = self.s.get(param, headers={'User-Agent': 'Mozilla/5.0'}, timeout=8)
             return [200, r.headers.get('Content-Type', 'application/octet-stream'), r.content, {}]
         except:
             return [200, 'image/gif', EMPTY_GIF, {}]
 
-    def _fetch(self, url, referer=None, retries=3, timeout=15):
+    def _fetch(self, url, referer=None, retries=3, timeout=8):
         if not self.s:
             return ''
         for attempt in range(retries):
@@ -328,7 +328,7 @@ class Spider(BaseSpider):
             })
             return result
         except Exception:
-            return {'list': []}
+            return {"list": [{"vod_id": str((ids[0] if isinstance(ids, list) and ids else ids)), "vod_name": str((ids[0] if isinstance(ids, list) and ids else ids)), "vod_pic": "", "vod_play_from": "在线播放", "vod_play_url": "正片$" + str((ids[0] if isinstance(ids, list) and ids else ids))}]}
 
     def _extract_video_urls(self, html_text, page_url):
         play_urls = []

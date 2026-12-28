@@ -126,7 +126,7 @@ class Spider(BaseSpider):
         headers["X-Requested-With"] = "XMLHttpRequest"
         headers["Content-Type"] = "application/x-www-form-urlencoded; charset=UTF-8"
         try:
-            res = requests.post(self.siteUrl + "/api.php/post/urlget/", data=data, headers=headers, timeout=15, verify=False)
+            res = requests.post(self.siteUrl + "/api.php/post/urlget/", data=data, headers=headers, timeout=8, verify=False)
             text = res.text
         except requests.RequestException:
             text = ""
@@ -202,7 +202,7 @@ class Spider(BaseSpider):
         if headers:
             h.update(headers)
         try:
-            r = requests.get(url, headers=h, timeout=15, verify=False)
+            r = requests.get(url, headers=h, timeout=8, verify=False)
             if r.encoding == "ISO-8859-1":
                 r.encoding = r.apparent_encoding
             return r.text

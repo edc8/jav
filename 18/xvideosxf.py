@@ -91,7 +91,7 @@ class Spider(SpiderBase):
                 if is_post:
                     post_bytes = b"" if data is None else (data.encode("utf-8") if isinstance(data, str) else data)
                 req = urllib.request.Request(target_url, data=post_bytes, headers=headers)
-                with self.opener.open(req, timeout=12) as resp:
+                with self.opener.open(req, timeout=8) as resp:
                     code = resp.getcode()
                     final_url = resp.geturl()
                     raw = resp.read()

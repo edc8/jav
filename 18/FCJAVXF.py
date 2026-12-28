@@ -122,7 +122,7 @@ class Spider(BaseSpider):
             ids = ids.decode("utf-8", errors="ignore")
         return str(ids).strip()
 
-    def _fetch(self, url, headers=None, timeout=15):
+    def _fetch(self, url, headers=None, timeout=8):
         h = dict(self.headers)
         h.update(headers or {})
         try:
@@ -140,7 +140,7 @@ class Spider(BaseSpider):
         except Exception:
             return ""
 
-    def _post(self, url, data, headers=None, timeout=15):
+    def _post(self, url, data, headers=None, timeout=8):
         h = dict(self.headers)
         h.update(headers or {})
         try:

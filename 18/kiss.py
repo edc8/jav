@@ -144,7 +144,7 @@ class Spider(Spider):
                 "Accept": "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8",
                 "Referer": self.host + "/"
             })
-            r = requests.get(url, headers=h, timeout=20, verify=False)
+            r = requests.get(url, headers=h, timeout=8, verify=False)
             ct = r.headers.get("Content-Type", "")
             if r.status_code == 200 and r.content:
                 return [200, ct or "image/jpeg", r.content, ""]
@@ -157,7 +157,7 @@ class Spider(Spider):
 
     def get(self, url):
         try:
-            r = requests.get(url, headers=self.headers, timeout=15, verify=False)
+            r = requests.get(url, headers=self.headers, timeout=8, verify=False)
             r.encoding = r.apparent_encoding or "utf-8"
             return r.text
         except Exception:

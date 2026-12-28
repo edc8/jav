@@ -37,7 +37,7 @@ class Spider(BaseSpider):
 
     def _get(self, path, params=None):
         self._ok()
-        r = requests.get(self.api + path, headers=self.headers, params=params or {}, timeout=10)
+        r = requests.get(self.api + path, headers=self.headers, params=params or {}, timeout=8)
         return r.json()
 
     def _time(self, s):

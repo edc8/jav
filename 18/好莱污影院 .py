@@ -113,7 +113,10 @@ class Spider(BaseSpider):
         )
         url = self._player_url(html)
         if not url:
-            return {"parse": 0, "url": "", "msg": "no player_aaaa url"}
+            # 直链提取不到交播放页嗅探兜底, 不返回空地址
+            play_page = self.base + "/index.php/vod/play/id/%s/sid/%s/nid/%s.html" % (vid, sid, nid)
+            return {"parse": 1, "url": play_page,
+                    "header": {"User-Agent": self.headers["User-Agent"], "Referer": self.base + "/"}}
         return {
             "parse": 0,
             "url": url,
@@ -134,8 +137,8 @@ class Spider(BaseSpider):
                 {
                     "headers": self.headers,
                     "params": {"mid": "1", "page": str(pg)},
-                    "timeout": 20000,
-                    "callTimeout": 20000,
+                    "timeout": 8000,
+                    "callTimeout": 8000,
                 },
             )
         except Exception:
@@ -212,7 +215,8 @@ class Spider(BaseSpider):
             return ""
         start = html.find("player_aaaa")
         if start < 0:
-            return ""
+            m = re.search(r'(https?://[^\s"\'<>]+\.m3u8[^\s"\'<>]*)', html.replace("\\/", "/"))
+            return m.group(1) if m else ""
         brace = html.find("{", start)
         if brace < 0:
             return ""
@@ -258,8 +262,8 @@ class Spider(BaseSpider):
                         "Referer": self.base + "/",
                         "Accept": "text/html,application/xhtml+xml,*/*;q=0.8",
                     },
-                    "timeout": 20000,
-                    "callTimeout": 20000,
+                    "timeout": 8000,
+                    "callTimeout": 8000,
                 },
             )
         except Exception:

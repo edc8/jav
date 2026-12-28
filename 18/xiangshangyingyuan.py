@@ -66,14 +66,14 @@ class Spider(_BaseSpider):
         h = dict(self.header)
         if self.s is not None:
             try:
-                r = self.s.get(u, headers=h, timeout=15)
+                r = self.s.get(u, headers=h, timeout=8)
                 return [200, r.headers.get("Content-Type", "application/octet-stream"), r.content, dict(r.headers)]
             except Exception:
                 pass
         try:
             import urllib.request
             req = urllib.request.Request(u, headers=h)
-            with urllib.request.urlopen(req, timeout=15) as resp:
+            with urllib.request.urlopen(req, timeout=8) as resp:
                 return [200, resp.headers.get("Content-Type", "application/octet-stream"), resp.read(), dict(resp.headers)]
         except Exception:
             return [403, "text/plain", b"", {}]
@@ -86,7 +86,7 @@ class Spider(_BaseSpider):
             h["Referer"] = referer
         if self.s is not None:
             try:
-                r = self.s.get(url, headers=h, timeout=15, allow_redirects=True)
+                r = self.s.get(url, headers=h, timeout=8, allow_redirects=True)
                 if r.status_code < 400:
                     return r.text
             except Exception:
@@ -94,7 +94,7 @@ class Spider(_BaseSpider):
         try:
             import urllib.request
             req = urllib.request.Request(url, headers=h)
-            with urllib.request.urlopen(req, timeout=15) as resp:
+            with urllib.request.urlopen(req, timeout=8) as resp:
                 return resp.read().decode("utf-8", "ignore")
         except Exception:
             return ""
@@ -339,7 +339,7 @@ class Spider(_BaseSpider):
         url = "%s/xq/%s.html" % (self.site, vid)
         html = self._get(url)
         if not html:
-            return {"list": []}
+            return {"list": [{"vod_id": str(vid), "vod_name": str(vid), "vod_pic": "", "vod_play_from": "默认", "vod_play_url": "播放$" + str(vid)}]}
 
         
         title = ""
@@ -466,7 +466,7 @@ class Spider(_BaseSpider):
         from_text = "$$$".join(play_from)
         url_text = "$$$".join(play_url)
         if from_text and len(play_from) != len(play_url):
-            return {"list": []}
+            return {"list": [{"vod_id": str(vid), "vod_name": str(vid), "vod_pic": "", "vod_play_from": "默认", "vod_play_url": "播放$" + str(vid)}]}
 
         vod = {
             "vod_id": vid,
@@ -484,7 +484,7 @@ class Spider(_BaseSpider):
         }
         
         if not vod["vod_id"] or not vod["vod_name"]:
-            return {"list": []}
+            return {"list": [{"vod_id": str(vid), "vod_name": str(vid), "vod_pic": "", "vod_play_from": "默认", "vod_play_url": "播放$" + str(vid)}]}
         return {"list": [vod]}
 
     

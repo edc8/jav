@@ -40,7 +40,7 @@ class Spider(Spider):
     def init(self, extend=''):
         pass
 
-    def _get(self, u, timeout=10):
+    def _get(self, u, timeout=8):
         for i in range(2):
             try:
                 r = requests.get(u, headers={'User-Agent': self.ua}, timeout=timeout, verify=False)

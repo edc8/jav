@@ -332,7 +332,7 @@ class Spider(Spider):
         else:
             vod = res if isinstance(res, dict) else {}
         if not vod:
-            return {"list": []}
+            return {"list": [{"vod_id": str(vid), "vod_name": str(vid), "vod_pic": "", "vod_play_from": "默认", "vod_play_url": "播放$" + str(str(vid) + "|0")}]}
 
         title = vod.get("title") or ""
         pic = self._pic(vod.get("vodPic") or "")

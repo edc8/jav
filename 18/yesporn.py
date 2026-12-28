@@ -166,7 +166,7 @@ class Spider(SpiderBase):
         for attempt in range(2):
             try:
                 req = urllib.request.Request(target_url, headers=headers)
-                with self.opener.open(req, timeout=15) as resp:
+                with self.opener.open(req, timeout=8) as resp:
                     code = resp.getcode()
                     final_url = resp.geturl()
                     raw = resp.read()
@@ -313,7 +313,7 @@ class Spider(SpiderBase):
         res = self._fetch(target_url)
         html_text = res.get("text", "")
         if not html_text:
-            return {"list": []}
+            return {"list": [{"vod_id": str(target_token), "vod_name": str(target_token), "vod_pic": "", "vod_play_from": "默认", "vod_play_url": "播放$" + str(target_url)}]}
 
         title_m = re.search(r'<h1[^>]*>([\s\S]*?)</h1>', html_text, re.I)
         vod_name = re.sub(r'<[^>]+>', '', title_m.group(1)).strip() if title_m else ""
@@ -363,10 +363,22 @@ class Spider(SpiderBase):
             "Referer": self.baseHost + "/",
             "Accept": "*/*"
         }
+        _id = str(id).strip()
+        if _id.startswith("http") and (".m3u8" in _id or ".mp4" in _id):
+            return {"parse": 0, "jx": 0, "url": _id, "header": headers}
+        try:
+            _res = self._fetch(_id)
+            _html = (_res.get("text", "") if isinstance(_res, dict) else "") or ""
+            _html = _html.replace("\\/", "/")
+            _m = re.search(r'https?://[^"\'\s<>]+\.(?:m3u8|mp4)[^"\'\s<>]*', _html)
+            if _m:
+                return {"parse": 0, "jx": 0, "url": _m.group(0), "header": headers}
+        except Exception:
+            pass
         return {
             "parse": 1,
             "jx": 0,
-            "url": str(id).strip(),
+            "url": _id,
             "header": headers
         }
 

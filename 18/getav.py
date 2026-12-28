@@ -99,7 +99,7 @@ class Spider(BaseSpider):
         data = self._json(f"{self.api}/movies/{urllib.parse.quote(vid)}")
         m = data.get("data") or {}
         if not m:
-            return {"list": []}
+            return {"list": [{"vod_id": vid, "vod_name": vid, "vod_pic": "", "vod_play_from": "GetAV", "vod_play_url": "播放$https://getav.co/"}]}
 
         vod = self._card(m)
         flags = []
@@ -175,7 +175,8 @@ class Spider(BaseSpider):
             "Referer": "https://getav.co/",
             "Origin": "https://getav.co",
         }
-        return {"parse": 0, "url": url, "header": header}
+        parse = 0 if (".m3u8" in url or ".mp4" in url or url.startswith("magnet:")) else 1
+        return {"parse": parse, "url": url, "header": header}
 
     # ---- helpers (evidence-only mapping) ----
 
@@ -248,7 +249,7 @@ class Spider(BaseSpider):
         try:
             import requests
 
-            r = requests.get(url, headers=self.headers, timeout=15)
+            r = requests.get(url, headers=self.headers, timeout=8)
             r.raise_for_status()
             return r.text
         except Exception:
@@ -257,7 +258,7 @@ class Spider(BaseSpider):
             import urllib.request
 
             req = urllib.request.Request(url, headers=self.headers)
-            with urllib.request.urlopen(req, timeout=15) as resp:
+            with urllib.request.urlopen(req, timeout=8) as resp:
                 return resp.read().decode("utf-8", errors="ignore")
         except Exception:
             return ""

@@ -6,7 +6,7 @@ try:
     from base.spider import Spider as BaseSpider
 except Exception:
     class BaseSpider(object):
-        def fetch(self, url, headers=None, timeout=10):
+        def fetch(self, url, headers=None, timeout=8):
             import requests, urllib3
             urllib3.disable_warnings()
             return requests.get(url, headers=headers, timeout=timeout, verify=False)
@@ -111,7 +111,7 @@ class Spider(BaseSpider):
             self.log('列表解析失败 %s %s' % (url, e)); return []
 
     def html(self, url):
-        r = self.fetch(url, headers=self.headers, timeout=15)
+        r = self.fetch(url, headers=self.headers, timeout=8)
         return r.content.decode('utf-8','ignore') if hasattr(r,'content') else getattr(r,'text','')
     def fix(self, url): return urljoin(self.host + '/', (url or '').replace('&amp;','&').strip()) if url else ''
     def find1(self, txt, pat):

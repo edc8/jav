@@ -47,7 +47,7 @@ class _ProxyHandler(BaseHTTPRequestHandler):
             referer = f'{parsed.scheme}://{parsed.netloc}/' if parsed.netloc else 'https://dadiao.cc/'
             headers = dict(_proxy_headers)
             headers['Referer'] = referer
-            r = _proxy_session.get(real_url, headers=headers, timeout=20, verify=False, stream=True)
+            r = _proxy_session.get(real_url, headers=headers, timeout=8, verify=False, stream=True)
             content_type = r.headers.get('Content-Type', 'image/jpeg')
             content_length = r.headers.get('Content-Length')
             self.send_response(200)
@@ -166,7 +166,7 @@ class Spider(BaseSpider):
                 headers = self._get_headers(referer)
                 if i > 0:
                     time.sleep(random.uniform(0.5, 1.5))
-                r = self.session.get(url, headers=headers, timeout=30, verify=False)
+                r = self.session.get(url, headers=headers, timeout=8, verify=False)
                 r.encoding = 'utf-8'
                 if r.status_code == 200:
                     return r.text

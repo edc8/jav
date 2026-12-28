@@ -9,7 +9,7 @@ try:
     from base.spider import Spider as BaseSpider
 except ImportError:
     class BaseSpider():
-        def fetch(self, url, headers=None, timeout=10):
+        def fetch(self, url, headers=None, timeout=8):
             try:
                 res = requests.get(url, headers=headers, timeout=timeout, allow_redirects=True)
                 res.encoding = 'utf-8'
@@ -528,6 +528,15 @@ class Spider(BaseSpider):
         if not url:
             return url
         from urllib.parse import unquote
+        url = str(url).replace('\\/', '/')
+        if not url.startswith('http'):
+            try:
+                import base64 as _b64
+                _d = _b64.b64decode(url).decode('utf-8', 'ignore')
+                if _d.startswith('http'):
+                    url = _d
+            except Exception:
+                pass
         url = unquote(url)
         url = re.sub(r'&[Cc]over=.*', '', url)
         url = re.sub(r'&[Pp]oster=.*', '', url)
@@ -607,7 +616,7 @@ class Spider(BaseSpider):
                 'sec-fetch-site': 'cross-site',
             }
             print(f"[下载m3u8] URL: {url}")
-            resp = requests.get(url, headers=headers, timeout=10, allow_redirects=True)
+            resp = requests.get(url, headers=headers, timeout=8, allow_redirects=True)
             print(f"[下载m3u8] 状态码: {resp.status_code}")
             if resp.status_code == 200:
                 text = resp.text

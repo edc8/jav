@@ -60,7 +60,7 @@ class Spider(SpiderBase):
     def manualVideoCheck(self):
         return False
 
-    def _fetch(self, url, referer=None, timeout=12):
+    def _fetch(self, url, referer=None, timeout=8):
         if not url:
             return ""
         parsed = urllib.parse.urlparse(url)

@@ -57,14 +57,14 @@ class Spider(_BaseSpider):
     def _fetch(self, path):
         url = path if path.startswith('http') else self.host + path
         try:
-            r = self.fetch(url, headers=self.header, timeout=15)
+            r = self.fetch(url, headers=self.header, timeout=8)
             return r.text if hasattr(r, 'text') else r.content.decode('utf-8', 'ignore')
         except Exception:
             pass
         try:
             import urllib.request
             req = urllib.request.Request(url, headers=self.header)
-            with urllib.request.urlopen(req, timeout=15) as resp:
+            with urllib.request.urlopen(req, timeout=8) as resp:
                 return resp.read().decode('utf-8', 'ignore')
         except Exception:
             return ''

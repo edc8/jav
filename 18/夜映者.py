@@ -95,7 +95,7 @@ SITE = {
 
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36")
-TIMEOUT = 10
+TIMEOUT = 8
 RETRY = 2
 PER_PAGE = 20
 LOGIN_TTL = 3600        # 登录态复用时长(秒);过期自动重登

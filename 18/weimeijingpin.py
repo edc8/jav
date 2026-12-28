@@ -187,7 +187,7 @@ class Spider(BaseSpider):
             if not target or not re.match(r"^https?://", target, re.I):
                 return [400, "text/plain", b"invalid url"]
 
-            resp = self.fetch(target, headers=self.headers, timeout=15)
+            resp = self.fetch(target, headers=self.headers, timeout=8)
             if not resp:
                 return [502, "text/plain", b"fetch failed"]
 
@@ -303,7 +303,7 @@ class Spider(BaseSpider):
             else:
                 full_url = url + "?" + urlencode(params)
         try:
-            resp = self.fetch(full_url, headers=self.headers, timeout=15)
+            resp = self.fetch(full_url, headers=self.headers, timeout=8)
             if resp and hasattr(resp, "status_code") and resp.status_code == 200:
                 return resp.text
             if resp and hasattr(resp, "text"):
@@ -349,7 +349,15 @@ class Spider(BaseSpider):
         if match:
             try:
                 data = json.loads(match.group(1))
-                url = data.get("url", "")
+                url = str(data.get("url", "") or "").replace("\\/", "/")
+                enc = str(data.get("encrypt", "0"))
+                if enc == "1":
+                    from urllib.parse import unquote as _uq
+                    url = _uq(url)
+                elif enc == "2":
+                    import base64 as _b64
+                    from urllib.parse import unquote as _uq
+                    url = _uq(_b64.b64decode(url).decode("utf-8", "ignore"))
                 if url and url.startswith("http"):
                     return url
             except:
@@ -358,7 +366,7 @@ class Spider(BaseSpider):
         pattern2 = r'"url"\s*:\s*"([^"]+\.m3u8[^"]*)"'
         match2 = re.search(pattern2, html)
         if match2:
-            url = match2.group(1)
+            url = match2.group(1).replace("\\/", "/")
             if url and url.startswith("http"):
                 return url
         # 方法3: 查找任何m3u8链接

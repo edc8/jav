@@ -335,7 +335,7 @@ class Spider(BaseSpider):
             )
 
         try:
-            res = self.fetch(api_url, headers=api_headers, timeout=10)
+            res = self.fetch(api_url, headers=api_headers, timeout=8)
             if not res:
                 return ""
 
@@ -561,7 +561,7 @@ class Spider(BaseSpider):
         vod_id = array[0]
         html = self._fetch_html_safe(vod_id)
         if not html:
-            return {"list": []}
+            return {"list": [{"vod_id": str(vod_id), "vod_name": str(vod_id), "vod_pic": "", "vod_play_from": "在线播放", "vod_play_url": "正片$" + str(vod_id)}]}
 
         soup = BeautifulSoup(html, 'html.parser')
 
@@ -1044,7 +1044,7 @@ class Spider(BaseSpider):
         }
 
         try:
-            res = self.fetch(url, headers=img_headers, allow_redirects=True, timeout=15)
+            res = self.fetch(url, headers=img_headers, allow_redirects=True, timeout=8)
             content = res.content if res else b""
 
             if not content or len(content) < 100:

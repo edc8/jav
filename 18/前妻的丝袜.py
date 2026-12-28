@@ -108,7 +108,7 @@ class Spider(Spider):
                 })
         return self._session
 
-    def _fetch(self, url, timeout=15):
+    def _fetch(self, url, timeout=8):
         try:
             resp = self._get_session().get(url, timeout=timeout, allow_redirects=True)
             if resp.status_code == 200:
@@ -304,7 +304,7 @@ class Spider(Spider):
             url = params.get("url", [""])[0] if isinstance(params, dict) else ""
             if not url:
                 return [404, "text/plain", ""]
-            html = self._fetch(url, timeout=10)
+            html = self._fetch(url, timeout=8)
             if not html:
                 return [404, "text/plain", "fetch failed"]
             cleaned = self._clean_m3u8(html, url)

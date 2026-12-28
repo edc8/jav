@@ -30,7 +30,7 @@ class Spider(Spider):
         self.headers["Referer"] = f"{host_url}/"
         self.json_headers = {**self.headers, "Accept": "application/json, text/plain, */*"}
 
-    def _request_with_failover(self, path, timeout=(5, 10)):
+    def _request_with_failover(self, path, timeout=(5, 8)):
         urls_to_try = list(self.dynamic_urls)
         if self.host in urls_to_try:
             urls_to_try.remove(self.host)
@@ -160,7 +160,7 @@ class Spider(Spider):
                 'vod_remarks': '🔴 直播中',
                 'vod_play_from': '线路一$$$线路二$$$线路三',
                 'vod_play_url': f'主线路${uid}$$$备用线路$lemon_{uid}$$$备用线路三$sacf_{uid}'}]}
-        except: return {'list': []}
+        except: return {"list": [{"vod_id": str(uid), "vod_name": str(uid), "vod_pic": "", "vod_play_from": "在线播放", "vod_play_url": "正片$" + str(uid)}]}
     def searchContent(self, key, quick, pg='1'):
         if int(pg) > 1: return {}
         return {'list': [{'vod_id': f'search {t["type_id"]} {key}', 'vod_name': t['type_name'], 'vod_tag': 'folder'}
@@ -174,7 +174,7 @@ class Spider(Spider):
             headers = {'User-Agent': self.headers.get('User-Agent'), 'Origin': self.host, 'Referer': f'{self.host}/'}
             # 使用备用线路（sacfedge）
             m3u8_url = f'https://edge-hls.sacfedge.com/hls/{sid}/master/{sid}_auto.m3u8?playlistType=lowLatency'
-            r = self.session_get(m3u8_url, headers=headers, timeout=10)
+            r = self.session_get(m3u8_url, headers=headers, timeout=8)
             if r and r.status_code == 200:
                 lines = r.text.strip().split('\n')
                 for i, line in enumerate(lines):
@@ -185,7 +185,7 @@ class Spider(Spider):
             else:
                 # 降级到主线路
                 m3u8_url = f'https://edge-hls.{self.Doppiocdn}/hls/{sid}/master/{sid}_auto.m3u8?playlistType=lowLatency'
-                r = self.session_get(m3u8_url, headers=headers, timeout=10)
+                r = self.session_get(m3u8_url, headers=headers, timeout=8)
                 if r and r.status_code == 200:
                     lines = r.text.strip().split('\n')
                     for i, line in enumerate(lines):
@@ -208,11 +208,11 @@ class Spider(Spider):
         headers = {'User-Agent': self.headers.get('User-Agent'), 'Origin': self.host, 'Referer': f'{self.host}/'}
         if type_ == 'media':
             try:
-                data = self.session_get(url, headers=headers, timeout=(5, 15))
+                data = self.session_get(url, headers=headers, timeout=(5, 8))
                 return [200, 'video/mp4', data.content] if data and data.status_code == 200 else [404, 'text/plain', '']
             except: return [404, 'text/plain', '']
         try:
-            rsp = self.session_get(url, headers=headers, timeout=(5, 15))
+            rsp = self.session_get(url, headers=headers, timeout=(5, 8))
             if rsp.status_code != 200: return [404, 'text/plain', '']
             data = rsp.text
             if '#EXT-X-MOUFLON-ADVERT' in data or '#EXT-X-PLAYLIST-TYPE:VOD' in data or '#EXT-X-ENDLIST' in data:

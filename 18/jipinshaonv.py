@@ -94,7 +94,7 @@ class Spider(_BaseSpider):
         self.host = "https://xn--0809-kb2g560h.jpsn47.top/jpsn"
         self.name = "极品少女_JPSN"
         self.ext = ""
-        self.timeout = 15
+        self.timeout = 8
         self.verify = False
         self.proxies = {}
         self.search_fallback = True

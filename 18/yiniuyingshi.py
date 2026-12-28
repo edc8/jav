@@ -36,7 +36,7 @@ class Spider(Spider):
             return self.host + url
         return self.host + "/" + url
 
-    def _fetch(self, url, timeout=20):
+    def _fetch(self, url, timeout=8):
         try:
             resp = self.session.get(url, timeout=timeout)
             if resp.status_code == 200:
@@ -111,7 +111,7 @@ class Spider(Spider):
         try:
             html = self._fetch(self.host)
             if not html:
-                return {"list": []}
+                return {"list": [{"vod_id": str(vod_id), "vod_name": str(vod_id), "vod_pic": "", "vod_play_from": "默认", "vod_play_url": "播放$" + str(url)}]}
             videos = self._extract_videos(html)
             return {"list": videos[:30]}
         except Exception as e:
@@ -507,7 +507,7 @@ class Spider(Spider):
             resp = self.session.get(url, headers={
                 "Referer": self.host + "/",
                 "User-Agent": self.session.headers.get("User-Agent", "Mozilla/5.0"),
-            }, timeout=15)
+            }, timeout=8)
             content_type = resp.headers.get("Content-Type", "image/jpeg")
             return [200, content_type, resp.content]
         except Exception as e:

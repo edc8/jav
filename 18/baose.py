@@ -86,7 +86,7 @@ class Spider(BaseSpider):
         return [404, 'text/plain', '']
 
     # ---------- HTTP ----------
-    def _http_get(self, url, timeout=20, retries=2):
+    def _http_get(self, url, timeout=8, retries=2):
         ctx = ssl.create_default_context()
         ctx.check_hostname = False
         ctx.verify_mode = ssl.CERT_NONE

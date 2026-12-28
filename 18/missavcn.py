@@ -189,7 +189,7 @@ class Spider(SpiderBase):
         for attempt in range(2):
             try:
                 req = urllib.request.Request(target_url, headers=headers)
-                with self.opener.open(req, timeout=12) as resp:
+                with self.opener.open(req, timeout=8) as resp:
                     code = resp.getcode()
                     final_url = resp.geturl()
                     raw = resp.read()
@@ -689,7 +689,7 @@ class Spider(SpiderBase):
         res = self._fetch(target_url)
         html_text = res.get("text", "")
         if not html_text:
-            return {"list": []}
+            return {"list": [{"vod_id": str(target_url), "vod_name": str(target_url), "vod_pic": "", "vod_play_from": "在线播放", "vod_play_url": "正片$" + str(target_url)}]}
 
         title_m = re.search(r'<title>(.*?)</title>', html_text, re.I)
         raw_title = title_m.group(1).strip() if title_m else "精彩视频"

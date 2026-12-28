@@ -129,7 +129,7 @@ class Spider(BaseSpider):
         if not self.session:
             return ""
         try:
-            r = self.session.get(url, headers=self.headers, timeout=15)
+            r = self.session.get(url, headers=self.headers, timeout=8)
             r.raise_for_status()
             r.encoding = "utf-8"
             return r.text

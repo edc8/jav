@@ -99,7 +99,7 @@ class _UrllibSession(object):
             self._opener = urllib.request.build_opener(
                 urllib.request.HTTPSHandler(context=_SSL_CTX))
 
-    def get(self, url, timeout=15, **kw):
+    def get(self, url, timeout=8, **kw):
         req = urllib.request.Request(url)
         for k, v in self.headers.items():
             req.add_header(k, v)
@@ -129,7 +129,7 @@ def _new_session():
     return s
 
 
-def _kw(timeout=15):
+def _kw(timeout=8):
     """curl_cffi 特有的指纹参数，标准库分支下自动忽略。"""
     return {"timeout": timeout, "impersonate": "chrome120"} if _HAS_CFFI else {"timeout": timeout}
 
@@ -178,7 +178,7 @@ class Spider(_Base):
     def manualVideoCheck(self):
         return False
 
-    def _get(self, url, timeout=15):
+    def _get(self, url, timeout=8):
         if not url.startswith("http"):
             url = HOST + self._bd + url
         try:
@@ -263,7 +263,7 @@ class Spider(_Base):
             vid = "/vd/%s/" % vid.strip("/")
         h = self._get(vid)
         if not h:
-            return {"list": []}
+            return {"list": [{"vod_id": ids[0], "vod_name": str(ids[0]), "vod_play_from": "8x", "vod_play_url": "播放$%s" % vid}]}
         tm = re.search(r'<title>(.*?)</title>', h, re.DOTALL)
         title = tm.group(1).replace(" - 8x8x", "").strip() if tm else ""
         pm = re.search(r'data-poster=["\']?([^\s>"\']+)', h)
@@ -292,7 +292,7 @@ class Spider(_Base):
     def playerContent(self, flag, id, vipFlags=None):
         hdr = json.dumps({"User-Agent": UA, "Referer": HOST + "/"})
         if id and ".m3u8" in id:
-            return {"url": id, "header": hdr}
+            return {"parse": 0, "url": id, "header": hdr}
         d = self.detailContent([id])
         if d and d.get("list"):
             urls = d["list"][0].get("vod_play_url", "").split("$$$")
@@ -300,7 +300,7 @@ class Spider(_Base):
                 first = urls[0]
                 if "$" in first:
                     first = first.split("$", 1)[1]
-                return {"url": first, "header": hdr}
+                return {"parse": 0, "url": first, "header": hdr}
         return {"url": ""}
 
     def searchContent(self, key, quick=False, pg=1):

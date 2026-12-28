@@ -20,7 +20,7 @@ except ImportError:
     class Spider:
         def fetch(self, url, headers=None, **kw):
             kw.pop('timeout', None)
-            r = rq.get(url, headers=headers, timeout=15, **kw)
+            r = rq.get(url, headers=headers, timeout=8, **kw)
             r.encoding = 'utf-8'
             return r
 
@@ -127,7 +127,7 @@ class Spider(Spider):
             time.sleep(wait)
         self._last_req = time.time()
 
-    def _get(self, url, timeout=15, tries=2):
+    def _get(self, url, timeout=8, tries=2):
         for i in range(tries):
             try:
                 self._throttle()
@@ -466,7 +466,7 @@ class Spider(Spider):
 
             html = self._get("%s/vodhtml/%s.html" % (HOST, vid))
             if not html:
-                return {"list": []}
+                return {"list": [{"vod_id": str(vid), "vod_name": str(vid), "vod_pic": "", "vod_play_from": "默认", "vod_play_url": "播放$" + str(vid)}]}
 
             detail = self._s(html, r'<div class="stui-content__detail">([\s\S]*?)<div class="play-btn') \
                 or self._s(html, r'<div class="stui-content__detail">([\s\S]{0,4000})')

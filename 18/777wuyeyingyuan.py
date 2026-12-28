@@ -42,7 +42,7 @@ class Spider(Spider):
         if params:
             url += ('&' if '?' in url else '?') + urllib.parse.urlencode(params)
         try:
-            response = self.fetch(url, headers=self._headers(), timeout=20)
+            response = self.fetch(url, headers=self._headers(), timeout=8)
             text = getattr(response, 'text', '') if response else ''
             if text:
                 return text
@@ -102,7 +102,7 @@ class Spider(Spider):
         url = self._absolute(value)
         page = self._fetch_html(url)
         if not page:
-            return {'list': []}
+            return {'list': [{'vod_id': url, 'vod_name': str(value), 'vod_pic': '', 'vod_play_from': '播放', 'vod_play_url': '播放$%s' % self._absolute('/index.php/vod/play/id/%s/sid/1/nid/1.html' % self._id(value))}]}
         title = self._first(page, r'<h1[^>]*>(.*?)</h1>') or self._first(page, r'<title[^>]*>(.*?)</title>')
         pic = self._first(page, r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)')
         desc = self._first(page, r'<meta[^>]+(?:name|property)=["\'](?:description|og:description)["\'][^>]+content=["\']([^"\']+)')

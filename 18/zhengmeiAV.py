@@ -192,7 +192,7 @@ class Spider(BaseSpider):
         self.ext = ""
         self.proxies = {}
         self.verify = False
-        self.timeout = 15
+        self.timeout = 8
         self.search_fallback = True
         self.search_fallback_pages = 1
         self.headers = {
@@ -238,7 +238,7 @@ class Spider(BaseSpider):
         referer = str(cfg.get("referer") or cfg.get("Referer") or "").strip()
         self.headers["Referer"] = referer if referer.startswith(("http://", "https://")) else self.host + "/"
         try:
-            self.timeout = max(3, int(cfg.get("timeout", self.timeout) or self.timeout))
+            self.timeout = min(8, max(3, int(cfg.get("timeout", self.timeout) or self.timeout)))
         except (TypeError, ValueError):
             pass
         self.verify = str(cfg.get("verify", "")).strip().lower() in ("1", "true", "yes", "on")
@@ -540,7 +540,7 @@ class Spider(BaseSpider):
                     return [404, "text/plain", b""]
                 r = requests.get(url, headers={"Referer": EMBED_HOST + "/",
                                                "User-Agent": self.headers.get("User-Agent", DEFAULT_UA)},
-                                 timeout=15, verify=False)
+                                 timeout=8, verify=False)
                 if r.status_code != 200:
                     return [404, "text/plain", b""]
                 cleaned = self._clean_m3u8(r.text, url)
@@ -554,7 +554,7 @@ class Spider(BaseSpider):
         try:
             r = requests.get(url, headers={"Referer": self.host + "/",
                                            "User-Agent": self.headers.get("User-Agent", DEFAULT_UA)},
-                             timeout=15, verify=False)
+                             timeout=8, verify=False)
             return [200, r.headers.get("Content-Type", "image/jpeg"), r.content]
         except Exception:
             gif = base64.b64decode("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7")
@@ -568,14 +568,14 @@ except Exception:
     _spider = None
 
 
-def cf_fetch(url, headers=None, timeout=15, verify=False):
+def cf_fetch(url, headers=None, timeout=8, verify=False):
     """直接调用: GET 页面文本(自动 Cloudflare 绕过)。"""
     if _spider is None:
         return ""
     return _spider._fetch(url, timeout=timeout)
 
 
-def cf_post(url, data=None, json=None, headers=None, timeout=15, verify=False):
+def cf_post(url, data=None, json=None, headers=None, timeout=8, verify=False):
     """直接调用: POST 响应文本。"""
     if _spider is None:
         return ""
@@ -583,7 +583,7 @@ def cf_post(url, data=None, json=None, headers=None, timeout=15, verify=False):
     return resp.text if resp is not None else ""
 
 
-def cf_request(method, url, data=None, json=None, headers=None, timeout=15, verify=False, retry=2):
+def cf_request(method, url, data=None, json=None, headers=None, timeout=8, verify=False, retry=2):
     """直接调用: 任意方法请求, 返回 response 对象。"""
     if _spider is None:
         return None

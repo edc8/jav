@@ -137,7 +137,7 @@ class Spider(SpiderBase):
         }
         try:
             req = urllib.request.Request(safe_url, headers=headers)
-            with self.opener.open(req, timeout=12) as resp:
+            with self.opener.open(req, timeout=8) as resp:
                 raw = resp.read()
                 if raw.startswith(b"\x1f\x8b"):
                     raw = gzip.decompress(raw)

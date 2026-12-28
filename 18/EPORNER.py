@@ -21,7 +21,7 @@ class Spider(Spider):
             'Referer': self.host + '/',
             'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8'
         }
-        self.timeout = 10
+        self.timeout = 8
         self.retries = 2
         self.cookies = {"EPRNS": "1"}
 

@@ -276,7 +276,7 @@ class Spider(SpiderBase):
             "Connection": "keep-alive",
         }
 
-    def _fetch_text(self, url, referer=None, timeout=12):
+    def _fetch_text(self, url, referer=None, timeout=8):
         if not requests:
             return ""
         try:

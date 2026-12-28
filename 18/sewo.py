@@ -98,7 +98,7 @@ class _ProxyHandler(BaseHTTPRequestHandler):
                 "Referer": qs.get("ref", ["https://sewo.my/"])[0],
                 "Accept": "*/*",
             }
-            resp = requests.get(target, headers=headers, timeout=15, stream=True)
+            resp = requests.get(target, headers=headers, timeout=8, stream=True)
             content_type = resp.headers.get("Content-Type", "application/vnd.apple.mpegurl")
 
             body = resp.content
@@ -436,7 +436,7 @@ class Spider(SpiderBase):
             url = vod_id if vod_id.startswith("/") else f"/s/{vod_id}"
         html = self.fetch(url)
         if not html:
-            return {"list": []}
+            return {"list": [{"vod_id": str(url), "vod_name": str(url), "vod_pic": "", "vod_play_from": "在线播放", "vod_play_url": "正片$" + str(url)}]}
 
         soup = BeautifulSoup(html, "html.parser")
         # 标题

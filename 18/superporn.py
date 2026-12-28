@@ -34,10 +34,10 @@ class PersistentHTTPSHandler(urllib.request.HTTPSHandler):
         host = req.host
         conn = self._pool.get(host)
         if conn is None or conn.sock is None:
-            conn = http.client.HTTPSConnection(host, context=self._context, timeout=20)
+            conn = http.client.HTTPSConnection(host, context=self._context, timeout=8)
             self._pool[host] = conn
         try:
-            return self.do_open(lambda h, timeout=20: conn, req)
+            return self.do_open(lambda h, timeout=8: conn, req)
         except Exception:
             self._pool.pop(host, None)
             return super(PersistentHTTPSHandler, self).https_open(req)
@@ -192,7 +192,7 @@ class Spider(SpiderBase):
                 "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
                 "Connection": "keep-alive"
             })
-            with self.opener.open(req, timeout=15) as resp:
+            with self.opener.open(req, timeout=8) as resp:
                 resp.read()
             self._warmed_up = True
         except Exception:
@@ -220,7 +220,7 @@ class Spider(SpiderBase):
         for attempt in range(retry):
             try:
                 req = urllib.request.Request(target_url, headers=headers)
-                with self.opener.open(req, timeout=20) as resp:
+                with self.opener.open(req, timeout=8) as resp:
                     code = resp.getcode()
                     final_url = resp.geturl()
                     raw = resp.read()

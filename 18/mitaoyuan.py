@@ -224,7 +224,7 @@ class Spider(BaseSpider):
             vod_id = vod_id.split("|$|")[0]
         html = self._fetch_decoded(f"{self.host}/index.php/vod/detail/id/{vod_id}.html")
         if not html:
-            return {"list": []}
+            return {"list": [{"vod_id": str(vod_id), "vod_name": str(vod_id), "vod_pic": "", "vod_play_from": "在线播放", "vod_play_url": "正片$" + str(f"{self.host}/index.php/vod/play/id/{vod_id}/sid/1/nid/1.html")}]}
         title = ""
         title_match = re.search(r'<title>([^<]*)</title>', html)
         if title_match:

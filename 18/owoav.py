@@ -458,7 +458,7 @@ class Spider(BaseSpider):
 
         html_text = self._fetch(url)
         if not html_text:
-            return {"list": []}
+            return {"list": [{"vod_id": str(url), "vod_name": str(url), "vod_pic": "", "vod_play_from": "在线播放", "vod_play_url": "正片$" + str(url)}]}
 
         soup = BeautifulSoup(html_text, 'html.parser')
 

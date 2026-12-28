@@ -14,7 +14,7 @@ except ImportError:
         def fetch(self, url, headers=None, **kw):
             import requests as rq
             kw.pop('timeout', None)
-            r = rq.get(url, headers=headers, timeout=15, **kw)
+            r = rq.get(url, headers=headers, timeout=8, **kw)
             r.encoding = 'utf-8'
             return r
 
@@ -38,7 +38,7 @@ class Spider(Spider):
             return
         for d in HOSTS:
             try:
-                r = self.fetch(d + '/zh/', headers={"User-Agent": UA}, timeout=10000)
+                r = self.fetch(d + '/zh/', headers={"User-Agent": UA}, timeout=8)
                 u = getattr(r, 'url', '') or ''
                 m = re.match(r'(https?://[^/]+)', u)
                 if m:
@@ -56,7 +56,7 @@ class Spider(Spider):
         if _CATS:
             return _CATS
         try:
-            r = self.fetch(f"{HOST}/zh/categories/", headers={"User-Agent": UA}, timeout=20000)
+            r = self.fetch(f"{HOST}/zh/categories/", headers={"User-Agent": UA}, timeout=8)
             h = r.text if hasattr(r, 'text') else str(r)
             cats, seen = [], set()
             for m in re.finditer(r'href="[^"]*/zh/categories/([a-z0-9-]+)/"[^>]*title="([^"]+)"', h):
@@ -82,7 +82,7 @@ class Spider(Spider):
 
     def homeVideoContent(self):
         try:
-            r = self.fetch(f"{HOST}/zh/latest-updates/", headers={"User-Agent": UA}, timeout=30000)
+            r = self.fetch(f"{HOST}/zh/latest-updates/", headers={"User-Agent": UA}, timeout=8)
             h = r.text if hasattr(r, 'text') else str(r)
             return {"list": self._items(h)}
         except:
@@ -96,7 +96,7 @@ class Spider(Spider):
             pass
         try:
             url = f"{HOST}/zh/categories/{tid}/" if pn <= 1 else f"{HOST}/zh/categories/{tid}/{pn}/"
-            r = self.fetch(url, headers={"User-Agent": UA}, timeout=30000)
+            r = self.fetch(url, headers={"User-Agent": UA}, timeout=8)
             h = r.text if hasattr(r, 'text') else str(r)
             items = self._items(h)
             return {
@@ -119,20 +119,20 @@ class Spider(Spider):
             if self._sess is None:
                 self._sess = requests.Session()
                 self._sess.headers.update({"User-Agent": UA})
-            r = self._sess.get(f"{HOST}/zh/videos/{vid}/x/", headers={"User-Agent": UA}, timeout=30000)
+            r = self._sess.get(f"{HOST}/zh/videos/{vid}/x/", headers={"User-Agent": UA}, timeout=8)
             h = r.text if hasattr(r, 'text') else str(r)
             srcs = re.findall(r"<source src='([^']+)'[^>]*label=\"([^\"]+)\"", h)
             if srcs:
                 ck = '; '.join(f"{k}={v}" for k, v in self._sess.cookies.items())
                 self._pinfo = (vid, srcs, ck, time.time())
         except:
-            return {"list": []}
+            return {"list": [{"vod_id": vid, "vod_name": vid, "vod_pic": "", "vod_play_from": "FullHD", "vod_play_url": "播放$%s/zh/videos/%s/" % (HOST, vid)}]}
         h1 = re.search(r'<h1[^>]*>(.*?)</h1>', h, re.S)
         name = re.sub(r'<[^>]+>', '', h1.group(1)).strip() if h1 else ""
         name = re.sub(r'\s*/\s*\d{2}\.\d{2}\.\d{4}\s*$', '', name).strip()
         srcs = re.findall(r"<source src='([^']+)'[^>]*label=\"([^\"]+)\"", h)
         if not srcs or not name:
-            return {"list": []}
+            return {"list": [{"vod_id": vid, "vod_name": name or vid, "vod_pic": "", "vod_play_from": "FullHD", "vod_play_url": "播放$%s/zh/videos/%s/" % (HOST, vid)}]}
         srcs = [(u, '1080p' if l == '2160p' else l) for u, l in srcs]
         srcs.sort(key=lambda x: -(int(re.sub(r'\D', '', x[1]) or 0)))
         desc = re.search(r'property="og:description" content="([^"]+)"', h)
@@ -167,7 +167,7 @@ class Spider(Spider):
             pass
         try:
             url = f"{HOST}/zh/search/{quote(key)}/" if pn <= 1 else f"{HOST}/zh/search/{quote(key)}/{pn}/"
-            r = self.fetch(url, headers={"User-Agent": UA}, timeout=30000)
+            r = self.fetch(url, headers={"User-Agent": UA}, timeout=8)
             h = r.text if hasattr(r, 'text') else str(r)
             return {"list": self._items(h)}
         except:
@@ -186,7 +186,7 @@ class Spider(Spider):
             pinfo = self._pinfo
             if not pinfo or pinfo[0] != vid or (pinfo[3] and (time.time() - pinfo[3]) > 60):
                 try:
-                    r = self._sess.get(f"{HOST}/zh/videos/{vid}/x/", timeout=20000)
+                    r = self._sess.get(f"{HOST}/zh/videos/{vid}/x/", timeout=8)
                     h = r.text if hasattr(r, 'text') else str(r)
                     srcs = re.findall(r"<source src='([^']+)'[^>]*label=\"([^\"]+)\"", h)
                     if srcs:

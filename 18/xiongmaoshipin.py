@@ -39,7 +39,7 @@ class Spider(_BaseSpider):
         if requests is None:
             return {}
         try:
-            res = requests.post(API + path, headers=headerx, json=data, timeout=15)
+            res = requests.post(API + path, headers=headerx, json=data, timeout=8)
             res.encoding = "utf-8"
             out = json.loads(res.text)
             return out if isinstance(out, dict) else {}

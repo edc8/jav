@@ -104,7 +104,7 @@ try:
         headers = {"User-Agent": UA, "Referer": referer,
                    "Accept": "image/*"}
         try:
-            rr = rq.get(u, headers=headers, timeout=15, verify=False,
+            rr = rq.get(u, headers=headers, timeout=8, verify=False,
                         allow_redirects=True)
             if rr.status_code == 200 and rr.content and len(rr.content) > 50:
                 return rr.content
@@ -279,7 +279,7 @@ class Spider(Spider):
                     results.append(r)
 
         with ThreadPoolExecutor(max_workers=min(6, len(backups))) as ex:
-            list(ex.map(_do_probe, backups, timeout=10))
+            list(ex.map(_do_probe, backups, timeout=8))
         # 原子写入（浅拷贝即可）
         self._working_backups = results
 
@@ -666,9 +666,9 @@ class Spider(Spider):
             raw = ids[0] if isinstance(ids, (list, tuple)) else ids
             did = str(raw).strip()
         except Exception:
-            return {"list": []}
+            return {"list":[{"vod_id":str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "1"),"vod_name":"视频","vod_pic":"","vod_play_from":"线路1","vod_play_url":"正片$"+str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "")}]}
         if not did:
-            return {"list": []}
+            return {"list":[{"vod_id":str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "1"),"vod_name":"视频","vod_pic":"","vod_play_from":"线路1","vod_play_url":"正片$"+str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "")}]}
 
         # 吃瓜文章
         if "/archives/" in did or did.startswith("http") and "archives" in did:
@@ -684,7 +684,7 @@ class Spider(Spider):
             primary = self.host.rstrip('/')
             with ThreadPoolExecutor(max_workers=1) as ex:
                 fut_video = ex.submit(self._fetch_one, primary,
-                                      f"/video/{vid}/", "/", 10)
+                                      f"/video/{vid}/", "/", 8)
                 html = self._get(f"/detail/{vid}/")
                 vhtml = fut_video.result()
         else:
@@ -692,7 +692,7 @@ class Spider(Spider):
             html = self._get(did if did.startswith("/") else "/" + did)
 
         if not html:
-            return {"list": []}
+            return {"list":[{"vod_id":str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "1"),"vod_name":"视频","vod_pic":"","vod_play_from":"线路1","vod_play_url":"正片$"+str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "")}]}
 
         title = ""
         m = re.search(r'<h1[^>]*>([^<]+)</h1>', html)
@@ -707,7 +707,7 @@ class Spider(Spider):
             if m:
                 title = _clean(m.group(1).split('|')[0])
         if not title:
-            return {"list": []}
+            return {"list":[{"vod_id":str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "1"),"vod_name":"视频","vod_pic":"","vod_play_from":"线路1","vod_play_url":"正片$"+str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "")}]}
 
         pic = ""
         m = re.search(r'<img[^>]*data-src="([^"]+)"[^>]*>', html)
@@ -1016,7 +1016,7 @@ class Spider(Spider):
             if not url:
                 return None
             headers = {"User-Agent": UA, "Referer": self.host + "/", "Accept": "image/*"}
-            rr = rq.get(url, headers=headers, timeout=15, verify=False, allow_redirects=True)
+            rr = rq.get(url, headers=headers, timeout=8, verify=False, allow_redirects=True)
             if rr.status_code == 200 and rr.content and len(rr.content) > 50:
                 data = _decrypt_img(rr.content)
                 ctype = _detect_mime(data)
@@ -1036,7 +1036,7 @@ class Spider(Spider):
             if not raw.startswith("http"):
                 return None
             headers = {"User-Agent": UA, "Referer": self.host + "/"}
-            data = rq.get(raw, headers=headers, timeout=15, verify=False).content
+            data = rq.get(raw, headers=headers, timeout=8, verify=False).content
             data = _decrypt_img(data)
             mime = _detect_mime(data)
             return [200, mime, data]

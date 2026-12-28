@@ -101,7 +101,7 @@ class Spider(BaseSpider):
             super().__init__()
         except Exception:
             pass
-        self.timeout = 20
+        self.timeout = 8
         self.speed_probe_timeout = 3
         self.speed_probe = True
         self.dynamic_tags = True

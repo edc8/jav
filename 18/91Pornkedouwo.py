@@ -169,7 +169,7 @@ class Spider(BaseSpider):
                 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
                 'Referer': self.host + '/',
             }
-            r = self.session.get(url, headers=headers, timeout=15, stream=True)
+            r = self.session.get(url, headers=headers, timeout=8, stream=True)
             if r.status_code != 200:
                 return [r.status_code, 'text/plain', 'proxy error']
             ct = r.headers.get('Content-Type', 'application/octet-stream')
@@ -216,7 +216,7 @@ class Spider(BaseSpider):
             try:
                 if attempt > 0:
                     time.sleep(random.uniform(1, 2))
-                r = self.session.get(url, headers=self._get_headers(referer), timeout=30)
+                r = self.session.get(url, headers=self._get_headers(referer), timeout=8)
                 r.encoding = 'utf-8'
                 if r.status_code == 200:
                     return r.text

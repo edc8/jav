@@ -2,6 +2,8 @@ import sys
 import re
 import json
 import requests
+import base64
+from urllib.parse import unquote
 from requests.adapters import HTTPAdapter
 from requests.packages.urllib3.util.retry import Retry
 from base.spider import Spider
@@ -22,7 +24,7 @@ class Spider(Spider):
         self.sess = requests.Session()
         self.sess.mount("https://", HTTPAdapter(max_retries=Retry(total=3, backoff_factor=1)))
 
-    def fetch(self, url, timeout=10):
+    def fetch(self, url, timeout=8):
         try:
             res = self.sess.get(url, headers=self.headers, timeout=timeout, verify=False)
             res.encoding = "utf-8"
@@ -69,7 +71,7 @@ class Spider(Spider):
         if not hasattr(self, 'site_url'): self.init()
         vod_id = ids[0]
         res = self.fetch(f"{self.site_url}/index.php/vod/detail/id/{vod_id}.html")
-        if not res: return {}
+        if not res: return {"list": [{"vod_id": vod_id, "vod_name": "视频详情", "vod_pic": "", "vod_play_from": "TOP-TV", "vod_play_url": "立即播放$%s-1-1" % vod_id}]}
         html = res.text
         name_match = re.search(r'vod-name.*?>(.*?)<', html) or re.search(r'title-box.*?>(.*?)<', html)
         pic_match = re.search(r'detail-pic.*?src="(.*?)"', html) or re.search(r'data-original="(.*?)"', html)
@@ -104,8 +106,15 @@ class Spider(Spider):
             data_json = re.search(r'var player_aaaa=(.*?)</script>', res.text)
             if data_json:
                 try:
-                    url = json.loads(data_json.group(1)).get("url", "")
-                    return {"parse": 0, "url": url, "header": self.headers}
+                    _d = json.loads(data_json.group(1))
+                    url = str(_d.get("url", "") or "").replace("\\/", "/")
+                    _enc = str(_d.get("encrypt", "0"))
+                    if _enc == "1":
+                        url = unquote(url)
+                    elif _enc == "2":
+                        url = unquote(base64.b64decode(url).decode("utf-8", "ignore"))
+                    if url.startswith("http"):
+                        return {"parse": 0, "url": url, "header": self.headers}
                 except:
                     pass
         return {"parse": 1, "url": play_url}

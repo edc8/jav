@@ -224,7 +224,7 @@ class Spider(SpiderBase):
 
             try:
                 req = urllib.request.Request(target_url, headers=headers)
-                with self.opener.open(req, timeout=12) as resp:
+                with self.opener.open(req, timeout=8) as resp:
                     code = resp.getcode()
                     if code != 200:
                         continue

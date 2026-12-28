@@ -94,7 +94,7 @@ class Spider(_BaseSpider):
         self.host = "https://xn--0809-kb2g560h.jpsn47.top/jpsn"
         self.name = "极品少女_JPSN"
         self.ext = ""
-        self.timeout = 15
+        self.timeout = 8
         self.verify = False
         self.proxies = {}
         self.search_fallback = True
@@ -176,7 +176,7 @@ class Spider(_BaseSpider):
         else:
             self.headers["Referer"] = self.host + "/"
         try:
-            self.timeout = max(3, int(cfg.get("timeout", self.timeout) or self.timeout))
+            self.timeout = min(8, max(3, int(cfg.get("timeout", self.timeout) or self.timeout)))
         except (ValueError, TypeError):
             pass
         self.verify = self._as_bool(cfg.get("verify"), False)

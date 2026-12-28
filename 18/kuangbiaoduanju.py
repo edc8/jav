@@ -15,7 +15,7 @@ class Spider(Spider):
     def _api(self,name,data=None):
         try:
             url=self.host+"/api/trpc/"+name+("?input="+self._enc(data) if data is not None else "")
-            return self.session.get(url,headers=self.headers,timeout=12).json().get("result",{}).get("data",{}).get("json",{})
+            return self.session.get(url,headers=self.headers,timeout=8).json().get("result",{}).get("data",{}).get("json",{})
         except Exception:return {} if data is not None else []
     def _fix(self,u):return self.host+u if u and u.startswith("/") else u or ""
     def _img_min(self,u):
@@ -120,7 +120,7 @@ class Spider(Spider):
         vid,ep,eid=(str(id).split("/")+["1",""])[:3];url="";html=""
         if eid:url="https://raw.shorttv.online/uploads/direct/"+eid+"/video.mp4"
         if not url:
-            try:html=self.session.get(self.host+"/zh/watch/"+vid+"/"+ep,headers={"User-Agent":self.headers["User-Agent"],"Referer":self.host+"/zh/watch/"+vid+"/"+ep},timeout=12).text
+            try:html=self.session.get(self.host+"/zh/watch/"+vid+"/"+ep,headers={"User-Agent":self.headers["User-Agent"],"Referer":self.host+"/zh/watch/"+vid+"/"+ep},timeout=8).text
             except Exception:pass
             url=self._media(html)
         if not url:

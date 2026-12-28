@@ -113,7 +113,7 @@ class Spider(SpiderBase):
 
             try:
                 req = urllib.request.Request(target_url, headers=headers)
-                with self.opener.open(req, timeout=12) as resp:
+                with self.opener.open(req, timeout=8) as resp:
                     code = resp.getcode()
                     if code != 200:
                         continue
@@ -256,6 +256,25 @@ class Spider(SpiderBase):
             "list": vods
         }
 
+    def _decode_player(self, html_text):
+        # player_aaaa encrypt: 0=明文 1=URL编码 2=base64+URL编码; 兼容转义斜杠
+        m = re.search(r'player_aaaa\s*=\s*(\{.*?\})\s*(?:;|</script>)', html_text or "", re.S)
+        if m:
+            try:
+                data = json.loads(m.group(1))
+                u = str(data.get("url") or "").replace("\\/", "/")
+                enc = str(data.get("encrypt") or "0")
+                if enc == "2" and u:
+                    u = base64.b64decode(u).decode("utf-8", "ignore")
+                if enc in ("1", "2") and u:
+                    u = urllib.parse.unquote(u)
+                if ".m3u8" in u or ".mp4" in u:
+                    return u
+            except Exception:
+                pass
+        m = re.search(r'"url"\s*:\s*"(https?:\\/\\/[^"]+\.m3u8[^"]*)"', html_text or "")
+        return m.group(1).replace("\\/", "/") if m else ""
+
     def detailContent(self, ids):
         raw_id = self._list(ids)[0] if self._list(ids) else ""
         if not raw_id:
@@ -280,15 +299,7 @@ class Spider(SpiderBase):
         t_m = re.search(r'<h1[^>]*>([\s\S]*?)</h1>', html_text, re.I)
         vod_title = re.sub(r'<[^>]+>', '', t_m.group(1)).strip() if t_m else "精彩视频"
 
-        final_stream = ""
-        m = re.search(r'player_aaaa\s*=\s*\{.*?"url"\s*:\s*"([^"]+)".*?\}', html_text)
-        if m:
-            final_stream = m.group(1).replace("\\/", "/")
-
-        if not final_stream or not (".m3u8" in final_stream or ".mp4" in final_stream):
-            m2 = re.search(r'"url"\s*:\s*"(https?:\\/\\/[^"]+\.m3u8[^"]*)"', html_text)
-            if m2:
-                final_stream = m2.group(1).replace("\\/", "/")
+        final_stream = self._decode_player(html_text)
 
         if not final_stream:
             box_m = re.search(r'<div[^>]*class=["\'][^"\']*stui-player__video[^"\']*["\'][^>]*>([\s\S]*?)</div>', html_text, re.I)
@@ -323,11 +334,9 @@ class Spider(SpiderBase):
         if not self.isVideoFormat(url):
             res = self._fetch_safe(url)
             html = res.get("text", "")
-            m = re.search(r'"url"\s*:\s*"([^"]+)"', html)
-            if m:
-                clean_u = m.group(1).replace("\\/", "/")
-                if ".m3u8" in clean_u or ".mp4" in clean_u:
-                    url = clean_u
+            clean_u = self._decode_player(html)
+            if clean_u:
+                url = clean_u
 
         play_headers = {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
@@ -336,7 +345,7 @@ class Spider(SpiderBase):
         }
 
         return {
-            "parse": 0,
+            "parse": 0 if self.isVideoFormat(url) else 1,
             "playUrl": "",
             "url": url,
             "header": json.dumps(play_headers)

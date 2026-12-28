@@ -101,7 +101,7 @@ class Spider(SpiderBase):
             if referer:
                 headers["Referer"] = referer
             req = urllib.request.Request(url, headers=headers)
-            with self.opener.open(req, timeout=10) as resp:
+            with self.opener.open(req, timeout=8) as resp:
                 self._last_url = resp.geturl()
                 data = resp.read()
                 if resp.headers.get("Content-Encoding") == "gzip":
@@ -140,25 +140,29 @@ class Spider(SpiderBase):
             if vid not in title_map:
                 title_map[vid] = m.group(2).strip()
 
+        # 以标题链接为准(同风月阁探站结构: 封面链接空文字+h6标题链接),
+        # 封面只在条目附近找, 找不到不丢条目
         seen = set()
-        for m in re.finditer(r'<a\s+[^>]*href="/(\d+)\.html"[^>]*>', html):
+        for m in re.finditer(r'<a\s+[^>]*href="/(\d+)\.html"[^>]*>([^<]+)</a>', html):
             vid = m.group(1)
-            if vid in seen:
-                continue
-            tag = m.group(0)
-            cover_m = re.search(r"background-image:\s*url\(['\"]?([^'\")]+)", tag)
-            if not cover_m:
+            title = m.group(2).strip()
+            if vid in seen or not title:
                 continue
             seen.add(vid)
-            
-            title = title_map.get(vid, "正片视频")
+            window = html[max(0, m.start() - 900):m.start() + 300]
+            cover_m = None
+            for cm in re.finditer(r"background-image:\s*url\(['\"]?([^'\")]+)", window):
+                cover_m = cm
+            pic = cover_m.group(1) if cover_m else ""
+            if not pic:
+                im = re.search(r'<img[^>]+(?:data-original|data-src|src)=["\']([^"\']+)', window)
+                pic = im.group(1) if im else ""
             clean_url = self._url("/%s.html" % vid)
             safe_id = "v_" + base64.urlsafe_b64encode(clean_url.encode("utf-8")).decode("utf-8").rstrip("=")
-
             result.append({
                 "vod_id": safe_id,
                 "vod_name": self._unesc(title),
-                "vod_pic": cover_m.group(1),
+                "vod_pic": self._abs(pic) if pic else "",
                 "vod_remarks": "高清正片",
             })
         return result
@@ -205,6 +209,17 @@ class Spider(SpiderBase):
                     return self._abs(u)
             except Exception:
                 pass
+        cands = []
+        for bm in re.finditer(r'["\']([A-Za-z0-9+/=_-]{40,})["\']', text):
+            try:
+                dec = base64.b64decode(bm.group(1) + "=" * (-len(bm.group(1)) % 4)).decode("utf-8", "ignore")
+            except Exception:
+                continue
+            if ".m3u8" in dec and dec.startswith("http"):
+                cands.append(dec.strip())
+        if cands:
+            cands.sort(key=lambda u: ("abc90.com" not in u, -len(u)))
+            return self._abs(cands[0])
         for pat in (
             r"rawUrl\s*=\s*['\"]([^'\"]+\.m3u8[^'\"]*)['\"]",
             r'["\'](https?://[^"\']+\.m3u8[^"\']*)["\']',
@@ -288,6 +303,11 @@ class Spider(SpiderBase):
 
                 html = self._get(detail_url, referer=self.siteUrl + "/")
                 if not html:
+                    result.append({
+                        "vod_id": str(raw_item), "vod_name": "正片视频", "vod_pic": "",
+                        "vod_play_from": "高清线路",
+                        "vod_play_url": "正片高清$" + self._resolve_play_url(detail_url, ""),
+                    })
                     continue
 
                 title = ""

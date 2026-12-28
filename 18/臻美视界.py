@@ -224,7 +224,7 @@ class Spider(SpiderBase):
 
         try:
             req = urllib.request.Request(target_url, headers=headers)
-            with self.opener.open(req, timeout=15) as resp:
+            with self.opener.open(req, timeout=8) as resp:
                 code = resp.getcode()
                 raw = resp.read()
                 if raw.startswith(b"\x1f\x8b"):

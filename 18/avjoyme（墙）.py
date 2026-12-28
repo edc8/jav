@@ -258,6 +258,6 @@ class Spider(BaseSpider):
         import requests
         if headers is None:
             headers = self.headers
-        rsp = requests.get(url, headers=headers, timeout=15, verify=False)
+        rsp = requests.get(url, headers=headers, timeout=8, verify=False)
         rsp.encoding = 'utf-8'
         return rsp

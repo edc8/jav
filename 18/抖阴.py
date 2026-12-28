@@ -53,7 +53,7 @@ class Spider(Spider):
         main_domain = ""
         backup_domain = ""
         try:
-            r = requests.get(self.publish_url, headers=headers, timeout=10, verify=False)
+            r = requests.get(self.publish_url, headers=headers, timeout=8, verify=False)
             if r.status_code == 200:
                 html = r.text
                 m = re.search(r"var\s+mainDomain\s*=\s*'([^']+)'", html)
@@ -86,7 +86,7 @@ class Spider(Spider):
         if not self.host and not url.startswith("http"):
             return ""
         try:
-            r = self.session.get(url, headers=self.headers, timeout=15, verify=False)
+            r = self.session.get(url, headers=self.headers, timeout=8, verify=False)
             if r.status_code == 200:
                 return r.text
         except:
@@ -734,7 +734,7 @@ class Spider(Spider):
                 url = self._d64(param.get("url", ""))
                 if not url:
                     return [404, "text/plain", "", ""]
-                res = requests.get(url, headers=self.headers, timeout=10, verify=False)
+                res = requests.get(url, headers=self.headers, timeout=8, verify=False)
                 if res.status_code == 200:
                     data = self.decrypt_image(res.content)
                     ext = self.detect_extension(data)

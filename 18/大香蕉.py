@@ -9,7 +9,7 @@ try:
     from base.spider import Spider as BaseSpider
 except Exception:
     class BaseSpider(object):
-        def fetch(self, url, headers=None, timeout=10):
+        def fetch(self, url, headers=None, timeout=8):
             import requests, urllib3
             urllib3.disable_warnings()
             return requests.get(url, headers=headers, timeout=timeout, verify=False, allow_redirects=True)
@@ -49,7 +49,7 @@ class Spider(BaseSpider):
             return self.host
         hosts = [self.latest_hint]
         try:
-            r = self.req(self.permanent + '/', timeout=12)
+            r = self.req(self.permanent + '/', timeout=8)
             final = getattr(r, 'url', '') or ''
             if final: hosts.insert(0, final.rstrip('/'))
             txt = self.textOf(r)
@@ -67,7 +67,7 @@ class Spider(BaseSpider):
             if h and h not in seen: seen.append(h)
         for h in seen:
             try:
-                r = self.req(h + '/', timeout=10)
+                r = self.req(h + '/', timeout=8)
                 txt = self.textOf(r)
                 final = (getattr(r,'url','') or h).rstrip('/')
                 if getattr(r,'status_code',0) == 200 and ('/index.php/vod/type/id/' in txt or '/index.php/vod/detail/id/' in txt):
@@ -87,7 +87,7 @@ class Spider(BaseSpider):
             return
         try:
             host = self.getHost(force=force)
-            txt = self.htmlRaw(host + '/', timeout=12)
+            txt = self.htmlRaw(host + '/', timeout=8)
             classes, seen = [], set()
             for href, tid, name in re.findall(r'href=["\']([^"\']*?/index\.php/vod/type/id/(\d+)\.html)["\'][^>]*>([\s\S]{0,120}?)</a>', txt, re.I):
                 nm = self.clean(name)
@@ -191,11 +191,11 @@ class Spider(BaseSpider):
         except Exception as e:
             self.log('列表解析失败 %s %s' % (url, e)); return []
 
-    def req(self, url, timeout=15):
+    def req(self, url, timeout=8):
         # 避免真实 Jar 环境 BaseSpider.fetch 的 SSL/连接策略影响，站点请求直接关闭证书校验
         return requests.get(url, headers=self.headers, timeout=timeout, verify=False, allow_redirects=True)
 
-    def htmlRaw(self, url, timeout=15):
+    def htmlRaw(self, url, timeout=8):
         r = self.req(url, timeout=timeout)
         return self.textOf(r)
     def textOf(self, r):

@@ -38,7 +38,7 @@ class _ProxyHandler(BaseHTTPRequestHandler):
             r = _proxy_session.get(real_url, headers={
                 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
                 'Referer': 'https://wknd.sjzstv.sbs/'
-            }, timeout=20, verify=False)
+            }, timeout=8, verify=False)
             ct = r.headers.get('Content-Type', 'image/jpeg')
             self.send_response(200)
             self.send_header('Content-Type', ct)
@@ -179,7 +179,7 @@ class Spider(BaseSpider):
         if path:
             url = f'{self.HOST}{path}' if path.startswith('/') else f'{self.HOST}/{path}'
         try:
-            r = self.session.get(url, params=params, headers=self._get_headers(), timeout=15)
+            r = self.session.get(url, params=params, headers=self._get_headers(), timeout=8)
             r.raise_for_status()
             return r.text
         except Exception as e:

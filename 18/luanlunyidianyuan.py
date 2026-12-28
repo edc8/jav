@@ -48,7 +48,7 @@ class Spider(Spider):
     def _fetch(self, url, retries=2):
         for i in range(retries + 1):
             try:
-                r = self.session.get(url, timeout=15, allow_redirects=True)
+                r = self.session.get(url, timeout=8, allow_redirects=True)
                 r.encoding = 'utf-8'
                 if r.status_code == 200 and len(r.text) > 500: return r.text
             except: pass

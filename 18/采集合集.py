@@ -224,7 +224,7 @@ class Spider(Spider):
         except: return {"list": []}
 
     def detailContent(self, array):
-        if not array: return {"list": []}
+        if not array: return {"list":[{"vod_id":str((array[0] if isinstance(array,(list,tuple)) and array else array) or "1"),"vod_name":"视频","vod_pic":"","vod_play_from":"线路1","vod_play_url":"正片$"+str((array[0] if isinstance(array,(list,tuple)) and array else array) or "")}]}
         v_id = str(array[0])
         if v_id in self.memory_cache: return self.memory_cache[v_id]
         try:
@@ -238,7 +238,7 @@ class Spider(Spider):
                 self.memory_cache[v_id] = res
                 return res
         except: pass
-        return {"list": []}
+        return {"list":[{"vod_id":str((array[0] if isinstance(array,(list,tuple)) and array else array) or "1"),"vod_name":"视频","vod_pic":"","vod_play_from":"线路1","vod_play_url":"正片$"+str((array[0] if isinstance(array,(list,tuple)) and array else array) or "")}]}
 
     def searchContent(self, key, quick, pg="1"):
         if not key: return {"list": []}

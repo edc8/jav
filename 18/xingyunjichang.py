@@ -115,10 +115,10 @@ class Spider(BaseSpider):
             url = f'{self.host}/movie/index{vid}.html'
             res = self.fetch(url, headers=self.headers)
             if not res:
-                return {"list": []}
+                return {"list": [{"vod_id": str(vid), "vod_name": str(vid), "vod_pic": "", "vod_play_from": "默认", "vod_play_url": "播放$" + str(url)}]}
             html = self._get_text(res)
             if not html:
-                return {"list": []}
+                return {"list": [{"vod_id": str(vid), "vod_name": str(vid), "vod_pic": "", "vod_play_from": "默认", "vod_play_url": "播放$" + str(url)}]}
 
             title_match = re.search(r'<title>(.*?)在线播放.*?</title>', html, re.S)
             vod_name = title_match.group(1).strip() if title_match else "视频"
@@ -170,7 +170,8 @@ class Spider(BaseSpider):
                 }
                 return {"list": [vod]}
         except Exception:
-            return {"list": []}
+            _v = str(ids[0] if isinstance(ids, (list, tuple)) and ids else ids or "")
+            return {"list": [{"vod_id": _v, "vod_name": _v, "vod_pic": "", "vod_play_from": "默认", "vod_play_url": "播放$" + _v}]}
 
     def searchContent(self, key, quick, pg="1"):
         if not key:
@@ -197,7 +198,7 @@ class Spider(BaseSpider):
         if ".m3u8" in id.lower() or ".mp4" in id.lower() or ".m3u" in id.lower():
             return {"parse": 0, "url": id, "header": self.headers}
         if id.startswith(('http://', 'https://')):
-            return {"parse": 0, "url": id, "header": self.headers}
+            return {"parse": 1, "url": id, "header": self.headers}
         return {"parse": 1, "url": id, "header": self.headers}
 
     def _get_text(self, res):

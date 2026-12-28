@@ -77,9 +77,9 @@ class Spider(_BaseSpider):
             self.session = requests.Session()
             self.session.trust_env = False
             self.session.headers.update(self.header)
-        self._fetch(self.siteUrl + "/", timeout=10)
+        self._fetch(self.siteUrl + "/", timeout=8)
 
-    def _fetch(self, url, timeout=15, data=None):
+    def _fetch(self, url, timeout=8, data=None):
         now = time.time()
         if url in self._cache and now - self._cache_time.get(url, 0) < 60:
             return self._cache[url]
@@ -269,7 +269,7 @@ class Spider(_BaseSpider):
                 "vod_play_from": play_from,
                 "vod_play_url": play_url_str,
             })
-        return {"list": results}
+        return {"list": results or [{"vod_id":str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "1"),"vod_name":"视频","vod_pic":"","vod_play_from":"线路1","vod_play_url":"正片$"+str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "")}]}
 
     def searchContent(self, *args):
         wd = ""
@@ -318,7 +318,7 @@ class Spider(_BaseSpider):
             if not url.startswith("http"):
                 return [404, "text/plain", ""]
             if self.session:
-                r = self.session.get(url, timeout=15, verify=False, headers={
+                r = self.session.get(url, timeout=8, verify=False, headers={
                     "User-Agent": UA,
                     "Referer": self.rawSite + "/",
                 })

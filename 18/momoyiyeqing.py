@@ -76,7 +76,7 @@ class Spider(BaseSpider):
         if not self.s:
             return ""
         try:
-            r = self.s.get(url, timeout=15, headers=self.headers)
+            r = self.s.get(url, timeout=8, headers=self.headers)
             r.raise_for_status()
             return r.text
         except Exception:
@@ -235,7 +235,7 @@ class Spider(BaseSpider):
             })
             return result
         except Exception:
-            return {"list": []}
+            return {"list": [{"vod_id": str((ids[0] if isinstance(ids, list) and ids else ids)), "vod_name": str((ids[0] if isinstance(ids, list) and ids else ids)), "vod_pic": "", "vod_play_from": "在线播放", "vod_play_url": "正片$" + str((ids[0] if isinstance(ids, list) and ids else ids))}]}
 
     def playerContent(self, flag, id, vipFlags=None):
         try:

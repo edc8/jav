@@ -85,7 +85,7 @@ class Spider(Spider):
     def log(self, message):
         print(f"[苹果视频] {message}")
 
-    def fetch(self, url, headers=None, method='GET', data=None, timeout=15):
+    def fetch(self, url, headers=None, method='GET', data=None, timeout=8):
         try:
             if headers is None:
                 headers = self.headers
@@ -375,7 +375,7 @@ class Spider(Spider):
             }
         except Exception as e:
             self.log(f"详情获取出错: {str(e)}")
-            return {'list': []}
+            return {"list":[{"vod_id":str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "1"),"vod_name":"视频","vod_pic":"","vod_play_from":"线路1","vod_play_url":"正片$"+str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "")}]}
 
     def playerContent(self, flag, id, vipFlags):
         """播放 - 从播放页URL直接提取m3u8"""

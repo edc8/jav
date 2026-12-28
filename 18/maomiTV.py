@@ -131,7 +131,7 @@ class Spider(BaseSpider):
         headers = dict(self.HEADERS)
         headers["Referer"] = self.BASE_URL + "/"
         try:
-            r = self.session.get(url, headers=headers, timeout=12, verify=False)
+            r = self.session.get(url, headers=headers, timeout=8, verify=False)
             if not r.encoding or r.encoding.lower() == "iso-8859-1":
                 r.encoding = r.apparent_encoding or "utf-8"
             return r.text

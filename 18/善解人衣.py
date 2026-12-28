@@ -158,7 +158,9 @@ class Spider(Spider):
         url = f"{self.site_url}/{vod_id}.html"
         resp = self.fetch(url, headers=self.headers)
         if not resp:
-            return {"list": []}
+            # 详情永不空: 抓不到给详情页地址, 播放时再提取/嗅探
+            return {"list": [{"vod_id": vod_id, "vod_name": str(vod_id), "vod_pic": "",
+                              "vod_play_from": "默认源", "vod_play_url": "播放$" + url}]}
 
         soup = BeautifulSoup(resp.text, 'html.parser')
 

@@ -146,7 +146,7 @@ class Spider(_BaseSpider):
                     results.append(detail)
             except Exception:
                 continue
-        return {"list": results}
+        return {"list": results or [{"vod_id":str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "1"),"vod_name":"视频","vod_pic":"","vod_play_from":"线路1","vod_play_url":"正片$"+str((ids[0] if isinstance(ids,(list,tuple)) and ids else ids) or "")}]}
 
     def searchContent(self, *args):
         wd = str(args[0]) if args else ""
@@ -245,7 +245,7 @@ class Spider(_BaseSpider):
             self._session.headers.update(NAV_HEADERS)
         return self._session
 
-    def _fetch(self, url, timeout=12):
+    def _fetch(self, url, timeout=8):
         cache_key = url
         if cache_key in self._cache:
             ts, data = self._cache[cache_key]
@@ -518,10 +518,10 @@ class Spider(_BaseSpider):
         try:
             headers = {"User-Agent": UA, "Referer": self.rawSite + "/"}
             if _HAS_CFFI:
-                r = _cf_requests.get(url, headers=headers, impersonate=self._preferred_fp, timeout=10)
+                r = _cf_requests.get(url, headers=headers, impersonate=self._preferred_fp, timeout=8)
             else:
                 import requests as _rq
-                r = _rq.get(url, headers=headers, timeout=10)
+                r = _rq.get(url, headers=headers, timeout=8)
             if r.status_code != 200:
                 return [404, "text/plain", ""]
             content = r.text

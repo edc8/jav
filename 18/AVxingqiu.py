@@ -78,7 +78,7 @@ class Spider(BaseSpider):
     def _fetch(self, url):
         if not self.s: return ""
         try:
-            r = self.s.get(url, timeout=15, headers=self.headers, verify=False)
+            r = self.s.get(url, timeout=8, headers=self.headers, verify=False)
             r.raise_for_status()
             r.encoding = "utf-8"
             return r.text
