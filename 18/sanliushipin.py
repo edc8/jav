@@ -647,8 +647,19 @@ class Spider(BaseSpider):
         total_dur = sum(stat.values()) or 0
         main_dur = stat.get(main_key, 0)
 
+        # 跳过片头26秒广告：原始列表前段累计26秒直接切掉
+        _acc = 0.0
+        _cut = 0
+        for _seg in segments:
+            if _acc >= skip_seconds:
+                break
+            _acc += float(_seg.get('dur') or 0)
+            _cut += 1
+        if 0 < _cut < len(segments):
+            segments = segments[_cut:]
+
         cleaned = []
-        removed = 0
+        removed = _cut
         for idx, seg in enumerate(segments):
             key = self._segment_host_key(seg['uri'], m3u8_url)
             is_front = idx < 12
@@ -685,12 +696,6 @@ class Spider(BaseSpider):
                     cleaned = segments[cut:]
                     removed = cut
 
-        # 跳过片头26秒广告
-        acc = 0.0
-        while cleaned and acc + float(cleaned[0].get('dur') or 0) <= skip_seconds:
-            acc += float(cleaned[0].get('dur') or 0)
-            cleaned.pop(0)
-            removed += 1
 
         if not cleaned:
             cleaned = segments
