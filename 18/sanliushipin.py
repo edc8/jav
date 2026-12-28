@@ -612,7 +612,7 @@ class Spider(BaseSpider):
             pass
         return ''
 
-    def _clean_m3u8(self, m3u8_text, m3u8_url='', referer='', skip_seconds=25):
+    def _clean_m3u8(self, m3u8_text, m3u8_url='', referer='', skip_seconds=26):
         text = (m3u8_text or '').replace('\r', '')
         if '#EXT-X-STREAM-INF' in text:
             out = []
@@ -684,6 +684,13 @@ class Spider(BaseSpider):
                 if first_key != main_key:
                     cleaned = segments[cut:]
                     removed = cut
+
+        # 跳过片头26秒广告
+        acc = 0.0
+        while cleaned and acc + float(cleaned[0].get('dur') or 0) <= skip_seconds:
+            acc += float(cleaned[0].get('dur') or 0)
+            cleaned.pop(0)
+            removed += 1
 
         if not cleaned:
             cleaned = segments
