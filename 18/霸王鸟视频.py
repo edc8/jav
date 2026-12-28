@@ -28,7 +28,7 @@ class Spider(SpiderBase):
         return {'list': []}
     def __init__(self):
         super(Spider, self).__init__()
-        self.siteHost = "https://xn--cl0a.bawangniao.click"
+        self.siteHost = "https://www.bawangniao2.click"
         self.tgGroup = "https://t.me/yingshifx1"
         self.brandActor = "🎬 TG群: @yingshifx1"
         self.brandDirector = "🎬 自建影视"
@@ -76,35 +76,12 @@ class Spider(SpiderBase):
         }
 
         try:
-            opener = self._build_opener()
-            req = urllib.request.Request(target_url, headers=headers)
-            with opener.open(req, timeout=8) as resp:
-                code = resp.getcode()
-                raw = resp.read()
-                if raw.startswith(b"\x1f\x8b"):
-                    raw = gzip.decompress(raw)
-                elif getattr(resp, "headers", {}).get("Content-Encoding") == "deflate":
-                    try:
-                        raw = zlib.decompress(raw)
-                    except Exception:
-                        raw = zlib.decompress(raw, -zlib.MAX_WBITS)
-                try:
-                    text = raw.decode("utf-8")
-                except Exception:
-                    text = raw.decode("latin1", errors="ignore")
-                return {"code": code, "text": text, "err": ""}
-        except urllib.error.HTTPError as e:
-            err_body = ""
-            try:
-                raw_err = e.read()
-                if raw_err.startswith(b"\x1f\x8b"):
-                    raw_err = gzip.decompress(raw_err)
-                err_body = raw_err.decode("utf-8", errors="ignore")
-            except Exception:
-                pass
-            return {"code": e.code, "text": err_body, "err": "HTTPError: %s" % str(e)}
+            import requests
+            r = requests.get(target_url, headers=headers, timeout=8, verify=False)
+            r.encoding = "utf-8"
+            return {"code": r.status_code, "text": r.text, "err": ""}
         except Exception as e:
-            return {"code": -1, "text": "", "err": "Exception: %s" % str(e)}
+            return {"code": -1, "text": "", "err": str(e)}
 
     def _unesc(self, s):
         try:
@@ -287,10 +264,23 @@ class Spider(SpiderBase):
             "url": real_url,
             "header": json.dumps({
                 "User-Agent": self._ua,
-                "Referer": self.siteHost + "/"
-            })
+                })
         }
 
     # 5. 搜索保底实现
     def searchContent(self, key, quick, pg="1"):
-        return {"list": []}
+        from urllib.parse import quote
+        res = self._fetch("/search/%s/" % quote(str(key)))
+        html_text = res.get("text", "")
+        vod_list = []
+        seen = set()
+        for full_a, v_href, inner in re.findall(r'(<a[^>]+href=["\']([^"\']*/video/[^"\']+)["\'][^>]*>([\s\S]*?)</a>)', html_text, re.I):
+            if v_href in seen:
+                continue
+            seen.add(v_href)
+            tm = re.search(r'title=["\']([^"\']+)["\']', full_a, re.I)
+            if not tm:
+                continue
+            im = re.search(r'data-original=["\']([^"\']+)["\']', inner, re.I)
+            vod_list.append({"vod_id": "v_" + base64.urlsafe_b64encode(v_href.encode()).decode().rstrip("="), "vod_name": self._unesc(tm.group(1)), "vod_pic": im.group(1) if im else "", "vod_remarks": "高清"})
+        return {"list": vod_list, "page": 1, "pagecount": 1, "limit": len(vod_list), "total": len(vod_list)}
