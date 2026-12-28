@@ -292,7 +292,7 @@ class Spider(Spider):
             return self._parse_text_posts(text)
 
         items = []
-        for m in re.finditer(r"<div class='post'>\s*<a[^>]*href=\"([^\"]+)\"[^>]*><img[^>]*src='([^']+)'[^>]*>\s*</a>\s*<div class='con'>\s*<h3[^>]*><a[^>]*>([^<]+)</a></h3>(?:\s*<div class='meta'>([^<]*)</div>)?", text):
+        for m in re.finditer(r"<div class='post[^']*'>.*?<a[^>]*href=\"([^\"]+)\"[^>]*><img[^>]*src='([^']+)'.*?<div class='con'>\s*<h3[^>]*><a[^>]*>([^<]+)</a></h3>(?:\s*<div class='meta'>([^<]*)</div>)?", text, re.S):
             href, pic, title, date = m.groups()
             date = date or ''
             mm = re.search(r'/([^/]+)_content/(\d+)/([^/]+)\.html', href)
@@ -301,7 +301,7 @@ class Spider(Spider):
             items.append({
                 'vod_id': f'{ctype}#{vid}#{slug}',
                 'vod_name': title.strip(),
-                'vod_pic': self._proxy_url(pic),
+                'vod_pic': pic,
                 'vod_remarks': date.strip(),
             })
         return items
