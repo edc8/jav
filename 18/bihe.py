@@ -52,6 +52,9 @@ class Spider(Spider):
     def getName(self):
         return '笔盒'
 
+    def getDependence(self):
+        return []
+
     def isVideoFormat(self, url):
         return False
 
@@ -75,10 +78,10 @@ class Spider(Spider):
         url = path if str(path).startswith('http') else self.host + path
         headers = {'User-Agent': self.ua, 'Referer': self.host + '/home', 'Accept': 'application/json'}
         if self.s:
-            r = self.s.get(url, headers=headers, timeout=20)
+            r = self.s.get(url, headers=headers, timeout=8)
         else:
             import requests as _rq
-            r = _rq.get(url, headers=headers, timeout=20)
+            r = _rq.get(url, headers=headers, timeout=8)
         r.raise_for_status()
         return r
 
@@ -226,7 +229,10 @@ class Spider(Spider):
         return {'class': cats, 'filters': {}}
 
     def homeVideoContent(self):
-        return {'list': []}
+        try:
+            return {'list': self.categoryContent('latest', 1, False, {}).get('list', [])}
+        except Exception:
+            return {'list': []}
 
     def categoryContent(self, tid, pg=1, filter=None, extend=None):
         pg = int(pg or 1)
@@ -373,10 +379,10 @@ class Spider(Spider):
                 return [400, 'text/plain', b'']
             headers = {'User-Agent': self.ua, 'Referer': self.host + '/home'}
             if self.s:
-                r = self.s.get(url, headers=headers, timeout=20)
+                r = self.s.get(url, headers=headers, timeout=8)
             else:
                 import requests as _rq
-                r = _rq.get(url, headers=headers, timeout=20)
+                r = _rq.get(url, headers=headers, timeout=8)
             if r.status_code != 200 or not r.content:
                 return [r.status_code or 404, 'text/plain', b'']
             data, mime = self._decode_txt_image(r.content) if url.lower().split('?')[0].endswith('.txt') else (r.content, (r.headers.get('Content-Type') or 'image/jpeg').split(';')[0])
