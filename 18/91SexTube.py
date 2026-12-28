@@ -128,8 +128,11 @@ class Spider(BaseSpider):
             self.log('列表解析失败 %s %s' % (url, e)); return []
 
     def html(self, url):
-        r = self.fetch(url, headers=self.headers, timeout=8)
-        return r.content.decode('utf-8','ignore') if hasattr(r,'content') and r.content else getattr(r,'text','')
+        # 与壳里能用的源一致：requests直连，不走壳fetch
+        import requests as _rq
+        r = _rq.get(url, headers=self.headers, timeout=8, verify=False)
+        r.encoding = 'utf-8'
+        return r.text
     def fix(self, url): return urljoin(self.host + '/', (url or '').replace('&amp;','&').strip()) if url else ''
     def find1(self, txt, pat):
         m = re.search(pat, txt or '', re.I); return m.group(1) if m else ''
