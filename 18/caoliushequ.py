@@ -325,6 +325,13 @@ class Spider(Spider):
                             item['vod_pic'] = img
                             break
 
+        for _it in items:
+            _pic = (_it.get('vod_pic') or '').strip()
+            if _pic.startswith('//'):
+                _pic = 'https:' + _pic
+            elif _pic.startswith('/'):
+                _pic = self.host + _pic
+            _it['vod_pic'] = _pic
         return {
             'list': items,
             'page': page,
@@ -536,6 +543,13 @@ class Spider(Spider):
             url = f'{self.host}/vodsearch/{quote(key)}----------{page}---.html'
         text = self._fetch(url)
         items = self._parse_list(text, page, is_article=False).get('list', [])
+        for _it in items:
+            _pic = (_it.get('vod_pic') or '').strip()
+            if _pic.startswith('//'):
+                _pic = 'https:' + _pic
+            elif _pic.startswith('/'):
+                _pic = self.host + _pic
+            _it['vod_pic'] = _pic
         return {
             'list': items,
             'page': page,
@@ -608,9 +622,6 @@ class Spider(Spider):
                     except Exception:
                         pass
 
-        return {
-            'parse': 0,
-            'url': m3u8,
-            'header': {'Referer': self.host + '/', 'User-Agent': self.headers['User-Agent']},
-            'position': '0'
-        }
+        if m3u8 and ('.m3u8' in m3u8 or '.mp4' in m3u8):
+            return {'parse': 0, 'url': m3u8, 'header': {'User-Agent': self.headers['User-Agent']}, 'position': '0'}
+        return {'parse': 1, 'url': m3u8 or url, 'header': {'User-Agent': self.headers['User-Agent']}, 'position': '0'}
