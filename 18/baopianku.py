@@ -57,6 +57,9 @@ class Spider(Spider):
     def getName(self):
         return "爆款片库"
 
+    def getDependence(self):
+        return []
+
     def init(self, extend):
         self.host = xurl
         self.session = requests.Session()
@@ -94,7 +97,7 @@ class Spider(Spider):
     def _api_home_video(self):
         videos = []
         try:
-            res = requests.get(api_url + "?ac=list&pg=1", headers=headerx, timeout=10)
+            res = requests.get(api_url + "?ac=list&pg=1", headers=headerx, timeout=8)
             data = res.json()
             if data.get('code') == 1:
                 for item in data.get('list', [])[:30]:
@@ -112,7 +115,7 @@ class Spider(Spider):
     def _html_home_video(self):
         videos = []
         try:
-            res = requests.get(xurl + '/bb/', headers=headerx, timeout=10)
+            res = requests.get(xurl + '/bb/', headers=headerx, timeout=8)
             res.encoding = "utf-8"
             html = res.text
             if len(html) < 500:
@@ -273,7 +276,7 @@ class Spider(Spider):
             if m:
                 tid = m.group(1)
             url = api_url + f"?ac=list&t={tid}&pg={pg}"
-            res = requests.get(url, headers=headerx, timeout=10)
+            res = requests.get(url, headers=headerx, timeout=8)
             data = res.json()
             if data.get('code') == 1:
                 for item in data.get('list', []):
@@ -305,7 +308,7 @@ class Spider(Spider):
         url = self._build_page_url(cid, pg)
         print(f"[_html_category] 请求: {url}")
         try:
-            res = requests.get(url=url, headers=headerx, timeout=10)
+            res = requests.get(url=url, headers=headerx, timeout=8)
             res.encoding = "utf-8"
             html = res.text
             if len(html) >= 500:
@@ -349,7 +352,7 @@ class Spider(Spider):
         result = {}
         try:
             url = api_url + f"?ac=detail&ids={did}"
-            res = requests.get(url, headers=headerx, timeout=10)
+            res = requests.get(url, headers=headerx, timeout=8)
             data = res.json()
             if data.get('code') == 1 and data.get('list'):
                 item = data['list'][0]
@@ -384,7 +387,7 @@ class Spider(Spider):
             detail_url = xurl + did if not did.startswith('http') else did
             print(f"[_html_detail] 请求详情页: {detail_url}")
 
-            res = requests.get(url=detail_url, headers=headerx, timeout=10)
+            res = requests.get(url=detail_url, headers=headerx, timeout=8)
             res.encoding = "utf-8"
             html = res.text
             if len(html) < 500:
@@ -489,7 +492,7 @@ class Spider(Spider):
             play_url_full = xurl + play_page_path if not play_page_path.startswith('http') else play_page_path
             print(f"[_get_m3u8] 请求播放页: {play_url_full}")
 
-            res = requests.get(play_url_full, headers=headerx, timeout=10)
+            res = requests.get(play_url_full, headers=headerx, timeout=8)
             res.encoding = "utf-8"
             html = res.text
             if len(html) < 500:
@@ -670,7 +673,7 @@ class Spider(Spider):
         videos = []
         try:
             url = api_url + f"?ac=list&wd={quote(key)}&pg={page}"
-            res = requests.get(url, headers=headerx, timeout=10)
+            res = requests.get(url, headers=headerx, timeout=8)
             data = res.json()
             if data.get('code') == 1:
                 for item in data.get('list', []):
@@ -699,7 +702,7 @@ class Spider(Spider):
         videos = []
         try:
             search_url = xurl + f'/bb/index.php/vod/search.html?wd={quote(key)}&page={page}'
-            res = requests.get(search_url, headers=headerx, timeout=10)
+            res = requests.get(search_url, headers=headerx, timeout=8)
             res.encoding = "utf-8"
             html = res.text
             if len(html) > 500:
@@ -749,7 +752,7 @@ class Spider(Spider):
                 "Referer": referer,
                 "Origin": xurl
             }
-            resp = requests.get(url, headers=headers, timeout=10)
+            resp = requests.get(url, headers=headers, timeout=8)
             if resp.status_code == 200:
                 resp.encoding = 'utf-8'
                 return resp.text
