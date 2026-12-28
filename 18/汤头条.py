@@ -325,13 +325,7 @@ class Spider(SpiderBase):
 
     def homeContent(self, filter=False):
         classes = [{"type_id": c[0], "type_name": c[1]} for c in self.cats]
-        res = self._fetch_safe("/")
-        rec_list = self._parse_cards(res.get("text", ""))
-
-        return {
-            "class": classes,
-            "list": rec_list
-        }
+        return {"class": classes}
 
     def homeVideoContent(self):
         res = self._fetch_safe("/")
@@ -353,6 +347,10 @@ class Spider(SpiderBase):
         res = self._fetch_safe(target_path)
         html_text = res.get("text", "")
         vods = self._parse_cards(html_text)
+        if not vods and clean_slug in ("home", "0", ""):
+            res = self._fetch_safe("/category/cate3/" if page_num <= 1 else "/category/cate3/%d/" % page_num)
+            html_text = res.get("text", "")
+            vods = self._parse_cards(html_text)
 
         pages = 50
         if html_text and clean_slug not in ("home", "0", ""):
@@ -453,6 +451,10 @@ class Spider(SpiderBase):
         res = self._fetch_safe(target_path)
         html_text = res.get("text", "")
         vods = self._parse_cards(html_text)
+        if not vods and clean_slug in ("home", "0", ""):
+            res = self._fetch_safe("/category/cate3/" if page_num <= 1 else "/category/cate3/%d/" % page_num)
+            html_text = res.get("text", "")
+            vods = self._parse_cards(html_text)
 
         pages = page_num
         if html_text:
