@@ -367,7 +367,6 @@ class Spider(BaseSpider):
         media_header = {
             "User-Agent": self.session.headers['User-Agent'],
             "Referer": play_url,
-            "Origin": self.host
         }
 
         proxy_url = self._proxy_m3u8_url(m3u8_url, play_url)
@@ -482,7 +481,6 @@ class Spider(BaseSpider):
                 'Accept': '*/*',
                 'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8',
                 'Referer': referer,
-                'Origin': self.host,
                 'Connection': 'keep-alive',
                 'sec-fetch-dest': 'empty',
                 'sec-fetch-mode': 'cors',

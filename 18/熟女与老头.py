@@ -255,7 +255,6 @@ class Spider(BaseSpider):
         header = {
             "User-Agent": self.headers["User-Agent"],
             "Referer": self.host + self.prefix + "/",
-            "Origin": self.host
         }
         if ".m3u8" in url:
             proxy = self._proxy_m3u8_url(url)
