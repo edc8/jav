@@ -148,3 +148,5 @@ class Spider(BaseSpider):
     def destroy(self): return None
 
 spider = Spider()
+
+# 需挂代理
