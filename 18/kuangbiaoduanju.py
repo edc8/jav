@@ -3,6 +3,8 @@ from urllib.parse import quote,unquote
 from base.spider import Spider
 
 class Spider(Spider):
+    def getDependence(self): return []
+    def homeVideoContent(self): return {'list': []}
     def getName(self):return "狂飙短剧"
     def init(self,extend=""):
         self.host="https://ai.dramarush.tv"

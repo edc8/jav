@@ -21,6 +21,7 @@ headerx = {
 
 
 class Spider(_BaseSpider):
+    def getDependence(self): return []
     def getName(self):
         return "熊猫视频"
 

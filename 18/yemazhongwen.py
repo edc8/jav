@@ -87,6 +87,7 @@ def decrypt_magnet(bin_str):
 
 
 class Spider(Spider):
+    def getDependence(self): return []
     def __init__(self):
         self.siteUrl = "https://www.yemajh.xyz"
         self.userAgent = (

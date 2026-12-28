@@ -142,6 +142,7 @@ def _aes_cbc_decrypt(data, key, iv):
 
 # ===== 主 Spider 类 =====
 class Spider(BaseSpider):
+    def getDependence(self): return []
     host = 'https://91kdw.cc'
     session = requests.Session()
     _cached_categories = []

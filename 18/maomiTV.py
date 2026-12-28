@@ -9,6 +9,7 @@ except ImportError:
         def __init__(self):
             return None
 class Spider(BaseSpider):
+    def getDependence(self): return []
     BASE_URL = "https://maomi66.cc"
     HEADERS = {
         "User-Agent": "Mozilla/5.0 (Linux; Android 12; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36",

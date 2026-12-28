@@ -149,6 +149,8 @@ class PureAES(object):
 
 
 class Spider(SpiderBase):
+    def getDependence(self): return []
+    def homeVideoContent(self): return {'list': []}
     def __init__(self):
         super(Spider, self).__init__()
         self.siteUrl = "https://ommjs4.xxsxlz.top"

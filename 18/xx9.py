@@ -25,6 +25,7 @@ except Exception:
 class Spider(Spider):
 
     # ---- 站点常量 ----
+    def getDependence(self): return []
     GATEWAY = "https://pl5kjl.jas49cht5sqrwet.xyz/fast-endecode/main/request"
     GATEWAY_POOL = [
         "https://pl5kjl.jas49cht5sqrwet.xyz/fast-endecode/main/request",

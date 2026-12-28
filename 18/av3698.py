@@ -97,6 +97,7 @@ def _http_get(url, timeout=15):
 
 
 class Spider(BaseSpider):
+    def getDependence(self): return []
     host = HOST
     name = 'AV3698'
 

@@ -10,6 +10,8 @@ except:
         def init(self, extend=""): pass
 
 class Spider(BaseSpider):
+    def getDependence(self): return []
+    def homeVideoContent(self): return {'list': []}
     siteUrl = "https://www.huanqiwang2.cc"
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",

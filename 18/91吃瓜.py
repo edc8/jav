@@ -43,6 +43,7 @@ CLASSES = [
 
 
 class Spider(BaseSpider):
+    def getDependence(self): return []
     def init(self, extend=""):
         self.base = BASE
         self.headers = {

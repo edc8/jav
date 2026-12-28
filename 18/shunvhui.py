@@ -45,6 +45,7 @@ def clean_text(text):
 
 
 class Spider(BaseSpider):
+    def getDependence(self): return []
     def __init__(self):
         super().__init__()
         self.host = "https://shunvhzuna.lol"

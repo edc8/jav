@@ -13,6 +13,8 @@ except Exception:
     BaseSpider = object
 
 class Spider(BaseSpider):
+    def getDependence(self): return []
+    def homeVideoContent(self): return {'list': []}
     def getName(self): return "黑料不打烊"
     def init(self, extend=""):
         self.host = "https://badly.okttbipbu.cc"

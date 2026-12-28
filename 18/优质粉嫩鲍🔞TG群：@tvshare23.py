@@ -10,6 +10,7 @@ from bs4 import BeautifulSoup
 import requests
 
 class Spider(Spider):
+    def getDependence(self): return []
     def __init__(self):
         self.host = "https://fcy.yzfnb8.lat/cn/home/web/"
         self.session = requests.Session()

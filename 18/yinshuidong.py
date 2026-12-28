@@ -13,6 +13,7 @@ from base.spider import Spider
 
 
 class Spider(Spider):
+    def getDependence(self): return []
     session = requests.Session()
     host = 'https://aikankan.sbs'
     headers = {

@@ -9,6 +9,7 @@ from base.spider import Spider
 from bs4 import BeautifulSoup
 
 class Spider(Spider):
+    def getDependence(self): return []
     def getName(self):
         return "香肠派对"
 

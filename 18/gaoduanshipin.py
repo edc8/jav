@@ -5,6 +5,8 @@ from urllib.parse import quote
 from base.spider import Spider
 
 class Spider(Spider):
+    def getDependence(self): return []
+    def homeVideoContent(self): return {'list': []}
     def getName(self): return "低端影视"
     def init(self, extend=""):
         self.host = "https://ddysx.cc"

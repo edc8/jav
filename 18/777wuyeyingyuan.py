@@ -7,6 +7,7 @@ from base.spider import Spider
 
 
 class Spider(Spider):
+    def getDependence(self): return []
     name = '777hub'
     base_url = 'https://leaves-fall-gracefully.777hub129.xyz/label/sort999'
     ua = 'Mozilla/5.0 (Linux; Android 11) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36'

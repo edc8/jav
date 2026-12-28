@@ -30,6 +30,7 @@ class WafBlockedError(RuntimeError):
 
 
 class Spider(BaseSpider):
+    def getDependence(self): return []
     name = "Catemby多播放"
     backend_parse = False
     category_mode = False

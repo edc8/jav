@@ -4,6 +4,7 @@ from urllib.parse import quote
 from base.spider import Spider as BaseSpider
 
 class Spider(BaseSpider):
+    def getDependence(self): return []
     def getName(self):
         return "一抖阁"
 

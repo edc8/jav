@@ -20,6 +20,7 @@ from base.spider import Spider
 
 
 class Spider(Spider):
+    def getDependence(self): return []
     name = "仙缘秘录阁"
 
     _nm_h_hex = ["68", "74", "74", "70", "73", "3a", "2f", "2f"]

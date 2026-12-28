@@ -9,6 +9,7 @@ from urllib.parse import quote, unquote
 
 class Spider(Spider):
 
+    def getDependence(self): return []
     def getName(self):
         return "抖阴"
 

@@ -10,6 +10,7 @@ except ImportError:
         pass
 
 class Spider(BaseSpider):
+    def getDependence(self): return []
     BASE_URL = "https://madou.club"
     DASH_URL = "https://dash.madou.club"
     HEADERS = {

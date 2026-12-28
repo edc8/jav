@@ -39,6 +39,7 @@ def clean_text(text):
     return html.unescape(re.sub(r"<[^>]+>", "", str(text))).strip()
 
 class Spider(BaseSpider):
+    def getDependence(self): return []
     def __init__(self):
         super().__init__()
         self.host = "https://xqxq1.cc"

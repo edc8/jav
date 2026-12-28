@@ -11,6 +11,7 @@ from bs4 import BeautifulSoup
 
 
 class Spider(Spider):
+    def getDependence(self): return []
     def getName(self):
         return "一牛影视"
 

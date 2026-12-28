@@ -148,6 +148,7 @@ except Exception:
 
 
 class Spider(BaseSpider):
+    def homeVideoContent(self): return {'list': []}
     """午夜剧场 - 四壳通用Python Spider（纯正则解析，零依赖）"""
 
     def __init__(self):

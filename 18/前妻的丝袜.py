@@ -70,6 +70,7 @@ CATEGORIES = [
 
 
 class Spider(Spider):
+    def homeVideoContent(self): return {'list': []}
     def __init__(self):
         super().__init__()
         self.siteUrl = "https://kbtuelec.qqdsw32.top"

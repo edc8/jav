@@ -138,6 +138,7 @@ def decode_all_d_calls(html_text):
 
 
 class Spider(BaseSpider):
+    def getDependence(self): return []
     def __init__(self):
         super().__init__()
         self.host = "https://xbffh.swwlt15.xyz"

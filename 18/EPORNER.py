@@ -13,6 +13,7 @@ except Exception:
         pass
 
 class Spider(Spider):
+    def getDependence(self): return []
     def init(self, extend=""):
         self.host = "https://www.eporner.com"
         self.headers = {

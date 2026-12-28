@@ -548,6 +548,7 @@ def _start_proxy():
 
 
 class Spider(Spider):
+    def getDependence(self): return []
     _settings = None
 
     def getName(self):

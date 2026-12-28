@@ -114,6 +114,7 @@ def _extract_redirect_url_from_881(html_text: str) -> str:
 
 
 class Spider(Spider):
+    def getDependence(self): return []
     """PyramidStore 标准爬虫插件 (修复版 v5.0)"""
 
     def __init__(self):

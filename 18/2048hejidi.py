@@ -20,6 +20,7 @@ from base.spider import Spider as BaseSpider
 class Spider(BaseSpider):
     # ========== 多域名配置 ==========
     # hosts[0] 是主域名，失效时自动从发布页获取更新
+    def getDependence(self): return []
     hosts = ['https://s7t8u9v0.luanlunba15.cc']
     host = hosts[0]
     

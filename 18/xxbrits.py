@@ -5,6 +5,7 @@ from urllib.parse import quote, unquote
 HOST = 'https://www.xxbrits.com/'
 
 class Spider(Spider):
+    def getDependence(self): return []
     def getName(self):
         return "xxbrits"
 

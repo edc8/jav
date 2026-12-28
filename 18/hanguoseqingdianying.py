@@ -12,6 +12,7 @@ from lxml import etree
 import base64
 
 class Spider(Spider):
+    def getDependence(self): return []
     def getName(self):
         return "韩国色情电影"
 

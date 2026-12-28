@@ -75,6 +75,7 @@ def _start_proxy():
 
 # ==================== Spider 主体 ====================
 class Spider(BaseSpider):
+    def getDependence(self): return []
     session = requests.Session()
     host = 'https://pnd27y1jh1.rolizxwnoble.buzz'
 

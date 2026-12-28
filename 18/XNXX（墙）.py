@@ -13,6 +13,8 @@ except Exception:
 
 
 class Spider(BaseSpider):
+    def getDependence(self): return []
+    def homeVideoContent(self): return {'list': []}
     def init(self, extend=""):
         self.base = "https://www.xnxx.com"
         self.headers = {

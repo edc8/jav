@@ -31,6 +31,7 @@ def format_remarks(brand="蝴蝶影视", meta=""):
     return brand
 
 class Spider(SpiderBase):
+    def getDependence(self): return []
     def __init__(self):
         super(Spider, self).__init__()
         self.siteUrl = "https://tv.fushengr.cc"

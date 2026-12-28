@@ -7,6 +7,8 @@ from requests.packages.urllib3.util.retry import Retry
 from base.spider import Spider
 
 class Spider(Spider):
+    def getDependence(self): return []
+    def homeVideoContent(self): return {'list': []}
     def getName(self):
         return "TOPTV"
 

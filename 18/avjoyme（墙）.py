@@ -22,6 +22,7 @@ except ImportError:
 
 
 class Spider(BaseSpider):
+    def getDependence(self): return []
     def __init__(self):
         self.siteUrl = 'https://cn.avjoy.me'
         self.headers = {

@@ -21,6 +21,7 @@ except ImportError:
         def manualVideoCheck(self): pass
 
 class Spider(BaseSpider):
+    def getDependence(self): return []
     def __init__(self):
         self.host = "https://sjsf1dpi.zhenshi27.xyz"
         self.session = requests.Session() if requests else None

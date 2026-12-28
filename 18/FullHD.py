@@ -26,6 +26,7 @@ _SKIP = {'vr-virtual-reality', 'danish', 'iranian', 'shemale-3p', 'shemale-fuck'
 
 
 class Spider(Spider):
+    def getDependence(self): return []
     def init(self, extend=""):
         global HOST, _CATS
         _CATS = None

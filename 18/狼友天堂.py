@@ -312,7 +312,7 @@ class Spider(_BaseSpider):
     # 基础接口
     # --------------------------------------------------------
     def getDependence(self):
-        return ""
+        return []
 
     def getName(self):
         return self.name

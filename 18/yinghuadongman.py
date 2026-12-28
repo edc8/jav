@@ -84,6 +84,7 @@ DEFAULT_CLASSES = [
 class Spider(Spider):
 
     # ================================================================ 基础
+    def getDependence(self): return []
     def init(self, extend=""):
         self.host = HOST
         self.headers = {

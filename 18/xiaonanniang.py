@@ -6,6 +6,7 @@ from Crypto.Cipher import AES
 from Crypto.Util.Padding import unpad, pad
 
 class Spider(Spider):
+    def getDependence(self): return []
     def getName(self):
         return "小男娘"
 

@@ -7,6 +7,8 @@ import html
 from urllib.parse import urljoin
 
 class Spider(Spider):
+    def getDependence(self): return []
+    def homeVideoContent(self): return {'list': []}
     def getName(self):
         return "lust12"
 

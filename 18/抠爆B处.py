@@ -23,6 +23,7 @@ except ImportError:
 
 
 class Spider(SpiderBase):
+    def getDependence(self): return []
     NEED_CLEAN = True
 
     def __init__(self):

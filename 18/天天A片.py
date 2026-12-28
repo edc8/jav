@@ -119,7 +119,7 @@ class Spider(BaseSpider):
     def playHeader(self, url): return {'User-Agent': self.headers['User-Agent'], 'Referer': self.host + '/'}
     def localProxy(self, param): return [404, 'text/plain', b'']
     def manualVideoCheck(self): return True
-    def liveContent(self, url): return None
+    def liveContent(self, url): return ''
     def action(self, action): return None
     def destroy(self): return None
 

@@ -4,6 +4,8 @@ import time
 from base.spider import Spider
 
 class Spider(Spider):
+    def getDependence(self): return []
+    def homeVideoContent(self): return {'list': []}
     def getName(self):
         return "Cam4直播"
 

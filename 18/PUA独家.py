@@ -17,6 +17,7 @@ except Exception:
             self.extend = {}
 
 class Spider(Spider):
+    def homeVideoContent(self): return {'list': []}
     def __init__(self):
         super().__init__()
         self.rawSite = "https://g3h4i5j6.puapua7.cc"

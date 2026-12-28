@@ -19,6 +19,7 @@ except ImportError:
 
 
 class Spider(BaseSpider):
+    def getDependence(self): return []
     host = 'https://baoporn.com'
     searchable = True
     filterable = True

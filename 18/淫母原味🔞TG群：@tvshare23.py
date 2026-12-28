@@ -249,6 +249,7 @@ def clean_m3u8(m3u8_text, base_url=""):
 
 
 class Spider(BaseSpider):
+    def getDependence(self): return []
     def __init__(self):
         super().__init__()
         self.host = "https://hbzey01ctr.emuywhat.buzz"

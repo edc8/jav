@@ -64,6 +64,7 @@ def _start_proxy():
 
 # ===== Spider 类 =====
 class Spider(BaseSpider):
+    def getDependence(self): return []
     session = requests.Session()
     HOSTS = ['https://in30.ll48host.buzz']
     DEFAULT_CATEGORIES = [

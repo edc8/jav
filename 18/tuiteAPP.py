@@ -7,6 +7,7 @@ from Crypto.Util.Padding import unpad
 
 class Spider(Spider):
 
+    def getDependence(self): return []
     PIC_RE = re.compile(r'(?:(?:jpe|image|img|cover|video|pic)/[^\s"\'&,;]+|[\w/\-.]+\.(?:jpg|jpeg|png|gif|webp|bmp))', re.I)
 
     def getName(self):

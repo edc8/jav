@@ -9,6 +9,7 @@ from base.spider import Spider
 sys.path.append("..")
 
 class Spider(Spider):
+    def getDependence(self): return []
     def init(self, extend="{}"):
         self.create_session_with_retry()
         self.dynamic_urls = ["https://zh.stripchat.com", "https://zh.stripchat.global", "https://zh.stripol.com"]

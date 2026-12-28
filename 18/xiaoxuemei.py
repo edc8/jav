@@ -20,6 +20,7 @@ except ImportError:
 
 
 class Spider(BaseSpider):
+    def getDependence(self): return []
     def getName(self):
         return "小学妹"
 

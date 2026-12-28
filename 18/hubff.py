@@ -15,6 +15,7 @@ sys.path.append('..')
 from base.spider import Spider
 
 class Spider(Spider):
+    def getDependence(self): return []
     def __init__(self):
         self.siteUrl = "https://hubff.com/"
         self.headers = {

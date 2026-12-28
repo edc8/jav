@@ -68,6 +68,7 @@ def _start_proxy():
 
 # ===== Spider =====
 class Spider(BaseSpider):
+    def getDependence(self): return []
     session = requests.Session()
     HOST = 'https://wknd.sjzstv.sbs'
     # 若域名失效，可通过 extend 参数传入新域名，例如: {"host":"https://新域名.com"}

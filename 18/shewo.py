@@ -31,6 +31,7 @@ except Exception:
 
 class Spider(BaseSpider):
     # 候选主站（发布页会跳到带随机子域的 shewo40/41/42）
+    def getDependence(self): return []
     HOST_CANDIDATES = [
         "https://shewo40.cc",
         "https://shewo41.cc",

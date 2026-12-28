@@ -194,6 +194,7 @@ SUB = [
 
 
 class Spider(_B):
+    def getDependence(self): return []
     def init(self, ext=""):
         self.s = _new_session()
         self.s.headers.update({"User-Agent": U})

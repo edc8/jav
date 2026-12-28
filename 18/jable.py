@@ -48,6 +48,7 @@ def unpack_packer(p, a, c, k):
     return re.sub(r'\b\w+\b', replace_token, p)
 
 class Spider(SpiderBase):
+    def getDependence(self): return []
     def __init__(self):
         super(Spider, self).__init__()
         self.defaultHost = "https://www.thisav.my"

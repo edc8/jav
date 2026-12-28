@@ -39,6 +39,7 @@ def safe_quote_url(url):
     return urllib.parse.urlunsplit((parts.scheme, parts.netloc, encoded_path, encoded_query, parts.fragment))
 
 class Spider(SpiderBase):
+    def getDependence(self): return []
     def __init__(self):
         super(Spider, self).__init__()
         self.siteUrl = "https://porntok.io"

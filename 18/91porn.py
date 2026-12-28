@@ -11,6 +11,7 @@ sys.path.append('..')
 from base.spider import Spider
 
 class Spider(Spider):
+    def getDependence(self): return []
     def __init__(self):
         self.name = '91pron'
         # 定义主域名列表，按优先级排序，请求失败时会自动轮询尝试下一个

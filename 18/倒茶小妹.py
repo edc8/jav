@@ -22,6 +22,8 @@ except ImportError:
 
 
 class Spider(SpiderBase):
+    def getDependence(self): return []
+    def homeVideoContent(self): return {'list': []}
     def __init__(self):
         super(Spider, self).__init__()
         self.siteHost = "https://y5z6a7b8.chamm238.xyz"

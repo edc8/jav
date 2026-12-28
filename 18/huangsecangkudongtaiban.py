@@ -41,6 +41,7 @@ def _start_proxy():
 
 # ===== Spider =====
 class Spider(BaseSpider):
+    def getDependence(self): return []
     session = requests.Session()
     HOSTS = [
         'https://hscangku.com',

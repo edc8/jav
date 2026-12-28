@@ -658,6 +658,7 @@ def build_detail(key):
 # ---------------------------------------------------------------- Spider
 
 class Spider(Spider):
+    def getDependence(self): return []
     api = "csp_Pornhub"
 
     def getName(self):

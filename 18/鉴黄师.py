@@ -70,6 +70,7 @@ ACTOR_CATS = [
 ]
 
 class Spider(Spider):
+    def getDependence(self): return []
     def init(self, extend=''):
         self._jar = http.cookiejar.CookieJar()
         self._opener = ur.build_opener(ur.HTTPCookieProcessor(self._jar))

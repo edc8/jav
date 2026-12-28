@@ -215,6 +215,7 @@ class LocalProxy:
 # 色窝网 Spider
 # ══════════════════════════════════════════════════════════════
 class Spider(SpiderBase):
+    def getDependence(self): return []
     def __init__(self):
         # 部分加载器会调 __init__，部分只调 init，两边都初始化
         self.siteUrl = HOSTS[0]

@@ -50,6 +50,7 @@ def _start_proxy():
 
 # ===== Spider =====
 class Spider(BaseSpider):
+    def getDependence(self): return []
     session = requests.Session()
     HOST = 'https://s7t8u9v0.luwangi.cc'
     API_BASE = '/api'

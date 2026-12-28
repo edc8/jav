@@ -209,6 +209,7 @@ def _is_image(tid_or_vid):
 
 # ===== Spider =====
 class Spider(Spider):
+    def getDependence(self): return []
     session = requests.Session()
     host = 'https://mjv011.com'
     headers = {

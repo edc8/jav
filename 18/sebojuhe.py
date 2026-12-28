@@ -9,6 +9,7 @@ except Exception:
 
 
 class Spider(_BaseSpider):
+    def getDependence(self): return []
     def init(self, extend=""):
         self.base_url = 'http://api.hclyz.com:81/mf'
 

@@ -7,6 +7,8 @@ from base.spider import Spider as BaseSpider
 
 
 class Spider(BaseSpider):
+    def getDependence(self): return []
+    def homeVideoContent(self): return {'list': []}
     def init(self, extend=""):
         self.host = "https://getav.co"
         self.api = "https://getav.co/api"

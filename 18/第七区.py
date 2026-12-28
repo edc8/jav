@@ -12,6 +12,7 @@ from lxml import etree
 
 class Spider(Spider):
 
+    def getDependence(self): return []
     def getName(self):
         return "苹果视频"
 

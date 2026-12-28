@@ -19,6 +19,7 @@ from base.spider import Spider
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 class Spider(Spider):
+    def getDependence(self): return []
     name = "YouAVHub"
     base_url = "https://youavhub.com"
     

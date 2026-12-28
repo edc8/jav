@@ -8,6 +8,7 @@ from base.spider import Spider as BaseSpider
 
 class Spider(BaseSpider):
 
+    def getDependence(self): return []
     def getName(self):
         return "黑料网"
 

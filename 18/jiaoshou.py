@@ -9,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from base.spider import Spider
 
 class Spider(Spider):
+    def getDependence(self): return []
     def getName(self):
         return "教授"
 

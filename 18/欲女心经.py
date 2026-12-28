@@ -22,6 +22,8 @@ except ImportError:
 
 
 class Spider(SpiderBase):
+    def getDependence(self): return []
+    def homeVideoContent(self): return {'list': []}
     def __init__(self):
         super(Spider, self).__init__()
         # rzj.ynxj9.work 现跳转到 dqhf.ynxj4.monster（2026-12-27 真实IP核对）

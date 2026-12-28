@@ -85,6 +85,7 @@ def _extract_vid(href: str) -> Optional[str]:
 
 class Spider(BaseSpider):
 
+    def getDependence(self): return []
     def init(self, extend=""):
         if extend and isinstance(extend, str) and extend.startswith("http"):
             self.siteUrl = extend.rstrip("/")

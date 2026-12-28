@@ -54,6 +54,7 @@ HOT_TAGS = [
 ]
 
 class Spider(Spider):
+    def getDependence(self): return []
     def getName(self):
         return "爆款片库"
 

@@ -21,6 +21,7 @@ except ImportError:
 
 
 class Spider(BaseSpider):
+    def getDependence(self): return []
     def getName(self):
         return "三流视频"
 

@@ -12,6 +12,8 @@ except:
     class Spider: pass
 
 class Spider(Spider):
+    def getDependence(self): return []
+    def homeVideoContent(self): return {'list': []}
     def getName(self): return "溏心次元"
     def init(self,extend=""):
         self.host="https://lhej.txcy-emo.buzz"

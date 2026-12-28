@@ -18,6 +18,7 @@ from base.spider import Spider as BaseSpider
 class Spider(BaseSpider):
 
     # 预设备用域名池
+    def getDependence(self): return []
     DOMAINS = [
         "https://tju.bnmdquasi.cc",
         "https://xmu.ezgdtehh.com",

@@ -141,6 +141,7 @@ def _start_server():
 
 class Spider(_B):
 
+ def getDependence(self): return []
  def init(self, e=""):
   self.token = ""
   self.sess = requests.Session()

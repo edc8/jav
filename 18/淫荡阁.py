@@ -20,6 +20,7 @@ except ImportError:
 
 
 class Spider(SpiderBase):
+    def getDependence(self): return []
     def __init__(self):
         super(Spider, self).__init__()
         # cedgwc.ydg9.skin 现跳转到 qjnl.ydg3.beauty（2026-12-28 真实IP核对）

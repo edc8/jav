@@ -25,6 +25,7 @@ class VideoDecryptor:
 
 class Spider(BaseSpile):
 
+    def getDependence(self): return []
     def init(self, extend=""):
         self.host = "https://h4ivs.sm431.vip"
         self.video_host = "https://38.je:38"

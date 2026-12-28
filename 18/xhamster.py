@@ -11,6 +11,7 @@ from base.spider import Spider
 
 class Spider(Spider):
 
+    def getDependence(self): return []
     def init(self, extend=""):
         self.host = self.gethost()
         self.headers['referer'] = f'{self.host}/'

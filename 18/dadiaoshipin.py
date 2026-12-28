@@ -91,6 +91,7 @@ def _start_proxy():
 
 # ========================== Spider 主体 ==========================
 class Spider(BaseSpider):
+    def getDependence(self): return []
     session = requests.Session()
     host = 'https://dadiao.cc'
     play_host = 'https://m.892539.xyz'

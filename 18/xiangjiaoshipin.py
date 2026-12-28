@@ -13,6 +13,7 @@ from urllib.parse import urljoin
 
 class Spider(Spider):
     
+    def getDependence(self): return []
     def getName(self):
         return "苹果视频"
     

@@ -9,6 +9,7 @@ except Exception:
         pass
 
 class Spider(BaseSpider):
+    def getDependence(self): return []
     site = "https://rb.jnyk08.icu"
     api = "https://api.vuecloudrb.com"
     headers = {"User-Agent": "Mozilla/5.0", "Referer": site + "/", "Origin": site}

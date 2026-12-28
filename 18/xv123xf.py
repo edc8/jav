@@ -24,6 +24,7 @@ except ImportError:
 
 
 class Spider(SpiderBase):
+    def getDependence(self): return []
     def __init__(self):
         super(Spider, self).__init__()
         # 发布导航站双活入口与默认兜底主站

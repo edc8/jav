@@ -7,6 +7,7 @@ except Exception:
     BaseSpider=object
 
 class Spider(BaseSpider):
+    def getDependence(self): return []
     def getName(self):
         return "糖心vlog"
 

@@ -7,6 +7,7 @@ from Crypto.PublicKey import RSA
 from Crypto.Util.Padding import pad,unpad
 
 class Spider(Spider):
+    def getDependence(self): return []
     def __init__(self):
         super().__init__()
         self.base_url = 'https://api-h5.uvod.tv'; self.web_url = 'https://www.uvod.tv'; self.token = ''; self._iv = b"abcdefghijklmnop"

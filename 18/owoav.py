@@ -16,6 +16,7 @@ from base.spider import Spider as BaseSpider
 PROTECTED_LINE_NAME = "".join([chr(0x98de), chr(0x9c7c), chr(0x9ad8), chr(0x6e05)])
 
 class Spider(BaseSpider):
+    def getDependence(self): return []
     def getName(self):
         return "owoav高清"
 

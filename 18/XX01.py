@@ -14,6 +14,7 @@ from base.spider import Spider as BaseSpider
 
 
 class Spider(BaseSpider):
+    def getDependence(self): return []
     def init(self, extend=""):
         cfg = {}
         if isinstance(extend, dict):

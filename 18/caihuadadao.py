@@ -31,6 +31,7 @@ _FALLBACK = [
 
 
 class Spider(Spider):
+    def getDependence(self): return []
     host = 'http://sekihfde.com'
     ua = 'ok'
     classes = [{'type_name': n, 'type_id': i} for i, n in _FALLBACK]

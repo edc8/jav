@@ -116,6 +116,7 @@ class LiveHostResolver(object):
 
 
 class Spider(SpiderBase):
+    def getDependence(self): return []
     def __init__(self):
         super(Spider, self).__init__()
         # 活链调度身份与基准配置

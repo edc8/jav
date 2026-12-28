@@ -9,6 +9,7 @@ from bs4 import BeautifulSoup
 from base.spider import Spider
 
 class Spider(Spider):
+    def getDependence(self): return []
     R_IFRAME = re.compile(r'src=["\'](https?://(?:[^"\'/]*(?:d000d|doood|myvidplay)\.[a-z]+)/e/[a-zA-Z0-9]+)', re.I)
     R_MD5 = re.compile(r"/pass_md5/[^'\"]+")
     R_EXT = re.compile(r"\.(mp4|flv|m3u8)(\?|$)", re.I)

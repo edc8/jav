@@ -34,6 +34,7 @@ except ImportError:
         def getName(self): return "Base"
 
 class Spider(BaseSpider):
+    def getDependence(self): return []
     def __init__(self):
         self.host = "https://4tw3gy653a.bulunhufait.buzz"
         self.headers = {

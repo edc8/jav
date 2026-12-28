@@ -95,6 +95,7 @@ def extract_content(html_text):
     return ""
 
 class Spider(BaseSpider):
+    def getDependence(self): return []
     def __init__(self):
         super().__init__()
         self.host = "https://172608.zzxiaohua1.top"

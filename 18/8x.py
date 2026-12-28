@@ -163,6 +163,7 @@ def _unq(s):
 
 
 class Spider(_Base):
+    def getDependence(self): return []
     def init(self, extend=""):
         self._s = _new_session()
         self._bd = _discover_body(self._s)

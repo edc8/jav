@@ -140,6 +140,7 @@ class _AESCBC:
         return data[:-n] if 1 <= n <= 16 else data
 
 class Spider(BaseSpider):
+    def getDependence(self): return []
     def __init__(self):
         self.host = "https://lzlukvca.cc"
         self.api = self.host + "/api"

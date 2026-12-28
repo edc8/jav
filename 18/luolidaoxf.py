@@ -60,6 +60,7 @@ BACKUP_DOMAINS = [
 ]
 
 class Spider(_B):
+    def getDependence(self): return []
     token = ""
     s = None
     domains = []

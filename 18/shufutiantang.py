@@ -17,6 +17,7 @@ from base.spider import Spider
 
 
 class Spider(Spider):
+    def getDependence(self): return []
     session = requests.Session()
     host = 'https://1w1b0w210r.sfttmodfavor.buzz'
     headers = {

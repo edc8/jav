@@ -17,6 +17,8 @@ from base.spider import Spider as BaseSpider
 
 
 class Spider(BaseSpider):
+    def getDependence(self): return []
+    def homeVideoContent(self): return {'list': []}
     def __init__(self):
         self.siteUrl = "https://javfree.com"
         self.session = requests.Session()

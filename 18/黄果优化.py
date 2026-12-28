@@ -202,6 +202,7 @@ except Exception:
 class Spider(Spider):
 
     # 主站连续失败超过该阈值后，自动把 self.host 切到首个可用备用
+    def getDependence(self): return []
     _PRIMARY_FAIL_THRESHOLD = 3
 
     def getName(self):
