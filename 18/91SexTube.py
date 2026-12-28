@@ -18,7 +18,16 @@ class Spider(BaseSpider):
     def getDependence(self): return []
 
     def init(self, extend=''):
-        self.host = 'https://18jtv.tv'
+        # 域名族轮换: 哪个能通(免翻)用哪个
+        self.hosts = [
+            'https://91sextube.com',
+            'https://www.91sextube.cc',
+            'https://www.91sextube.co',
+            'https://www.18j.co',
+            'https://18jtv.tv',
+            'https://www.18jtv.tv',
+        ]
+        self.host = self.hosts[0]
         self.headers = {
             'User-Agent': MOBILE_UA,
             'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
@@ -169,19 +178,32 @@ class Spider(BaseSpider):
             return []
 
     def html(self, url):
-        txt = self._fetch(url, MOBILE_UA)
-        if '/index.php/vod/play/id/' not in txt and 'player_' not in txt:
-            alt = self._fetch(url, DESKTOP_UA)
-            if len(alt) > len(txt):
-                txt = alt
-        return txt
+        # 站内地址: 逐个域名试, 拿到带视频链接的页面就锁定该域名
+        path = None
+        for base in self.hosts:
+            if url.startswith(base):
+                path = url[len(base):]
+                break
+        if path is None:
+            return self._fetch(url, MOBILE_UA)
+        best = ''
+        for base in self.hosts:
+            txt = self._fetch(base + path, MOBILE_UA)
+            if '/index.php/vod/play/id/' in txt or 'player_' in txt:
+                self.host = base
+                self.headers['Referer'] = base + '/'
+                return txt
+            if len(txt) > len(best):
+                best = txt
+        alt = self._fetch(self.hosts[0] + path, DESKTOP_UA)
+        return alt if len(alt) > len(best) else best
 
     def _fetch(self, url, ua):
         headers = dict(self.headers)
         headers['User-Agent'] = ua
         # 壳内 fetch
         try:
-            r = self.fetch(url, headers=headers, timeout=15)
+            r = self.fetch(url, headers=headers, timeout=8)
             if hasattr(r, 'content') and r.content:
                 return r.content.decode('utf-8', 'ignore')
             if getattr(r, 'text', ''):
@@ -192,7 +214,7 @@ class Spider(BaseSpider):
         try:
             import requests, urllib3
             urllib3.disable_warnings()
-            r = requests.get(url, headers=headers, timeout=15, verify=False)
+            r = requests.get(url, headers=headers, timeout=8, verify=False)
             if r.content:
                 return r.content.decode('utf-8', 'ignore')
         except Exception:
@@ -202,7 +224,7 @@ class Spider(BaseSpider):
             import ssl, urllib.request
             ctx = ssl._create_unverified_context()
             req = urllib.request.Request(url, headers=headers)
-            with urllib.request.urlopen(req, timeout=15, context=ctx) as resp:
+            with urllib.request.urlopen(req, timeout=8, context=ctx) as resp:
                 return resp.read().decode('utf-8', 'ignore')
         except Exception:
             return ''
