@@ -42,7 +42,7 @@ except Exception:
 
 class Spider(_BaseSpider):
     def __init__(self):
-        self.site = "https://hc2.34nai.sbs"
+        self.site = "https://hc4.123671.xyz"
         self.name = "11奶"
         self.header = {
             "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S9080) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
@@ -97,7 +97,7 @@ class Spider(_BaseSpider):
             self.header["User-Agent"],
         ]
         urls = [url]
-        for alt in ("https://tj5.123776.xyz", "http://hc2.34nai.sbs"):
+        for alt in ("https://hc2.34nai.sbs", "http://hc4.123671.xyz"):
             if url.startswith(self.site):
                 urls.append(alt + url[len(self.site):])
         best = ""
