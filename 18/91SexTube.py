@@ -121,7 +121,7 @@ class Spider(BaseSpider):
             self.log('列表解析失败 %s %s' % (url, e)); return []
 
     def html(self, url):
-        r = self.fetch(url, headers=self.headers, timeout=15)
+        r = self.fetch(url, headers=self.headers, timeout=8)
         return r.content.decode('utf-8','ignore') if hasattr(r,'content') else getattr(r,'text','')
     def fix(self, url): return urljoin(self.host + '/', (url or '').replace('&amp;','&').strip()) if url else ''
     def find1(self, txt, pat):
@@ -133,7 +133,7 @@ class Spider(BaseSpider):
     def playHeader(self, url): return {'User-Agent': self.headers['User-Agent'], 'Referer': self.host + '/'}
     def localProxy(self, param): return [404, 'text/plain', b'']
     def manualVideoCheck(self): return True
-    def liveContent(self, url): return None
+    def liveContent(self, url): return ''
     def action(self, action): return None
     def destroy(self): return None
 
