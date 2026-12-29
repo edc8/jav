@@ -13,20 +13,22 @@ class Spider(Spider):
     def getDependence(self):
         return []
     def __init__(self):
-        self.host = "https://fcy.yzfnb8.lat/cn/home/web/"
+        self.host = "https://pdlb.yzfnb8.pics/cn/home/web/"
         self.session = requests.Session()
         self.session.headers.update({
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
             "Referer": self.host,
             "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
             "Accept-Language": "zh-CN,zh;q=0.9",
             "Accept-Encoding": "gzip, deflate",
         })
         self.class_map = {
-            "20": "熟母少妇", "21": "网红直播", "22": "自拍偷拍",
-            "23": "强奸乱伦", "24": "高清国产", "25": "韩国专区",
-            "26": "日本有码", "27": "日本无码", "28": "欧美情色",
-            "29": "动漫卡通", "30": "三级伦理"
+            "20": "精品国产", "25": "名优中字", "21": "国产传媒",
+            "27": "高清有码", "32": "调教捆绑", "34": "成人动漫",
+            "23": "探花约炮", "36": "AI剧情短剧", "26": "无码专区",
+            "22": "吃瓜黑料", "33": "欧美大片", "28": "丝袜诱惑",
+            "24": "美女主播", "30": "清纯少女", "35": "三级电影",
+            "31": "侵犯乱伦", "29": "邻家人妻"
         }
 
     def init(self, extend=""):
@@ -210,36 +212,7 @@ class Spider(Spider):
             if desc_match:
                 desc = re.sub(r"<[^>]+>", "", desc_match.group(1)).strip()
 
-            play_urls = []
-            video_src = re.search(r'<video[^>]+src="([^"]+\.m3u8)"', html)
-            if video_src:
-                play_urls.append(f"第1集${video_src.group(1)}")
-
-            if not play_urls:
-                iframe = re.search(r'<iframe[^>]+src="([^"]+)"', html)
-                if iframe:
-                    iframe_url = self._fix_url(iframe.group(1))
-                    iframe_html = self._fetch(iframe_url)
-                    deep_video = re.search(r'<video[^>]+src="([^"]+\.m3u8)"', iframe_html)
-                    if deep_video:
-                        play_urls.append(f"第1集${deep_video.group(1)}")
-                    else:
-                        deep_player = re.search(r'player_aaaa\s*=\s*"([^"]+)"', iframe_html)
-                        if deep_player:
-                            play_urls.append(f"第1集${deep_player.group(1)}")
-
-            if not play_urls:
-                player = re.search(r'player_aaaa\s*=\s*"([^"]+)"', html)
-                if player:
-                    play_urls.append(f"第1集${player.group(1)}")
-
-            if not play_urls:
-                m3u8s = re.findall(r'(https?://[^\s"\']+\.m3u8[^\s"\']*)', html)
-                if m3u8s:
-                    play_urls.append(f"第1集${m3u8s[0]}")
-
-            if not play_urls:
-                play_urls.append("第1集$")
+            play_urls = ["第1集$" + url]
 
             return {
                 "list": [{
@@ -253,21 +226,38 @@ class Spider(Spider):
             }
         except Exception as e:
             print(f"详情异常: {e}")
-            return {"list": []}
+            vid = ids[0] if ids else ""
+            return {"list": [{"vod_id": vid, "vod_name": str(vid), "vod_pic": "",
+                              "vod_play_from": "优质粉嫩鲍",
+                              "vod_play_url": "第1集$%sindex.php/vod/play/id/%s/sid/1/nid/1.html" % (self.host, vid)}]}
 
     def playerContent(self, flag, id, vipFlags=None):
-        try:
-            if not id:
-                return {"parse": 0, "url": "", "header": {}}
-            if not id.startswith("http"):
-                id = self._fix_url(id)
-            headers = {
-                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-                "Referer": self.host
-            }
-            return {"parse": 0, "url": id, "header": json.dumps(headers)}
-        except Exception:
-            return {"parse": 0, "url": id, "header": {}}
+        headers = {"User-Agent": self.session.headers.get("User-Agent", "Mozilla/5.0"), "Referer": self.host}
+        if not id:
+            return {"parse": 1, "url": self.host, "header": headers}
+        if ".m3u8" in id or ".mp4" in id:
+            return {"parse": 0, "url": id, "header": headers}
+        page = id if id.startswith("http") else self._fix_url(id)
+        html = self._fetch(page).replace("\\/", "/")
+        m = re.search(r'player_aaaa\s*=\s*(\{.*?\})\s*;', html or "", re.S)
+        if m:
+            try:
+                pj = json.loads(m.group(1))
+                raw = pj.get("url", "")
+                enc = pj.get("encrypt", 0)
+                if enc == 1:
+                    raw = urllib.parse.unquote(raw)
+                elif enc == 2:
+                    import base64 as _b64
+                    raw = urllib.parse.unquote(_b64.b64decode(raw).decode("utf-8", "ignore"))
+                if raw and (".m3u8" in raw or ".mp4" in raw):
+                    return {"parse": 0, "url": raw, "header": headers}
+            except Exception:
+                pass
+        m3u8 = re.search(r'(https?://[^\s"\'<>]+\.m3u8[^\s"\'<>]*)', html or "")
+        if m3u8:
+            return {"parse": 0, "url": m3u8.group(1), "header": headers}
+        return {"parse": 1, "url": page, "header": headers}
 
     def searchContent(self, key, quick=False, pg="1"):
         try:

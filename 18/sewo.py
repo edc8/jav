@@ -40,9 +40,7 @@ except ImportError:
 # 色窝网专用配置
 # ══════════════════════════════════════════════════════════════
 HOSTS = [
-    "https://ccc.sw888.sbs",   # 临时
-    "https://sewo.my",         # 永久1
-    "https://sewo.mom",        # 永久2
+    "https://sewo433fd1.ssee011.sbs",
 ]
 
 # 首页导航分类（从源码菜单提取）
@@ -526,7 +524,6 @@ class Spider(SpiderBase):
         headers = {
             "User-Agent": self._ua(),
             "Referer": self.siteUrl + "/",
-            "Origin": self.siteUrl,
         }
 
         # 详情页 → 再抠 m3u8

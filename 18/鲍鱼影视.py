@@ -944,7 +944,7 @@ class Spider(BaseSpider):
                     return n
                 filters[gid] = [{"key": "cat", "name": "分类",
                                  "value": [{"n": fname(n), "v": str(i)} for i, (t, n) in enumerate(cats)]}]
-        return {"class": classes, "filters": filters, "list": self._home_list()}
+        return {"class": classes, "filters": filters}
 
     def homeVideoContent(self):
         return {"list": self._home_list()}

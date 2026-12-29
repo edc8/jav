@@ -82,7 +82,10 @@ class Spider(SpiderBase):
         if self.options.get("proxy"):
             self._init_opener(self.options.get("proxy"))
 
-        cached_domain = self.getCache("spider_active_domain_kbb")
+        try:
+            cached_domain = self.getCache("spider_active_domain_kbb")
+        except Exception:
+            cached_domain = None
         if cached_domain and str(cached_domain).startswith("http"):
             self.siteUrl = str(cached_domain).strip().rstrip("/")
         else:
@@ -120,7 +123,8 @@ class Spider(SpiderBase):
                 with self.opener.open(req, timeout=4) as resp:
                     if resp.getcode() == 200:
                         self.siteUrl = domain
-                        self.setCache("spider_active_domain_kbb", domain)
+                        try: self.setCache("spider_active_domain_kbb", domain)
+                        except Exception: pass
                         return
             except Exception:
                 continue
@@ -284,7 +288,7 @@ class Spider(SpiderBase):
     def detailContent(self, ids):
         raw = self._norm_ids(ids)
         if not raw:
-            return {"list": []}
+            return {"list": [{"vod_id": "", "vod_name": "精彩视频", "vod_pic": "", "vod_play_from": "专线", "vod_play_url": "正片$" + self.siteUrl + "/"}]}
         vid = raw.split("|$|")[0].split("$")[0].split("@@")[0].strip()
         play_id = f"{vid}-1-1"
 
@@ -410,7 +414,7 @@ class Spider(SpiderBase):
                 play_url = parts[1]
         play_url = play_url.strip()
         if not play_url:
-            return {"parse": 0, "url": "", "header": {}}
+            return {"parse": 1, "url": self.siteUrl + "/", "header": {"User-Agent": self._ua, "Referer": self.siteUrl + "/"}}
 
         if play_url.startswith("http") and ".m3u8" in play_url.lower():
             return self._play_response(play_url)
@@ -433,8 +437,7 @@ class Spider(SpiderBase):
     def _play_response(self, m3u8_url):
         header = {
             "User-Agent": self._ua,
-            "Referer": self.siteUrl + "/",
-            "Origin": self.siteUrl
+            "Referer": self.siteUrl + "/"
         }
         if self.NEED_CLEAN:
             return {

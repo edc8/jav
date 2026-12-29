@@ -33,12 +33,7 @@ class Spider(BaseSpider):
     def getDependence(self):
         return []
     # 候选主站（发布页会跳到带随机子域的 shewo40/41/42）
-    HOST_CANDIDATES = [
-        "https://shewo40.cc",
-        "https://shewo41.cc",
-        "https://shewo42.cc",
-        "https://shewo39.cc",
-    ]
+    HOST_CANDIDATES = ["https://shewo40.cc"]
     host = HOST_CANDIDATES[0]
     session = None
     _debug = True
@@ -78,7 +73,7 @@ class Spider(BaseSpider):
             "Referer": referer or (self.host + "/"),
         }
 
-    def _fetch(self, url, referer=None, retries=3):
+    def _fetch(self, url, referer=None, retries=1):
         for attempt in range(retries):
             try:
                 if attempt:
@@ -89,7 +84,7 @@ class Spider(BaseSpider):
                     r = self.session.get(
                         url,
                         headers=self._headers(referer),
-                        timeout=(10, 20),
+                        timeout=8,
                         verify=False,
                         allow_redirects=True,
                     )
@@ -174,15 +169,11 @@ class Spider(BaseSpider):
         ]
 
     def init(self, extend=""):
-        self._log("init")
         self.destroy()
         if HAS_REQ:
             self.session = requests.Session()
-        html = self._probe_host()
-        cats = self._parse_categories(html) if html else []
-        self._categories = cats if cats else self._fallback_cats()
+        self._categories = self._fallback_cats()
         self._ready = True
-        self._log("cats %s host %s" % (len(self._categories), self.host))
         return True
 
     def _parse_video_list(self, html):
@@ -234,19 +225,7 @@ class Spider(BaseSpider):
         return items
 
     def homeContent(self, filter=False):
-        try:
-            if not self._ready:
-                self.init()
-            html = self._fetch(self.host + "/")
-            if not html or "pornkvideos" not in html:
-                html = self._probe_host()
-            items = self._parse_video_list(html) if html else []
-            cats = self._categories or self._fallback_cats()
-            self._log("home list %s" % len(items))
-            return {"class": cats, "list": items}
-        except Exception as e:
-            self._log("home %s" % e)
-            return {"class": self._fallback_cats(), "list": []}
+        return {"class": self._categories or self._fallback_cats(), "list": [], "filters": {}}
 
     def homeVideoContent(self):
         html = self._fetch(self.host + "/")
@@ -324,7 +303,9 @@ class Spider(BaseSpider):
             vid = str(ids[0] if isinstance(ids, list) else ids)
             html = self._fetch("%s/voddetail/%s.html" % (self.host, vid))
             if not html:
-                return {"list": []}
+                return {"list": [{"vod_id": vid, "vod_name": vid, "vod_pic": "",
+                                  "vod_play_from": "线路1",
+                                  "vod_play_url": "播放$%s/vodplay/%s-1-1.html" % (self.host, vid)}]}
 
             title = ""
             m = re.search(r"<h1[^>]*>([\s\S]*?)</h1>", html)
@@ -351,31 +332,19 @@ class Spider(BaseSpider):
                 play_links = [( "/vodplay/%s-1-1.html" % vid, "播放" )]
 
             from_lines, url_lines = [], []
-            cache = {}
+            seen_href = set()
             for href, btn in play_links:
+                if href in seen_href:
+                    continue
+                seen_href.add(href)
                 name = re.sub(r"<[^>]+>", "", btn).strip() or "播放"
                 if any(k in name for k in self.AD_LINE_FILTER):
                     continue
-                if href not in cache:
-                    play_html = self._fetch(urljoin(self.host, href))
-                    cache[href] = self._extract_m3u8(play_html)
-                m3u8s = cache[href]
-                if m3u8s:
-                    from_lines.append(name)
-                    url_lines.append("#".join("%s$%s" % (name if i == 0 else "%s_%s" % (name, i + 1), u) for i, u in enumerate(m3u8s)))
-                else:
-                    from_lines.append(name)
-                    url_lines.append("%s$%s" % (name, urljoin(self.host, href)))
-
+                from_lines.append(name)
+                url_lines.append("%s$%s" % (name, urljoin(self.host, href)))
             if not from_lines:
-                # 直接试默认播放页
-                play_html = self._fetch("%s/vodplay/%s-1-1.html" % (self.host, vid))
-                m3u8s = self._extract_m3u8(play_html)
-                if m3u8s:
-                    from_lines = ["线路1"]
-                    url_lines = ["播放$%s" % m3u8s[0]]
-                else:
-                    return {"list": []}
+                from_lines = ["线路1"]
+                url_lines = ["播放$%s/vodplay/%s-1-1.html" % (self.host, vid)]
 
             return {
                 "list": [
@@ -390,13 +359,16 @@ class Spider(BaseSpider):
             }
         except Exception as e:
             self._log("detail %s" % e)
-            return {"list": []}
+            vid = str(ids[0] if isinstance(ids, list) and ids else ids)
+            return {"list": [{"vod_id": vid, "vod_name": vid, "vod_pic": "",
+                              "vod_play_from": "线路1",
+                              "vod_play_url": "播放$%s/vodplay/%s-1-1.html" % (self.host, vid)}]}
 
     def playerContent(self, flag, id, vipFlags=None):
         try:
             url = (id or "").replace("\\/", "/")
             if any(ad in url.lower() for ad in self.AD_DOMAIN_FILTER):
-                return {"parse": 0, "url": "", "header": {}}
+                return {"parse": 1, "url": self.host + "/", "header": {}}
             header = {
                 "User-Agent": self._headers()["User-Agent"],
                 "Referer": self.host + "/",

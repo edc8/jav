@@ -12,6 +12,8 @@ sys.path.append('..')
 from base.spider import Spider
 
 class Spider(Spider):
+    def getDependence(self):
+        return []
     def getName(self):
         return "JAV目录"
 
@@ -41,7 +43,7 @@ class Spider(Spider):
             "chinese": "國產 最新種子",
         }
 
-    def _fetch(self, url, timeout=15):
+    def _fetch(self, url, timeout=8):
         try:
             resp = self.session.get(url, timeout=timeout)
             resp.encoding = "utf-8"
@@ -84,9 +86,11 @@ class Spider(Spider):
                 href = a_tag.get("href", "")
                 if not href or href == "#":
                     continue
+                if href.startswith("http") and "javmenu.com" not in href:
+                    continue
 
                 # 提取番号/ID
-                vid = href.split("/")[-1] if href.startswith("/") else href
+                vid = href.rstrip("/").split("/")[-1]
                 if not vid:
                     vid = href
 
@@ -324,7 +328,9 @@ class Spider(Spider):
 
             html = self._fetch(detail_url)
             if not html:
-                return {"list": []}
+                return {"list": [{"vod_id": vid, "vod_name": str(vid), "vod_pic": "",
+                                  "vod_play_from": "JAV目录",
+                                  "vod_play_url": "正片$" + detail_url}]}
 
             data = self._parse_detail(html)
 
@@ -342,19 +348,23 @@ class Spider(Spider):
                 "vod_img": data["pic"],
                 "vod_content": data["desc"],
                 "vod_play_from": "JAV目录",
-                "vod_play_url": data["play_url"] if data["play_url"] else "",
+                "vod_play_url": "正片$" + (data["play_url"] or detail_url),
             }
             return {"list": [vod]}
         except Exception as e:
             print(f"[JAV] detailContent error: {e}")
-            return {"list": []}
+            _vid = str(ids[0] if isinstance(ids, list) and ids else "")
+            return {"list": [{"vod_id": _vid, "vod_name": _vid or "视频", "vod_pic": "",
+                              "vod_play_from": "JAV目录",
+                              "vod_play_url": "正片$" + self.baseUrl + "/" + _vid}]}
 
     def playerContent(self, flag, id, vipFlags=None):
         # 如果播放地址是 m3u8 或 mp4，直接返回
+        header = {"User-Agent": self.session.headers.get("User-Agent", "Mozilla/5.0"),
+                  "Referer": self.baseUrl + "/"}
         if id and (".m3u8" in id or ".mp4" in id):
-            return {"parse": 0, "url": id, "header": {"Referer": self.baseUrl + "/"}}
-        # 否则视为详情页URL，使用WebView打开
-        return {"parse": 1, "url": id, "header": {"Referer": self.baseUrl + "/"}}
+            return {"parse": 0, "url": id, "header": header}
+        return {"parse": 1, "url": id or self.baseUrl + "/", "header": header}
 
     def searchContent(self, key, quick=False, pg="1"):
         try:

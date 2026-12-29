@@ -137,6 +137,30 @@ def decode_all_d_calls(html_text):
 
 
 
+def decrypt_page(text):
+    """站点整页 AES-GCM 加密壳: 5组分片数组依次为密文/密钥分片1/密钥分片2(XOR)/iv/aad"""
+    if not text or 'AES-GCM' not in text:
+        return text
+    try:
+        import json as _json
+        from Crypto.Cipher import AES
+        arrs = re.findall(r'=\[(\[.*?\])\](?=[,;])', text, re.S)
+        if len(arrs) < 5:
+            return text
+        vals = []
+        for a in arrs[:5]:
+            pairs = _json.loads('[' + a + ']')
+            vals.append(base64.b64decode(''.join(x[1] for x in sorted(pairs))))
+        ct, k1, k2, iv, aad = vals
+        key = bytes(x ^ y for x, y in zip(k1, k2))
+        c = AES.new(key, AES.MODE_GCM, nonce=iv)
+        c.update(aad)
+        return c.decrypt_and_verify(ct[:-16], ct[-16:]).decode('utf-8', 'ignore')
+    except Exception as e:
+        print(f"[siwaletu] decrypt fail: {e}")
+        return text
+
+
 class Spider(BaseSpider):
     def getDependence(self):
         return []
@@ -188,7 +212,7 @@ class Spider(BaseSpider):
             r = self.s.get(url, timeout=8, headers=h)
             r.raise_for_status()
             r.encoding = 'utf-8'
-            return r.text
+            return decrypt_page(r.text)
         except Exception as e:
             print(f"[{self.name}] _fetch失败: {url} - {e}")
             return ""
@@ -203,7 +227,7 @@ class Spider(BaseSpider):
             r = self.s.post(url, data=data, timeout=8, headers=h)
             r.raise_for_status()
             r.encoding = 'utf-8'
-            return r.text
+            return decrypt_page(r.text)
         except Exception as e:
             print(f"[{self.name}] _post_fetch失败: {url} - {e}")
             return ""
@@ -459,9 +483,8 @@ class Spider(BaseSpider):
     def searchContent(self, key, quick, pg="1"):
         try:
             pg = int(pg) if pg else 1
-            url = f"{self.host}/search.php"
-            data = {"content": key}
-            html_text = self._post_fetch(url, data, self.host + "/")
+            url = f"{self.host}/search.php?content={quote(key)}"
+            html_text = self._fetch(url, self.host + "/")
             result = {
                 "list": [],
                 "page": pg,

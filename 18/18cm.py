@@ -1,6 +1,7 @@
 #!/usr/bin/python
 # -*- coding: utf-8 -*-
 import sys, re, json, base64, urllib.request, urllib.parse
+import requests
 
 try:
     from base.spider import Spider as _BaseSpider
@@ -36,10 +37,12 @@ class Spider(_BaseSpider):
     def _fetch(self, url):
         self._ensure_init()
         try:
-            req = urllib.request.Request(url, headers=self.headers)
-            with urllib.request.urlopen(req, timeout=8) as resp:
-                return resp.read().decode('utf-8', errors='ignore')
-        except Exception as e:
+            r = requests.get(url, headers=self.headers, timeout=8, verify=False)
+            if r.status_code >= 400:
+                return None
+            r.encoding = r.apparent_encoding or 'utf-8'
+            return r.text
+        except Exception:
             return None
 
     def _parse_video_list(self, html, limit=None):
@@ -213,7 +216,8 @@ class Spider(_BaseSpider):
             url = urllib.parse.urljoin(self.host, "/%s/" % vod_id)
         html = self._fetch(url)
         if not html:
-            return {"list": []}
+            return {"list": [{"vod_id": vod_id, "vod_name": str(vod_id), "vod_pic": "",
+                              "vod_play_from": "18CM", "vod_play_url": "正片$" + url}]}
         
         vod_name = "未知标题"
         m = re.search(r'<h1[^>]*class="entry-title"[^>]*>([^<]*)</h1>', html)
@@ -268,12 +272,13 @@ class Spider(_BaseSpider):
             "vod_content": vod_content,
             "vod_actor": vod_actor,
             "vod_play_from": "18CM",
-            "vod_play_url": "正片$%s" % play_url if play_url else "正片$"
+            "vod_play_url": "正片$%s" % (play_url or url)
         }]
         return {"list": vod_list}
 
     def playerContent(self, flag, id, vipFlags):
         self._ensure_init()
-        if id.startswith('http'):
-            return {"url": id}
-        return {"url": urllib.parse.urljoin(self.host, id)}
+        url = id if str(id).startswith('http') else urllib.parse.urljoin(self.host, str(id or ''))
+        is_media = any(k in url.lower() for k in ('.m3u8', '.mp4'))
+        return {"parse": 0 if is_media else 1, "url": url,
+                "header": {"User-Agent": self.ua, "Referer": self.host + '/'}}

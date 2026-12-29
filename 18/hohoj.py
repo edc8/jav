@@ -28,7 +28,7 @@ class Spider(SpiderBase):
         return []
     def __init__(self):
         super(Spider, self).__init__()
-        self.domains = ["https://hohoj.tv", "https://hohoj.cc", "https://hohoj.net"]
+        self.domains = ["https://hohoj.tv"]
         self.siteUrl = self.domains[0]
         
         self.tgGroup = "https://t.me/yingshifx1"
@@ -77,62 +77,15 @@ class Spider(SpiderBase):
     def _fetch(self, target_url, referer=""):
         if not target_url:
             return {"code": 0, "text": "", "err": ""}
-        
         if target_url.startswith("/"):
             target_url = self.siteUrl + target_url
-
-        path_part = target_url
-        for d in self.domains:
-            if target_url.startswith(d):
-                path_part = target_url[len(d):]
-                break
-
-        for index, domain in enumerate(self.domains):
-            current_url = domain + path_part if path_part.startswith("/") else target_url
-            current_referer = referer if referer else (domain + "/")
-
-            headers = {
-                "User-Agent": self._ua,
-                "Referer": current_referer,
-                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
-                "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8,ja;q=0.7",
-                "Sec-Ch-Ua": '"Chromium";v="128", "Not;A=Brand";v="24", "Google Chrome";v="128"',
-                "Sec-Ch-Ua-Mobile": "?0",
-                "Sec-Ch-Ua-Platform": '"Windows"',
-                "Sec-Fetch-Dest": "document",
-                "Sec-Fetch-Mode": "navigate",
-                "Sec-Fetch-Site": "none",
-                "Sec-Fetch-User": "?1",
-                "Upgrade-Insecure-Requests": "1",
-                "Connection": "close"
-            }
-
-            try:
-                req = urllib.request.Request(current_url, headers=headers)
-                with self.opener.open(req, timeout=8) as resp:
-                    code = resp.getcode()
-                    raw = resp.read()
-                    if raw.startswith(b"\x1f\x8b"):
-                        raw = gzip.decompress(raw)
-                    elif getattr(resp, "headers", {}).get("Content-Encoding") == "deflate":
-                        try:
-                            raw = zlib.decompress(raw)
-                        except Exception:
-                            raw = zlib.decompress(raw, -zlib.MAX_WBITS)
-                    try:
-                        text = raw.decode("utf-8")
-                    except Exception:
-                        text = raw.decode("latin1", errors="ignore")
-                    
-                    if code == 200 and text:
-                        if index > 0:
-                            self.domains.insert(0, self.domains.pop(index))
-                            self.siteUrl = domain
-                        return {"code": code, "text": text, "err": ""}
-            except Exception:
-                continue
-
-        return {"code": -1, "text": "", "err": "All domains failed"}
+        try:
+            import requests
+            r = requests.get(target_url, headers={"User-Agent": self._ua, "Referer": referer or (self.siteUrl + "/")}, timeout=8, verify=False)
+            r.encoding = "utf-8"
+            return {"code": r.status_code, "text": r.text, "err": ""}
+        except Exception as e:
+            return {"code": -1, "text": "", "err": str(e)}
 
     def homeContent(self, filter):
         result = {
@@ -198,7 +151,7 @@ class Spider(SpiderBase):
         html_text = res.get("text", "")
 
         videos = []
-        cards = html_text.split('class="video-item')
+        cards = html_text.split('<div class="video-item">')
 
         for card in cards[1:]:
             href_match = re.search(r'href=["\']([^"\']+)["\']', card, re.I)
@@ -206,11 +159,11 @@ class Spider(SpiderBase):
                 continue
             v_id = href_match.group(1)
 
-            title_match = re.search(r'title=["\']([^"\']+)["\']', card, re.I)
+            title_match = re.search(r'class="video-item-title"[^>]*>([\s\S]*?)</div>', card, re.I)
+            if not title_match:
+                title_match = re.search(r'title=["\']([^"\']+)["\']', card, re.I)
             if not title_match:
                 title_match = re.search(r'alt=["\']([^"\']+)["\']', card, re.I)
-            if not title_match:
-                title_match = re.search(r'<(?:h3|a|div)[^>]+class="[^"]*title[^"]*"[^>]*>([\s\S]*?)</(?:h3|a|div)>', card, re.I)
             
             v_name = html_lib.unescape(re.sub(r'<[^>]+>', '', title_match.group(1)).strip()) if title_match else "未知标题"
 
@@ -261,19 +214,7 @@ class Spider(SpiderBase):
 
         vid_match = re.search(r'id=(\d+)', raw_id)
         embed_url = "%s/embed?id=%s" % (self.siteUrl, vid_match.group(1)) if vid_match else target_url
-        
-        embed_res = self._fetch(embed_url, referer=target_url)
-        embed_text = embed_res.get("text", "")
-
-        m3u8_match = re.search(r'["\'](https?://[^"\']+\.m3u8[^"\']*)["\']', embed_text, re.I)
-        if not m3u8_match:
-            m3u8_match = re.search(r'src=["\'](https?://[^"\']+\.mp4[^"\']*)["\']', embed_text, re.I)
-        if not m3u8_match:
-            m3u8_match = re.search(r'([^"\']+\.m3u8[^"\']*)', embed_text, re.I)
-
-        real_play_url = m3u8_match.group(1) if m3u8_match else embed_url
-        if real_play_url.startswith("/"):
-            real_play_url = self.siteUrl + real_play_url
+        real_play_url = embed_url
 
         full_desc = (
             "【🔥 官方交流群: %s】\n"
@@ -297,12 +238,16 @@ class Spider(SpiderBase):
         }
 
     def playerContent(self, flag, id, vipFlags):
-        return {
-            "parse": 0,
-            "jx": 0,
-            "url": str(id).strip(),
-            "header": {"User-Agent": self._ua, "Referer": self.siteUrl + "/"}
-        }
+        url = str(id).strip()
+        hdr = {"User-Agent": self._ua, "Referer": self.siteUrl + "/"}
+        if self.isVideoFormat(url):
+            return {"parse": 0, "jx": 0, "url": url.replace(" ", "%20"), "header": hdr}
+        page = url if url.startswith("http") else self.siteUrl + url
+        text = self._fetch(page).get("text", "")
+        m = re.search(r'["\'](https?://[^"\']+\.m3u8[^"\']*)["\']', text, re.I) or re.search(r'src=["\'](https?://[^"\']+\.mp4[^"\']*)["\']', text, re.I)
+        if m:
+            return {"parse": 0, "jx": 0, "url": m.group(1).replace(" ", "%20"), "header": hdr}
+        return {"parse": 1, "jx": 0, "url": page, "header": hdr}
 
     def searchContent(self, key, quick, pg="1"):
         del quick
@@ -311,7 +256,7 @@ class Spider(SpiderBase):
         html_text = res.get("text", "")
 
         videos = []
-        cards = html_text.split('class="video-item')
+        cards = html_text.split('<div class="video-item">')
 
         for card in cards[1:]:
             href_match = re.search(r'href=["\']([^"\']+)["\']', card, re.I)
@@ -319,11 +264,11 @@ class Spider(SpiderBase):
                 continue
             v_id = href_match.group(1)
 
-            title_match = re.search(r'title=["\']([^"\']+)["\']', card, re.I)
+            title_match = re.search(r'class="video-item-title"[^>]*>([\s\S]*?)</div>', card, re.I)
+            if not title_match:
+                title_match = re.search(r'title=["\']([^"\']+)["\']', card, re.I)
             if not title_match:
                 title_match = re.search(r'alt=["\']([^"\']+)["\']', card, re.I)
-            if not title_match:
-                title_match = re.search(r'<(?:h3|a|div)[^>]+class="[^"]*title[^"]*"[^>]*>([\s\S]*?)</(?:h3|a|div)>', card, re.I)
             
             v_name = html_lib.unescape(re.sub(r'<[^>]+>', '', title_match.group(1)).strip()) if title_match else "未知标题"
 

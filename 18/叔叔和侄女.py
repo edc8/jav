@@ -81,10 +81,9 @@ class Spider(Spider):
         return max(values + [page])
 
     def homeContent(self, filter):
-        html = self._get(f"{self.host}/vodtype/1-1.html")
         return {
             "class": self.classes,
-            "list": self._parse_list(html),
+            "list": [],
             "filters": self.filters,
             "header": self.img_headers
         }
@@ -113,6 +112,9 @@ class Spider(Spider):
         for vid in ids:
             html = self._get(f"{self.host}/voddetail/{vid}.html")
             if not html:
+                result.append({"vod_id": str(vid), "vod_name": "视频", "vod_pic": "",
+                               "vod_play_from": "蜗牛专线",
+                               "vod_play_url": f"正片$/vodplay/{vid}-1-1.html"})
                 continue
             tree = etree.HTML(html)
             name = "".join(tree.xpath('//div[contains(@class,"detail-pos")]//text()')).strip()
@@ -129,7 +131,7 @@ class Spider(Spider):
             play_btns = tree.xpath('//a[contains(@href,"/vodplay/")]/@href')
             play_path = play_btns[0] if play_btns else ""
             if not play_path:
-                continue
+                play_path = f"/vodplay/{vid}-1-1.html"
             result.append({
                 "vod_id": str(vid),
                 "vod_name": name,
@@ -164,6 +166,9 @@ class Spider(Spider):
                 play_url = data.get("url", "")
                 if int(data.get("encrypt", 0)) == 1:
                     play_url = unquote(play_url)
+                elif int(data.get("encrypt", 0)) == 2:
+                    import base64 as _b64
+                    play_url = unquote(_b64.b64decode(play_url).decode("utf-8", "ignore"))
                 if play_url and any(x in play_url.lower() for x in (".m3u8", ".mp4", ".flv")):
                     return {
                         "parse": 0,
@@ -172,4 +177,4 @@ class Spider(Spider):
                     }
             except Exception:
                 pass
-        return {"parse": 1, "url": url, "header": self.headers}
+        return {"parse": 1, "url": url, "header": {"User-Agent": self.headers["User-Agent"], "Referer": self.host + "/"}}

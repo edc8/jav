@@ -119,7 +119,7 @@ class Spider(BaseSpider):
         if url.startswith('//'): url = 'https:' + url
         return f'http://127.0.0.1:{_proxy_port}/{quote(url, safe="")}'
 
-    def _fetch(self, url, referer=None, retries=3):
+    def _fetch(self, url, referer=None, retries=1):
         if not url.startswith('http'):
             url = urljoin(self.host, url)
         for attempt in range(retries):
@@ -185,13 +185,7 @@ class Spider(BaseSpider):
         return self._parse_list(html)
 
     def homeContent(self, filter):
-        cats = self._categories_cache
-        items = self._get_list(cats[0]['type_id'], 1) if cats else []
-        return {
-            'class': cats, 'filters': {}, 'type': '影视',
-            'list': items, 'page': 1, 'pagecount': 1,
-            'limit': len(items), 'total': len(items)
-        }
+        return {'class': self._categories_cache, 'filters': {}, 'list': []}
 
     def homeVideoContent(self):
         if self._categories_cache:
@@ -209,7 +203,11 @@ class Spider(BaseSpider):
     def detailContent(self, ids):
         vid = str(ids[0] if isinstance(ids, list) else ids)
         detail = self._fetch_detail(vid)
-        return {'list': [detail]} if detail else {'list': []}
+        if not detail:
+            detail = {'vod_id': vid, 'vod_name': vid, 'vod_pic': '',
+                      'vod_play_from': '在线播放',
+                      'vod_play_url': f'第1集${self.host}/vodplay/{vid}-1-1/'}
+        return {'list': [detail]}
 
     def _fetch_detail(self, vid):
         url = f'{self.host}/voddetail/{vid}/'

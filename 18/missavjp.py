@@ -703,10 +703,7 @@ class Spider(SpiderBase):
             "url": url,
             "header": {
                 "User-Agent": self._ua,
-                "Referer": "https://missav.ws/",
-                "Origin": "https://missav.ws",
-                "Accept": "*/*",
-                "Connection": "keep-alive"
+                "Referer": "https://missav.ws/"
             }
         }
 

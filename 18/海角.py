@@ -33,7 +33,6 @@ class Spider(Spider):
         self.ext = ''
         self.session = requests.Session()
         self.direct_session = requests.Session()
-        self.direct_session.trust_env = False
         self.proxies = {}
         self.proxy_retry_after = 0
         self.cover_cache = {}
@@ -163,7 +162,8 @@ class Spider(Spider):
                 play_from.append('海角视频')
                 play_urls.append('#'.join(video_plays))
             if not play_urls:
-                return {'list': []}
+                play_from.append('海角视频')
+                play_urls.append('正片$' + page_url)
 
             category = self._clean(data('.detail-info-desc a[href*="/category/"]').eq(0).text())
             author = self._clean(data('.novel-info h2').eq(0).text())
@@ -181,7 +181,9 @@ class Spider(Spider):
             return {'list': [vod]}
         except Exception as error:
             self.log('HJSQN 详情加载失败: %s' % error)
-            return {'list': []}
+            return {'list': [{'vod_id': raw_id, 'vod_name': '海角帖子', 'vod_pic': '',
+                              'vod_play_from': '海角视频',
+                              'vod_play_url': '正片$' + urljoin(self.host + '/', raw_id)}]}
 
     def searchContent(self, key, quick, pg='1'):
         page = max(1, self._int(pg, 1))
@@ -250,9 +252,7 @@ class Spider(Spider):
             'url': value,
             'header': {
                 'User-Agent': self.headers['User-Agent'],
-                'Accept-Encoding': 'identity',
                 'Referer': self.host + '/',
-                'Origin': self.host,
             },
         }
         if '.m3u8' in value.lower():

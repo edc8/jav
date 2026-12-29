@@ -46,7 +46,7 @@ except Exception:
 class Spider(SpiderBase):
     def getDependence(self):
         return []
-    siteUrl = "https://xn--0810-3cc-i30mr40izsbt77d4ir52ihu1g.zilitv64.cfd"
+    siteUrl = "https://xn--0810-3cc-i30mr40izsbt77d4ir52ihu1g.zilitv204.shop"
     siteName = "蜜云视频"
 
     # 兜底分类。homeContent 会优先从首页 nav 解析，失败时使用这里。
@@ -106,12 +106,7 @@ class Spider(SpiderBase):
             self.siteUrl = extend.rstrip("/")
 
     def homeContent(self, filter=False):
-        classes = []
-        html_text = self._fetch_text(self.siteUrl + "/")
-        if html_text:
-            classes = self._parse_classes(html_text)
-        if not classes:
-            classes = list(self.DEFAULT_CLASSES)
+        classes = list(self.DEFAULT_CLASSES)
 
         result = {"class": classes}
         if filter:
@@ -281,17 +276,51 @@ class Spider(SpiderBase):
         if not requests:
             return ""
         try:
-            resp = requests.get(
-                url,
-                headers=self._headers(referer),
-                timeout=timeout,
-                allow_redirects=True,
-                verify=False,
+            if not hasattr(self, "_session"):
+                self._session = requests.Session()
+            resp = self._session.get(
+                url, headers=self._headers(referer), timeout=timeout,
+                allow_redirects=True, verify=False,
             )
             resp.encoding = resp.apparent_encoding or "utf-8"
             if resp.status_code >= 400:
                 return ""
-            return resp.text
+            text = resp.text
+            # 浏览器安全检测 PoW: FNV-1a hash 前缀 000, cookie jpp 后 ?mod=jump
+            if "浏览器安全检测" in text:
+                m = re.search(r'var c="([^"]+)"', text)
+                if not m:
+                    return ""
+                c = m.group(1)
+                n = 0
+                while True:
+                    v = 0x811c9dc5
+                    for ch in "%s:%d" % (c, n):
+                        v = ((v ^ ord(ch)) * 0x01000193) & 0xFFFFFFFF
+                    if ("%08x" % v).startswith("000"):
+                        break
+                    n += 1
+                a = "%s.%d" % (c, n)
+                self._session.cookies.set("jpp", a)
+                base = resp.url.split("?")[0].rstrip("/")
+                r2 = self._session.get(
+                    base + "/?mod=jump&jpp=" + a,
+                    headers=self._headers(referer), timeout=timeout,
+                    allow_redirects=True, verify=False,
+                )
+                r2.encoding = r2.apparent_encoding or "utf-8"
+                if r2.status_code >= 400 or "浏览器安全检测" in r2.text:
+                    return ""
+                # 过检测后重试原请求(分类/详情等)
+                if url.rstrip("/") != base:
+                    r3 = self._session.get(
+                        url, headers=self._headers(referer), timeout=timeout,
+                        allow_redirects=True, verify=False,
+                    )
+                    r3.encoding = r3.apparent_encoding or "utf-8"
+                    return r3.text if r3.status_code < 400 else ""
+                return r2.text
+            return text
         except Exception:
             return ""
 

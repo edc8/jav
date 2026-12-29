@@ -453,7 +453,7 @@ class Spider(BaseSpider):
             pk = pk_m.group(1) if pk_m else ""
 
         if not film_id or not pt or not pk:
-            return {"parse": 1, "url": ("%s/v/%s" % (self.host, slug)) if slug else (self.host + "/movies"), "header": self.headers}
+            return {"parse": 1, "url": ("%s/v/%s" % (self.host, slug)) if slug else (self.host + "/movies"), "header": {"User-Agent": self.headers["User-Agent"], "Referer": self.host + "/"}}
 
         ajax_headers = {
             "User-Agent": self.headers["User-Agent"],
@@ -464,13 +464,13 @@ class Spider(BaseSpider):
         body = {"episode": eid, "filmId": film_id, "pt": pt}
         resp = self._post(self.host + "/ajax/player", data=body, headers=ajax_headers)
         if not resp:
-            return {"parse": 1, "url": ("%s/v/%s" % (self.host, slug)) if slug else (self.host + "/movies"), "header": self.headers}
+            return {"parse": 1, "url": ("%s/v/%s" % (self.host, slug)) if slug else (self.host + "/movies"), "header": {"User-Agent": self.headers["User-Agent"], "Referer": self.host + "/"}}
         try:
             j = json.loads(resp)
         except Exception:
-            return {"parse": 1, "url": ("%s/v/%s" % (self.host, slug)) if slug else (self.host + "/movies"), "header": self.headers}
+            return {"parse": 1, "url": ("%s/v/%s" % (self.host, slug)) if slug else (self.host + "/movies"), "header": {"User-Agent": self.headers["User-Agent"], "Referer": self.host + "/"}}
         if j.get("error"):
-            return {"parse": 1, "url": ("%s/v/%s" % (self.host, slug)) if slug else (self.host + "/movies"), "header": self.headers}
+            return {"parse": 1, "url": ("%s/v/%s" % (self.host, slug)) if slug else (self.host + "/movies"), "header": {"User-Agent": self.headers["User-Agent"], "Referer": self.host + "/"}}
 
         iframe_html = ""
         if j.get("player_enc"):
@@ -494,8 +494,8 @@ class Spider(BaseSpider):
         if play_url:
             return {"parse": 0, "url": play_url, "header": {"User-Agent": self.headers["User-Agent"], "Referer": self.host + "/"}}
         if iframe_url:
-            return {"parse": 1, "url": iframe_url, "header": self.headers}
-        return {"parse": 1, "url": ("%s/v/%s" % (self.host, slug)) if slug else (self.host + "/movies"), "header": self.headers}
+            return {"parse": 1, "url": iframe_url, "header": {"User-Agent": self.headers["User-Agent"], "Referer": self.host + "/"}}
+        return {"parse": 1, "url": ("%s/v/%s" % (self.host, slug)) if slug else (self.host + "/movies"), "header": {"User-Agent": self.headers["User-Agent"], "Referer": self.host + "/"}}
 
     def recommendContent(self, ids, pg):
         return {"list": []}

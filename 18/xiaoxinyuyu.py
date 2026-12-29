@@ -29,27 +29,27 @@ class Spider(Spider):
     def homeContent(self, filter):
         return {
             "class": [
-                {"type_id": "28", "type_name": "国产自拍"},
-                {"type_id": "29", "type_name": "主播诱惑"},
-                {"type_id": "30", "type_name": "探花约炮"},
-                {"type_id": "31", "type_name": "偷拍偷窥"},
-                {"type_id": "32", "type_name": "网曝吃瓜"},
-                {"type_id": "33", "type_name": "抖阴短片"},
-                {"type_id": "34", "type_name": "传媒剧情"},
-                {"type_id": "35", "type_name": "日韩主播"},
-                {"type_id": "36", "type_name": "日韩无码"},
-                {"type_id": "37", "type_name": "中文字幕"},
-                {"type_id": "38", "type_name": "AV解说"},
-                {"type_id": "39", "type_name": "换脸明星"},
-                {"type_id": "40", "type_name": "强奸乱伦"},
-                {"type_id": "41", "type_name": "女优明星"},
-                {"type_id": "42", "type_name": "欧美激情"},
-                {"type_id": "43", "type_name": "重口激情"},
-                {"type_id": "44", "type_name": "三级伦理"},
-                {"type_id": "45", "type_name": "剧情动漫"},
-                {"type_id": "46", "type_name": "SM调教"},
-                {"type_id": "47", "type_name": "女同性恋"},
-                {"type_id": "48", "type_name": "VR视角"}
+                {"type_id": "32", "type_name": "国产自拍"},
+                {"type_id": "33", "type_name": "主播诱惑"},
+                {"type_id": "34", "type_name": "探花约炮"},
+                {"type_id": "35", "type_name": "偷拍偷窥"},
+                {"type_id": "36", "type_name": "网曝吃瓜"},
+                {"type_id": "37", "type_name": "抖阴短片"},
+                {"type_id": "38", "type_name": "传媒剧情"},
+                {"type_id": "39", "type_name": "日韩主播"},
+                {"type_id": "40", "type_name": "日韩无码"},
+                {"type_id": "41", "type_name": "中文字幕"},
+                {"type_id": "42", "type_name": "AV解说"},
+                {"type_id": "43", "type_name": "换脸明星"},
+                {"type_id": "44", "type_name": "强奸乱伦"},
+                {"type_id": "45", "type_name": "女优明星"},
+                {"type_id": "46", "type_name": "欧美激情"},
+                {"type_id": "47", "type_name": "重口激情"},
+                {"type_id": "48", "type_name": "三级伦理"},
+                {"type_id": "49", "type_name": "剧情动漫"},
+                {"type_id": "50", "type_name": "SM调教"},
+                {"type_id": "51", "type_name": "女同性恋"},
+                {"type_id": "52", "type_name": "VR视角"}
             ]
         }
 
@@ -58,7 +58,7 @@ class Spider(Spider):
 
     def categoryContent(self, tid, pg, filter, extend):
         ext = extend or {}
-        url = self.host + "/search.php?searchtype=5&tid=" + str(tid) + "&page=" + str(pg)
+        url = self.host + "/frim/index" + str(tid) + (".html" if int(pg) <= 1 else "-" + str(pg) + ".html")
         for k in ["area", "year", "yuyan", "order"]:
             if ext.get(k):
                 url += "&" + k + "=" + quote(str(ext.get(k)))
@@ -106,8 +106,8 @@ class Spider(Spider):
                 "vod_name": name,
                 "vod_pic": pic,
                 "vod_content": desc,
-                "vod_play_from": "$$$".join(play_from),
-                "vod_play_url": "$$$".join(play_url)
+                "vod_play_from": "$$$".join(play_from) if play_from else "默认",
+                "vod_play_url": "$$$".join(play_url) if play_url else "正片$" + self.host + "/play/" + str(vid) + "-1-1.html"
             }]
         }
 
@@ -126,13 +126,13 @@ class Spider(Spider):
     def playerContent(self, flag, id, vipFlags):
         url = id if str(id).startswith("http") else self.fix(id)
         if self.isVideoFormat(url):
-            return {"parse": 0, "url": url, "header": self.headers}
+            return {"parse": 0, "url": url, "header": {"User-Agent": self.headers["User-Agent"], "Referer": self.host + "/"}}
         html = self.get(url)
         play = self.match(html, r'var\s+now\s*=\s*["\']([^"\']+)["\']') or self.match(html, r'(https?://[^\s"\']+\.(?:m3u8|mp4|flv)[^\s"\']*)')
         if play:
             play = self.fix(play)
-            return {"parse": 0 if self.isVideoFormat(play) else 1, "url": play, "header": self.headers}
-        return {"parse": 1, "url": url, "header": self.headers}
+            return {"parse": 0 if self.isVideoFormat(play) else 1, "url": play, "header": {"User-Agent": self.headers["User-Agent"], "Referer": self.host + "/"}}
+        return {"parse": 1, "url": url, "header": {"User-Agent": self.headers["User-Agent"], "Referer": self.host + "/"}}
 
     def localProxy(self, param):
         return [404, "text/plain", "", ""]

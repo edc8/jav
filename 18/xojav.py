@@ -14,6 +14,7 @@ import gzip
 import zlib
 import ssl
 import time
+import requests
 
 try:
     from base.spider import Spider as SpiderBase
@@ -101,39 +102,14 @@ class Spider(SpiderBase):
             return {"code": 0, "text": "", "err": "", "raw": b""}
         if target_url.startswith("/"):
             target_url = self.siteUrl + target_url
-
-        parsed = urllib.parse.urlparse(target_url)
-        headers = {
-            "User-Agent": self._ua,
-            "Referer": referer if referer else (self.siteUrl + "/"),
-            "Origin": self.siteUrl,
-            "Host": parsed.netloc,
-            "Accept": "*/*",
-            "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
-            "Connection": "close"
-        }
+        headers = {"User-Agent": self._ua,
+                   "Referer": referer if referer else (self.siteUrl + "/")}
         if is_ajax:
             headers["X-Requested-With"] = "XMLHttpRequest"
-
         try:
-            req = urllib.request.Request(target_url, headers=headers)
-            with self.opener.open(req, timeout=8) as resp:
-                code = resp.getcode()
-                raw = resp.read()
-                if raw.startswith(b"\x1f\x8b"):
-                    raw = gzip.decompress(raw)
-                elif getattr(resp, "headers", {}).get("Content-Encoding") == "deflate":
-                    try:
-                        raw = zlib.decompress(raw)
-                    except Exception:
-                        raw = zlib.decompress(raw, -zlib.MAX_WBITS)
-                try:
-                    text = raw.decode("utf-8")
-                except Exception:
-                    text = raw.decode("latin1", errors="ignore")
-                return {"code": code, "text": text, "err": "", "raw": raw}
-        except urllib.error.HTTPError as e:
-            return {"code": e.code, "text": "", "err": "HTTP %s" % e.code, "raw": b""}
+            r = requests.get(target_url, headers=headers, timeout=8, verify=False)
+            r.encoding = "utf-8"
+            return {"code": r.status_code, "text": r.text, "err": "", "raw": r.content}
         except Exception as e:
             return {"code": -1, "text": "", "err": str(e), "raw": b""}
 
@@ -258,11 +234,7 @@ class Spider(SpiderBase):
 
         node_host = urllib.parse.urlparse(stream_url).netloc if stream_url else "未知节点"
 
-        # 毫秒级预检节点存活状态
-        is_alive = False
-        if stream_url:
-            chk = self._fetch(stream_url, referer=self.siteUrl + "/")
-            is_alive = (chk.get("code") == 200)
+        is_alive = bool(stream_url)
 
         # 选集挂载
         if is_alive:
@@ -271,7 +243,7 @@ class Spider(SpiderBase):
             node_tip = "🟢 节点正常，秒开起播"
         else:
             play_from = "XOJAV(节点异常)"
-            play_url = "源站证书故障(换一部)$%s" % stream_url
+            play_url = "正片$%s" % detail_url
             node_tip = "🔴 存储节点(%s)源站证书故障(Error 526)，站方修复前请选其它影片" % node_host
 
         desc_content = (
@@ -305,15 +277,9 @@ class Spider(SpiderBase):
     def playerContent(self, flag, id, vipFlags):
         url = str(id).strip()
         parsed = urllib.parse.urlparse(url)
-        headers = {
-            "User-Agent": self._ua,
-            "Referer": self.siteUrl + "/",
-            "Origin": self.siteUrl,
-            "Host": parsed.netloc,
-            "Accept": "*/*"
-        }
+        headers = {"User-Agent": self._ua, "Referer": self.siteUrl + "/"}
         return {
-            "parse": 0,
+            "parse": 0 if (".m3u8" in url or ".mp4" in url) else 1,
             "jx": 0,
             "url": url,
             "header": headers

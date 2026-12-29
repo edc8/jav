@@ -15,6 +15,7 @@ class Spider(Spider):
         self.ua='Mozilla/5.0 (Linux; Android 11; M2012K10C Build/RP1A.200720.011; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/87.0.4280.141 Mobile Safari/537.36;SuiRui/xhs/ver=1.2.6'
         self.did=self._did()
         self.session=requests.Session()
+        self.token,self.phost,self.host='','',''
         self.token,self.phost,self.host=self._token()
         self.api_cache={}
         self.img_cache={}
@@ -28,10 +29,7 @@ class Spider(Spider):
             if tid and name: classes.append({'type_name':name,'type_id':tid})
         if not classes: classes=[{'type_name':'推荐','type_id':'0'}]
         self.class_cache=classes
-        res={'class':classes,'filters':{}}
-        if classes:
-            res['list']=self.categoryContent(classes[0]['type_id'],'1',False,{}).get('list',[])
-        return res
+        return {'class':classes,'filters':{}}
     def homeVideoContent(self):
         tid=self.class_cache[0]['type_id'] if self.class_cache else '0'
         return {'list':self.categoryContent(tid,'1',False,{}).get('list',[])}
@@ -47,7 +45,7 @@ class Spider(Spider):
     def detailContent(self,ids):
         vid=str(ids[0])
         data=self._api('/api/video/getVideoById?videoId=%s'%vid)
-        if not data: return {'list':[{'vod_id':vid,'vod_name':vid,'vod_play_from':'小红书官方','vod_play_url':'播放$'}]}
+        if not data: return {'list':[{'vod_id':vid,'vod_name':vid,'vod_play_from':'小红书官方','vod_play_url':'播放$'+vid}]}
         name=data.get('title') or data.get('vod_name') or vid
         auth=data.get('authKey','')
         path=data.get('videoUrl','') or data.get('playPath','') or data.get('url','')
@@ -57,10 +55,9 @@ class Spider(Spider):
     def searchContent(self,key,quick,pg='1'):
         return {'list':[],'page':int(pg),'pagecount':1,'limit':20,'total':0}
     def playerContent(self,flag,id,vipFlags):
-        h=self._headers()
-        if h.get('aut'):
-            h['Authorization']=h.pop('aut')
-        if 'deviceid' in h: del h['deviceid']
+        h={'User-Agent':self.ua}
+        if getattr(self,'token',''):
+            h['Authorization']=self.token
         url=self.host+'/api/m3u8/decode/authPath?'+id if self.host and id.startswith('auth_key=') else id
         return {'parse':0,'playUrl':'','url':url,'header':h}
     def localProxy(self,param):
@@ -94,13 +91,13 @@ class Spider(Spider):
             return {}
     def _token(self):
         for h in self.hs:
-            for _ in range(3):
+            for _ in range(1):
                 domain='https://%s.%s.work'%(''.join(random.choices(string.ascii_lowercase+string.digits,k=random.randint(5,10))),h)
                 try:
                     sign,t=self._sign()
                     hd={'User-Agent':self.ua,'deviceid':self.did,'t':t,'s':sign}
                     body={'deviceId':self.did,'tt':'U','code':'','chCode':'dafe13'}
-                    r=self.session.post(domain+'/api/user/traveler',json=body,headers=hd,timeout=8,verify=False)
+                    r=self.session.post(domain+'/api/user/traveler',json=body,headers=hd,timeout=5,verify=False)
                     d=r.json().get('data',{})
                     if d.get('token') and d.get('imgDomain'): return d.get('token',''),d.get('imgDomain',''),domain
                 except Exception:
@@ -121,10 +118,17 @@ class Spider(Spider):
         except Exception:
             return {}
     def _did(self):
-        did=self.getCache('did')
+        did=None
+        try:
+            did=self.getCache('did')
+        except Exception:
+            did=None
         if not did:
             did=self._md5(str(int(time.time())))
-            self.setCache('did',did)
+            try:
+                self.setCache('did',did)
+            except Exception:
+                pass
         return did
     def _md5(self,text):
         return hashlib.md5(str(text).encode('utf-8')).hexdigest()

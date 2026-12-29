@@ -16,6 +16,7 @@ import http.cookiejar
 import gzip
 import zlib
 import ssl
+import requests
 
 try:
     from base.spider import Spider as SpiderBase
@@ -26,11 +27,13 @@ except ImportError:
         def delCache(self, key): return "fail"
 
 class Spider(SpiderBase):
+    def getDependence(self):
+        return []
     def __init__(self):
         super(Spider, self).__init__()
         # 发布导航站双活入口与默认兜底主站
         self.navUrls = ["https://x99dh.cc", "https://x99dh.one"]
-        self.defaultHost = "https://rou123.ws"
+        self.defaultHost = "https://rou123.cc"
         self.siteUrl = self.defaultHost
         self.siteName = "rouAV"
         self.tgGroup = "https://t.me/yingshifx1"
@@ -58,12 +61,7 @@ class Spider(SpiderBase):
             except Exception:
                 self.options = {}
 
-        # 启动优先从本地持久化缓存读取最新解析到的有效主站
-        cached_site = self.getCache("rouav_dynamic_site_url")
-        if cached_site and cached_site.startswith("http"):
-            self.siteUrl = cached_site.strip().rstrip("/")
-        else:
-            self._refresh_site_url()
+        self.siteUrl = self.defaultHost
         return True
 
     def getName(self):
@@ -135,7 +133,7 @@ class Spider(SpiderBase):
                                     chk = self._fetch(base + "/vodtype/7.html", check_host=False)
                                     if chk.get("code") == 200:
                                         self.siteUrl = base
-                                        self.setCache("rouav_dynamic_site_url", base)
+                                        getattr(self, "setCache", lambda k, v: None)("rouav_dynamic_site_url", base)
                                         return True
                 except Exception:
                     continue
@@ -149,87 +147,17 @@ class Spider(SpiderBase):
             target_url = "https:" + target_url
         elif target_url.startswith("/"):
             target_url = self.siteUrl + target_url
-
-        headers = {
-            "User-Agent": self._ua,
-            "Referer": referer if referer else (self.siteUrl + "/"),
-            "Accept": "*/*",
-            "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
-            "Accept-Encoding": "gzip, deflate",
-            "Connection": "keep-alive"
-        }
-
-        last_err = ""
-        domain_retried = False
-
-        for attempt in range(2):
-            try:
-                req = urllib.request.Request(target_url, headers=headers)
-                with self.opener.open(req, timeout=12) as resp:
-                    code = resp.getcode()
-                    final_url = resp.geturl()
-                    raw = resp.read()
-                    resp_headers = dict(resp.headers)
-                    enc = resp_headers.get("Content-Encoding", "").lower()
-                    if raw.startswith(b"\x1f\x8b") or enc == "gzip":
-                        raw = gzip.decompress(raw)
-                    elif enc == "deflate":
-                        try:
-                            raw = zlib.decompress(raw)
-                        except Exception:
-                            raw = zlib.decompress(raw, -zlib.MAX_WBITS)
-                    try:
-                        text = raw.decode("utf-8")
-                    except Exception:
-                        text = raw.decode("latin1", errors="ignore")
-                    return {
-                        "code": code,
-                        "text": text,
-                        "bytes": raw,
-                        "err": "",
-                        "final_url": final_url,
-                        "headers": resp_headers
-                    }
-            except urllib.error.HTTPError as e:
-                last_err = "HTTP %s" % e.code
-                if e.code in (404, 451, 502, 503) and check_host and not domain_retried:
-                    old_host = urllib.parse.urlparse(self.siteUrl).netloc
-                    self.delCache("rouav_dynamic_site_url")
-                    if self._refresh_site_url():
-                        domain_retried = True
-                        new_host = urllib.parse.urlparse(self.siteUrl).netloc
-                        target_url = target_url.replace(old_host, new_host)
-                        continue
-                if e.code in (451, 403, 429) and attempt == 0:
-                    continue
-                err_raw = ""
-                try:
-                    err_raw = e.read().decode("utf-8", errors="ignore")
-                except Exception:
-                    pass
-                return {
-                    "code": e.code,
-                    "text": err_raw,
-                    "bytes": b"",
-                    "err": str(e),
-                    "final_url": target_url,
-                    "headers": dict(getattr(e, "headers", {}))
-                }
-            except Exception as e:
-                last_err = str(e)
-                if check_host and not domain_retried:
-                    old_host = urllib.parse.urlparse(self.siteUrl).netloc
-                    self.delCache("rouav_dynamic_site_url")
-                    if self._refresh_site_url():
-                        domain_retried = True
-                        new_host = urllib.parse.urlparse(self.siteUrl).netloc
-                        target_url = target_url.replace(old_host, new_host)
-                        continue
-                if attempt == 0:
-                    continue
-                return {"code": -1, "text": "", "bytes": b"", "err": str(e), "final_url": target_url, "headers": {}}
-
-        return {"code": -1, "text": "", "bytes": b"", "err": last_err, "final_url": target_url, "headers": {}}
+        try:
+            r = requests.get(target_url, headers={"User-Agent": self._ua,
+                             "Referer": referer or (self.siteUrl + "/")},
+                             timeout=8, verify=False, allow_redirects=False)
+            r.encoding = "utf-8"
+            return {"code": r.status_code, "text": r.text, "bytes": r.content,
+                    "err": "", "final_url": r.headers.get("Location", r.url),
+                    "headers": dict(r.headers)}
+        except Exception as e:
+            return {"code": -1, "text": "", "bytes": b"", "err": str(e),
+                    "final_url": target_url, "headers": {}}
 
     def homeContent(self, filter):
         result = {
@@ -307,9 +235,7 @@ class Spider(SpiderBase):
 
             inner = link_m.group(2)
             pic_m = re.search(r'(?:data-original|data-src|src)=["\']([^"\']+)["\']', chunk, re.I)
-            if not pic_m:
-                continue
-            pic_url = pic_m.group(1).strip()
+            pic_url = pic_m.group(1).strip() if pic_m else ""
             if pic_url.startswith("//"):
                 pic_url = "https:" + pic_url
 
@@ -418,9 +344,7 @@ class Spider(SpiderBase):
                         "url": final_url,
                         "header": {
                             "User-Agent": self._ua,
-                            "Referer": self.siteUrl + "/",
-                            "Origin": self.siteUrl,
-                            "Connection": "keep-alive"
+                            "Referer": self.siteUrl + "/"
                         },
                         "position": 1
                     }
@@ -428,14 +352,12 @@ class Spider(SpiderBase):
                 pass
 
         return {
-            "parse": 0,
+            "parse": 0 if (".m3u8" in raw_url or ".mp4" in raw_url) else 1,
             "playUrl": "",
             "url": raw_url,
             "header": {
                 "User-Agent": self._ua,
-                "Referer": self.siteUrl + "/",
-                "Origin": self.siteUrl,
-                "Connection": "keep-alive"
+                "Referer": self.siteUrl + "/"
             },
             "position": 1
         }
@@ -443,7 +365,7 @@ class Spider(SpiderBase):
     def searchContent(self, key, quick, pg="1"):
         page_num = int(pg) if pg else 1
         query_encoded = quote(key)
-        search_path = "/vodsearch/%s----------%s---.html" % (query_encoded, page_num) if page_num > 1 else ("/vodsearch/-------------.html?wd=%s" % query_encoded)
+        search_path = "/vod/search/page/%s/wd/%s.html" % (page_num, query_encoded)
         res = self._fetch(self.siteUrl + search_path)
         html = res.get("text", "")
 

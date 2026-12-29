@@ -195,17 +195,7 @@ class Spider(BaseSpider):
 
     # ===== 首页 / 分类 =====
     def homeContent(self, filter):
-        cats = self._categories_cache
-        # 【修复】参数名改为 category_id
-        data = self._api_get('/videos', {'category_id': cats[0]['type_id'], 'page': 1})
-        items, page_info = self._parse_api_list(data) if data else ([], {})
-        return {
-            'class': cats, 'filters': {}, 'type': '影视',
-            'list': items, 'page': 1,
-            'pagecount': page_info.get('pages', 1),
-            'limit': page_info.get('ps', 20),
-            'total': page_info.get('total', len(items))
-        }
+        return {'class': self._categories_cache, 'filters': {}, 'type': '影视'}
 
     def homeVideoContent(self):
         if self._categories_cache:

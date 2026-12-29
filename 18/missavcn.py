@@ -48,6 +48,8 @@ def unpack_packer(p, a, c, k):
     return re.sub(r'\b\w+\b', replace_token, p)
 
 class Spider(SpiderBase):
+    def getDependence(self):
+        return []
     def __init__(self):
         super(Spider, self).__init__()
         self.defaultHost = "https://www.thisav.my"
@@ -157,15 +159,19 @@ class Spider(SpiderBase):
         return self.defaultHost
 
     def _get_active_host(self):
-        cached_host = self.getCache("thisav_live_host")
+        try:
+            cached_host = self.getCache("thisav_live_host")
+        except Exception:
+            cached_host = None
         if cached_host and cached_host.startswith("http"):
             self.baseHost = cached_host
             return self.baseHost
-
-        new_host = self._resolve_nav_sites()
-        self.baseHost = new_host if new_host else self.defaultHost
-        self.setCache("thisav_live_host", self.baseHost)
+        self.baseHost = self.defaultHost
         return self.baseHost
+
+    def _del_cache(self):
+        try: self.delCache("thisav_live_host")
+        except Exception: pass
 
     def _fetch(self, target_url, referer="", check_host=True):
         if not target_url:
@@ -188,7 +194,7 @@ class Spider(SpiderBase):
         for attempt in range(2):
             try:
                 req = urllib.request.Request(target_url, headers=headers)
-                with self.opener.open(req, timeout=12) as resp:
+                with self.opener.open(req, timeout=8) as resp:
                     code = resp.getcode()
                     final_url = resp.geturl()
                     raw = resp.read()
@@ -208,7 +214,7 @@ class Spider(SpiderBase):
             except urllib.error.HTTPError as e:
                 last_err = "HTTP %s" % e.code
                 if e.code in (404, 502, 503) and check_host and attempt == 0:
-                    self.delCache("thisav_live_host")
+                    self._del_cache()
                     self._get_active_host()
                     target_url = re.sub(r'https?://[^/]+', self.baseHost, target_url)
                     continue
@@ -221,7 +227,7 @@ class Spider(SpiderBase):
             except Exception as e:
                 last_err = str(e)
                 if attempt == 0 and check_host:
-                    self.delCache("thisav_live_host")
+                    self._del_cache()
                     self._get_active_host()
                     target_url = re.sub(r'https?://[^/]+', self.baseHost, target_url)
                     continue
@@ -405,7 +411,7 @@ class Spider(SpiderBase):
                     raw_pic = "https:" + raw_pic
                 elif raw_pic.startswith("/"):
                     raw_pic = urllib.parse.urljoin(self.baseHost, raw_pic)
-                proxy_pic = ("%s@Referer=%s/@User-Agent=%s" % (raw_pic, self.baseHost, quote(self._ua))) if raw_pic else ""
+                proxy_pic = raw_pic or ""
 
                 alt_m = re.search(r'alt=["\']([^"\']+)["\']', block)
                 title = alt_m.group(1).strip() if alt_m else ""
@@ -563,7 +569,7 @@ class Spider(SpiderBase):
             if raw_pic.startswith("//"):
                 raw_pic = "https:" + raw_pic
 
-            proxy_pic = "%s@Referer=%s/@User-Agent=%s" % (raw_pic, self.baseHost, quote(self._ua))
+            proxy_pic = raw_pic
 
             dur_m = re.search(r'(\d{1,2}:\d{2}(?::\d{2})?)', ch)
             dur = ("自建影视 · %s" % dur_m.group(1)) if dur_m else "自建影视"
@@ -688,7 +694,7 @@ class Spider(SpiderBase):
         res = self._fetch(target_url)
         html_text = res.get("text", "")
         if not html_text:
-            return {"list": []}
+            return {"list": [{"vod_id": target_url, "vod_name": "精彩视频", "vod_pic": "", "vod_play_from": "超清原画正片", "vod_play_url": "正片$" + target_url}]}
 
         title_m = re.search(r'<title>(.*?)</title>', html_text, re.I)
         raw_title = title_m.group(1).strip() if title_m else "精彩视频"
@@ -770,10 +776,9 @@ class Spider(SpiderBase):
         play_url = str(id).strip()
         headers = {
             "User-Agent": self._ua,
-            "Referer": self.baseHost + "/",
-            "Accept": "*/*"
+            "Referer": self.baseHost + "/"
         }
-        is_page = not play_url.endswith(".m3u8") and not play_url.endswith(".mp4")
+        is_page = ".m3u8" not in play_url.lower() and ".mp4" not in play_url.lower()
         return {
             "parse": 1 if is_page else 0,
             "jx": 0,

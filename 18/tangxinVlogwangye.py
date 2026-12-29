@@ -21,7 +21,7 @@ class Spider(Spider):
         return []
     name = "糖心Vlog"
     host = "https://tangxinvlog.pro"
-    timeout = 25
+    timeout = 8
     headers = {
         "User-Agent": "Mozilla/5.0 (Linux; Android 11) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36",
         "Accept": "text/html,application/xhtml+xml,*/*;q=0.9",
@@ -71,7 +71,7 @@ class Spider(Spider):
         url = value if str(value).startswith("http") else urljoin(self.host + "/", str(value).lstrip("/"))
         headers = dict(self.headers)
         headers["Referer"] = referer or self.host + "/"
-        for _ in range(2):
+        for _ in range(1):
             try:
                 r = self.session.get(url, headers=headers, timeout=self.timeout, verify=False)
                 if r.status_code == 200:
@@ -86,11 +86,16 @@ class Spider(Spider):
         return re.sub(r"\s+", " ", unescape(re.sub(r"<[^>]+>", " ", str(value or "")))).strip()
 
     def _proxy_pic(self, url):
-        if not url or not url.startswith("http"):
-            return url
+        if isinstance(url, (list, tuple)):
+            url = url[0] if url else ""
+        if not url or not str(url).startswith("http"):
+            return url or ""
         try:
+            proxy = self.getProxyUrl()
+            if not proxy:
+                return url
             encoded = base64.urlsafe_b64encode(url.encode("utf-8")).decode("ascii")
-            return self.getProxyUrl() + "&url=" + encoded + "&type=img"
+            return proxy + "&url=" + encoded + "&type=img"
         except Exception:
             return url
 
@@ -170,7 +175,7 @@ class Spider(Spider):
         value = str(ids[0] if isinstance(ids, (list, tuple)) and ids else ids or "").strip()
         r = self._get(value)
         if not r or not r.text:
-            return {"list": []}
+            return {"list": [{"vod_id": value, "vod_name": "未知视频", "vod_pic": "", "vod_play_from": "糖心直链", "vod_play_url": "正片$" + (value or self.host + "/")}]}
         text = r.text
 
         # ========== 博主详情 ==========
@@ -261,6 +266,10 @@ class Spider(Spider):
 
         # 封面
         pic = ld.get("thumbnailUrl") or ld.get("image") or ""
+        if isinstance(pic, (list, tuple)):
+            pic = pic[0] if pic else ""
+        if isinstance(pic, dict):
+            pic = pic.get("url") or ""
         if not pic:
             pm = re.search(r'<video[^>]+poster=["\']([^"\']+)', text, re.I)
             if pm:
@@ -288,32 +297,33 @@ class Spider(Spider):
                 "vod_pic": pic,
                 "vod_content": desc,
                 "vod_play_from": "糖心直链",
-                "vod_play_url": "正片$" + play if play else "",
+                "vod_play_url": "正片$" + (play or value),
             }]
         }
 
     def searchContent(self, key, quick=False, pg="1"):
         page = max(1, int(pg or 1))
-        enc_key = quote(str(key or ""))
-        paths = [
-            f"/search/?q={enc_key}",
-            f"/search?q={enc_key}"
-        ]
-        if page > 1:
-            paths = [p + ("&page=" if "?" in p else "?page=") + str(page) for p in paths]
-        for path in paths:
-            r = self._get(path)
-            if r and r.text:
-                items = self._parse_video_cards(r.text, r.url)
-                if items:
-                    return {
-                        "list": items,
-                        "page": page,
-                        "pagecount": page + 1,
-                        "limit": len(items),
-                        "total": 0
-                    }
-        return {"list": [], "page": page, "pagecount": page, "limit": 24, "total": 0}
+        r = self._get("/search-index.json")
+        items = []
+        if r and r.text:
+            try:
+                data = json.loads(r.text)
+            except Exception:
+                data = []
+            kw = str(key or "").strip()
+            for row in data if isinstance(data, list) else []:
+                try:
+                    slug, title, artist, tags, dur, cdn = row[0], row[1], row[2], row[3], row[4], row[5]
+                except Exception:
+                    continue
+                if kw and kw not in title and kw not in str(artist) and not any(kw in str(x) for x in (tags or [])):
+                    continue
+                pic = "https://t.5gcdn.xyz/videos/%s/cover.jpg" % cdn if cdn else ""
+                items.append({"vod_id": self.host + "/videos/" + str(slug) + "/", "vod_name": title,
+                              "vod_pic": self._proxy_pic(pic), "vod_remarks": str(dur or "")})
+        total = len(items)
+        items = items[(page - 1) * 24: page * 24]
+        return {"list": items, "page": page, "pagecount": max(1, (total + 23) // 24), "limit": 24, "total": total}
 
     def playerContent(self, flag, id, vipFlags=None):
         value = str(id or "").strip()

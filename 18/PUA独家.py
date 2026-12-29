@@ -232,12 +232,12 @@ class Spider(Spider):
     def detailContent(self, array):
         """详情内容"""
         if not array:
-            return {"list": []}
+            return {"list": [{"vod_id": "", "vod_name": "视频", "vod_pic": "", "vod_play_from": "默认", "vod_play_url": "第1集$" + self.siteUrl + "/"}]}
         vod_id = str(array[0])
         url = self.siteUrl + f"/voddetail/{vod_id}.html"
         html = self._req(url)
         if not html:
-            return {"list": []}
+            return {"list": [{"vod_id": vod_id, "vod_name": "视频", "vod_pic": "", "vod_play_from": "默认", "vod_play_url": f"第1集${self.siteUrl}/vodplay/{vod_id}-1-1.html"}]}
 
         title_m = re.search(r'<h1[^>]*>(.*?)</h1>', html, re.S)
         vod_name = html_mod.unescape(title_m.group(1).strip()) if title_m else ""
@@ -297,13 +297,13 @@ class Spider(Spider):
 
     def playerContent(self, flag, id, vipFlags=None):
         """播放内容 - 从播放页提取m3u8"""
+        header0 = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36", "Referer": self.rawSite + "/"}
         if not id:
-            return {"parse": 0, "jx": 0, "url": "", "header": {}}
-
+            return {"parse": 1, "jx": 0, "url": self.siteUrl + "/", "header": header0}
         play_url = id if id.startswith("http") else self.siteUrl + id
         html = self._req(play_url)
         if not html:
-            return {"parse": 0, "jx": 0, "url": "", "header": {}}
+            return {"parse": 1, "jx": 0, "url": play_url, "header": header0}
 
         video_url = ""
         m = re.search(r'var player_aaaa\s*=\s*(\{.*?\});', html, re.S)
@@ -312,7 +312,13 @@ class Spider(Spider):
                 data = json.loads(m.group(1))
                 enc_url = data.get("url", "")
                 if enc_url:
-                    video_url = urllib.parse.unquote(enc_url)
+                    enc = str(data.get("encrypt", "0"))
+                    if enc == "2":
+                        import base64 as _b64
+                        try: video_url = urllib.parse.unquote(_b64.b64decode(enc_url).decode("utf-8", "ignore"))
+                        except Exception: video_url = urllib.parse.unquote(enc_url)
+                    else:
+                        video_url = urllib.parse.unquote(enc_url)
             except Exception:
                 url_m = re.search(r'"url"\s*:\s*"([^"]+)"', m.group(1))
                 if url_m:
@@ -326,9 +332,9 @@ class Spider(Spider):
         header = {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
             "Referer": self.rawSite + "/",
-            "Origin": self.rawSite,
         }
-
+        if not video_url:
+            return {"parse": 1, "jx": 0, "url": play_url, "header": header}
         return {
             "parse": 0,
             "jx": 0,

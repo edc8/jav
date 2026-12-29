@@ -153,6 +153,9 @@ class Spider(_B):
   _start_server()
   self._get_token()
 
+ def getDependence(self):
+  return []
+
  def getName(self):
   return "Fulao2"
 
@@ -222,13 +225,13 @@ class Spider(_B):
      url,
      data="payload=" + urllib.parse.quote(enc),
      headers=h,
-     timeout=15,
+     timeout=8,
     )
    else:
     r = self.sess.get(
      url + "?payload=" + urllib.parse.quote(enc),
      headers=h,
-     timeout=15,
+     timeout=8,
     )
    if r.status_code == 200:
     return self._decrypt_resp(r.text)
@@ -272,7 +275,7 @@ class Spider(_B):
    + ".m3u8?&token=" + self.token + "&h=" + h_host
   )
   try:
-   resp = self.sess.get(url, timeout=20, allow_redirects=True)
+   resp = self.sess.get(url, timeout=8, allow_redirects=True)
    if resp.status_code != 200:
     print("[fetch_m3u8] " + h_label + "-" + quality
     + " 状态码=" + str(resp.status_code))
@@ -380,8 +383,7 @@ class Spider(_B):
   if not default_key:
    default_key = self._fetch_m3u8(vid, default_label, default_host, "240")
   if not default_key:
-   print("[detail] 默认线路解析失败 vid=" + vid)
-   return {"list": []}
+   print("[detail] 默认线路预取失败 vid=" + vid + " 仍返回详情待播放时重试")
 
   # 3. 后台并发预热其余组合
   def prefetch_all():
@@ -410,7 +412,7 @@ class Spider(_B):
     ck = vid + "_" + h_label + "_" + quality
     parts.append(q_label + "$" + self._play_url(ck))
    from_parts.append(h_label)
-   url_groups.append("$$$".join(parts))
+   url_groups.append("#".join(parts))
 
   return {"list": [{
    "vod_id": vid,
@@ -420,7 +422,7 @@ class Spider(_B):
    "vod_content": desc or tags,
    "vod_actor": actor,
    "vod_play_from": "$$$".join(from_parts),
-   "vod_play_url": ":::".join(url_groups),
+   "vod_play_url": "$$$".join(url_groups),
   }]}
 
  # ==================== 播放 ====================
@@ -431,7 +433,6 @@ class Spider(_B):
    "url": id,
    "header": json.dumps({
     "User-Agent": UA_CDN,
-    "Cookie": "jwt=token",
    }),
   }
 

@@ -8,6 +8,11 @@ from Crypto.Util.Padding import unpad
 class Spider(Spider):
     def getDependence(self):
         return []
+    def __init__(self):
+        try: super().__init__()
+        except Exception: pass
+        self.hs=[];self.ua='Mozilla/5.0';self.did='';self.session=requests.Session()
+        self.token='';self.phost='';self.host='';self.api_cache={};self.img_cache={};self.class_cache=[]
     def getName(self):
         return '小红薯APP'
     def init(self,extend=""):
@@ -28,10 +33,7 @@ class Spider(Spider):
             if tid and name: classes.append({'type_name':name,'type_id':tid})
         if not classes: classes=[{'type_name':'推荐','type_id':'0'}]
         self.class_cache=classes
-        res={'class':classes,'filters':{}}
-        if classes:
-            res['list']=self.categoryContent(classes[0]['type_id'],'1',False,{}).get('list',[])
-        return res
+        return {'class':classes,'filters':{}}
     def homeVideoContent(self):
         tid=self.class_cache[0]['type_id'] if self.class_cache else '0'
         return {'list':self.categoryContent(tid,'1',False,{}).get('list',[])}
@@ -47,7 +49,7 @@ class Spider(Spider):
     def detailContent(self,ids):
         vid=str(ids[0])
         data=self._api('/api/video/getVideoById?videoId=%s'%vid)
-        if not data: return {'list':[{'vod_id':vid,'vod_name':vid,'vod_play_from':'小红书官方','vod_play_url':'播放$'}]}
+        if not data: return {'list':[{'vod_id':vid,'vod_name':vid,'vod_play_from':'小红书官方','vod_play_url':'播放$'+(self.host or 'https://example.invalid')}]}
         name=data.get('title') or data.get('vod_name') or vid
         auth=data.get('authKey','')
         path=data.get('videoUrl','') or data.get('playPath','') or data.get('url','')
@@ -94,7 +96,7 @@ class Spider(Spider):
             return {}
     def _token(self):
         for h in self.hs:
-            for _ in range(3):
+            for _ in range(1):
                 domain='https://%s.%s.work'%(''.join(random.choices(string.ascii_lowercase+string.digits,k=random.randint(5,10))),h)
                 try:
                     sign,t=self._sign()
@@ -121,10 +123,13 @@ class Spider(Spider):
         except Exception:
             return {}
     def _did(self):
-        did=self.getCache('did')
+        did=''
+        try: did=self.getCache('did')
+        except Exception: pass
         if not did:
             did=self._md5(str(int(time.time())))
-            self.setCache('did',did)
+            try: self.setCache('did',did)
+            except Exception: pass
         return did
     def _md5(self,text):
         return hashlib.md5(str(text).encode('utf-8')).hexdigest()
@@ -141,6 +146,7 @@ class Spider(Spider):
         if not u: return ''
         try:
             p=self.getProxyUrl()
+            if not p: return self._img_url(u)
             s='&' if '?' in p else '?'
             return p+s+'do=%s&type=%s&u=%s&url=%s'%(tp,tp,quote(u,safe=''),quote(u,safe=''))
         except Exception:

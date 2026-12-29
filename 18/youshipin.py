@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-import sys,json,time,base64,random,string,hashlib
+import sys,json,time,base64,random,string,hashlib,requests
 from urllib.parse import urlencode,quote
 from base.spider import Spider
 from Crypto.Cipher import AES,PKCS1_v1_5
@@ -25,8 +25,8 @@ t55ARNZy9nmme0StMOfdb4Q2UdJjfw8+zQNtKFOM7VhB7ijHcfFuGsE7UeXBe20n
 g/XLAkEAv9SoT2hgJaQxxUk4MCF8pgddstJlq8Z3uTA7JMa4x+kZfXTm/6TOo6I8
 2VbXZLsYYe8op0lvsoHMFvBSBljV0QJBAKhxyoYRa98dZB5qZRskciaXTlge0WJk
 kA4vvh3/o757izRlQMgrKTfng1GVfIZFqKtnBiIDWTXQw2N9cnqXtH8CQAx+CD5t
-l1iT0cMdjvlMg2two3SnpOjpo7gALgumIDHAmsVWhocLtcrnJI032VQSUkNnLq9z
-EIfmHDz0TPTNHBQ=
+l1iT0cMdjvlMg2two3SnpOjpo7gALgumIDHAmsUWhocLtcrnJI032VQSUkNnLq9z
+EIfmHDz0TPVNHBQ=
 -----END PRIVATE KEY-----
 """
         self._client_public = """-----BEGIN PUBLIC KEY-----
@@ -50,7 +50,6 @@ fEOzPz7hb/vItV43vBJV2FcM72Hdcv3DccIFuEV9LQ8vcmuetld98eksja9vQ1Ol
         try: cfg = json.loads(extend) if isinstance(extend, str) and extend.strip().startswith('{') else extend if isinstance(extend, dict) else {}
         except Exception: cfg = {}
         self.base_url = cfg.get('base_url', self.base_url); self.token = cfg.get('token', self.token)
-        return self.homeContent(False)
 
     def isVideoFormat(self, url): return any(x in url.lower() for x in ['.m3u8', '.mp4']) if url else False
     def manualVideoCheck(self): return False
@@ -96,7 +95,7 @@ fEOzPz7hb/vItV43vBJV2FcM72Hdcv3DccIFuEV9LQ8vcmuetld98eksja9vQ1Ol
         url = self.base_url.rstrip('/') + path
         try:
             body = self._encrypt(json.dumps(payload, ensure_ascii=False)); headers = self._build_headers(path, payload)
-            rsp = self.post(url, data=body, headers=headers, timeout=8)
+            rsp = requests.post(url, data=body, headers=headers, timeout=8)
             if rsp.status_code != 200 or not rsp.text: return None
             txt = rsp.text.strip(); obj = None
             try: dec = self._decrypt(txt); obj = json.loads(dec)
@@ -154,7 +153,7 @@ fEOzPz7hb/vItV43vBJV2FcM72Hdcv3DccIFuEV9LQ8vcmuetld98eksja9vQ1Ol
                     max_quality = max(qualities) if qualities else 4
                     play_urls.append(f"{name}${vid}|{fragment_id}|[{max_quality}]")
         if not play_urls: play_urls.append(f"播放${vid}")
-        vod = {'vod_id': str(vid), 'vod_name': video_info.get('title') or video_info.get('name') or '', 'vod_pic': video_info.get('poster') or video_info.get('cover') or video_info.get('pic') or '', 'vod_year': video_info.get('year') or '', 'vod_remarks': video_info.get('duration') or '', 'vod_content': video_info.get('description') or video_info.get('desc') or '', 'vod_play_from': '优汁🍑源', 'vod_play_url': '#'.join(play_urls) + '$$$'}
+        vod = {'vod_id': str(vid), 'vod_name': video_info.get('title') or video_info.get('name') or str(vid), 'vod_pic': video_info.get('poster') or video_info.get('cover') or video_info.get('pic') or '', 'vod_year': video_info.get('year') or '', 'vod_remarks': video_info.get('duration') or '', 'vod_content': video_info.get('description') or video_info.get('desc') or '', 'vod_play_from': '优汁🍑源', 'vod_play_url': '#'.join(play_urls) + '$$$'}
         return {'list': [vod]}
 
     def searchContent(self, key, quick, pg="1"):
@@ -187,8 +186,8 @@ fEOzPz7hb/vItV43vBJV2FcM72Hdcv3DccIFuEV9LQ8vcmuetld98eksja9vQ1Ol
         else: payload = {'video_id': video_id, 'video_fragment_id': 1, 'quality': 4, 'seek': None}
         data = self._post_api('/video/source', payload) or {}
         url = (data.get('video', {}).get('url', '') or data.get('url') or data.get('playUrl') or data.get('play_url') or self._extract_first_media(data) or '')
-        if not url: return {'parse': 1, 'url': id}
-        headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36', 'Referer': self.web_url + '/', 'Origin': self.web_url}
+        if not url: return {'parse': 1, 'url': self.web_url + '/', 'header': {'User-Agent': 'Mozilla/5.0', 'Referer': self.web_url + '/'}}
+        headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36', 'Referer': self.web_url + '/'}
         return {'parse': 0, 'url': url, 'header': headers}
 
     def localProxy(self, param): return None

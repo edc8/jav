@@ -239,9 +239,13 @@ class Spider(_B):
 
     def _proxy(self, kind, url):
         try:
-            return self.getProxyUrl() + "&kind=" + kind + "&url=" + quote(url, safe="")
-        except:
+            base = self.getProxyUrl()
+        except Exception:
+            base = ""
+        if not base:
             return url
+        sep = "&" if "?" in base else "?"
+        return base + sep + "kind=" + kind + "&url=" + quote(url, safe="")
 
     def _image(self, path):
         return self._proxy("img", IMG_HOST + path) if path else ""
@@ -334,7 +338,8 @@ class Spider(_B):
         
         h = self._get(play_url)
         if not h:
-            return {"list": []}
+            return {"list": [{"vod_id": play_url, "vod_name": title or play_url, "vod_pic": img,
+                              "vod_play_from": "线路1", "vod_play_url": "线路1$" + play_url}]}
         
         # cache 没命中时，从页面提取标题并解密（参考脚本的做法）
         if not title:
@@ -396,16 +401,30 @@ class Spider(_B):
             "vod_play_from": "$$$".join(pf), "vod_play_url": "$$$".join(pu)}]}
 
     def playerContent(self, flag, id, vipFlags=None):
-        if id and (".m3u8" in id or ".mp4" in id):
-            return {"url": id, "header": json.dumps({"User-Agent": U, "Referer": self.H + "/"})}
-        d = self.detailContent([id])
+        hdr = {"User-Agent": U, "Referer": self.H + "/"}
+        url = str(id or "")
+        m = re.search(r'[?&]url=([^&]+)', url)
+        if m and ("kind=" in url):
+            # proxy url: shell localProxy handles it; direct only if no proxy base
+            try:
+                base = self.getProxyUrl()
+            except Exception:
+                base = ""
+            if base:
+                return {"parse": 0, "url": url, "header": hdr}
+            url = unquote(m.group(1))
+        if ".m3u8" in url or ".mp4" in url:
+            return {"parse": 0, "url": url, "header": hdr}
+        d = self.detailContent([url])
         if d and d.get("list"):
             us = d["list"][0].get("vod_play_url", "").split("$$$")
             if us:
                 f = us[0]
-                url = f.split("$", 1)[1] if "$" in f else f
-                return {"url": url, "header": json.dumps({"User-Agent": U, "Referer": self.H + "/"})}
-        return {"url": ""}
+                u2 = f.split("$", 1)[1] if "$" in f else f
+                if ".m3u8" in u2 or ".mp4" in u2 or "kind=" in u2:
+                    return {"parse": 0, "url": u2, "header": hdr}
+                return {"parse": 1, "url": u2, "header": hdr}
+        return {"parse": 1, "url": url if url.startswith("http") else self.H + "/", "header": hdr}
 
     def searchContent(self, key, quick=False, pg=1):
         return {"list": []}

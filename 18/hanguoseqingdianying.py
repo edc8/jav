@@ -17,8 +17,15 @@ class Spider(Spider):
     def getName(self):
         return "韩国色情电影"
 
-    def init(self, extend):
-        print("=============韩国色情电影初始化===========")
+    def init(self, extend=""):
+        self._ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
+
+    def _get(self, url):
+        try:
+            r = requests.get(url, headers={"User-Agent": self._ua, "Referer": "https://koreanpornmovie.com/", "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8", "Accept-Language": "en-US,en;q=0.9"}, timeout=8)
+            return r.text
+        except Exception:
+            return "" 
 
     def homeContent(self, filter):
         result = {}
@@ -59,7 +66,11 @@ class Spider(Spider):
             url = 'https://koreanpornmovie.com/?filter=random'
         
         if page_num > 1:
-            url = url + 'page/{0}/'.format(page_num)
+            if '?' in url:
+                base, q = url.split('?', 1)
+                url = base + 'page/{0}/?'.format(page_num) + q
+            else:
+                url = url + 'page/{0}/'.format(page_num)
         
         videos = self.getVideos(url, page_num)
         result['list'] = videos
@@ -71,9 +82,8 @@ class Spider(Spider):
 
     def detailContent(self, array):
         tid = array[0]
-        url = 'https://koreanpornmovie.com/{0}'.format(tid)
-        rsp = self.fetch(url)
-        html = rsp.text
+        url = 'https://koreanpornmovie.com/{0}/'.format(str(tid).strip('/'))
+        html = self._get(url)
 
         # 获取视频信息
         video = self.getDetail(html, url)
@@ -83,7 +93,7 @@ class Spider(Spider):
         
         # 构建播放列表
         playFrom = ['韩国色情电影']
-        playList = [play_url] if play_url else []
+        playList = ['正片$' + play_url] if play_url else ['正片$' + url]
         
         result = {
             'list': [
@@ -114,7 +124,7 @@ class Spider(Spider):
 
     def playerContent(self, flag, id, vipFlags):
         result = {}
-        result["parse"] = 0
+        result["parse"] = 0 if str(id).startswith('http') and ('.mp4' in str(id) or '.m3u8' in str(id)) else 1
         result["playUrl"] = ''
         result["url"] = id
         result["header"] = {
@@ -126,8 +136,7 @@ class Spider(Spider):
     def getVideos(self, url, pg):
         videos = []
         try:
-            rsp = self.fetch(url)
-            html = rsp.text
+            html = self._get(url)
             root = etree.HTML(html)
             
             # 解析视频列表

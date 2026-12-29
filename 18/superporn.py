@@ -118,6 +118,16 @@ class LiveHostResolver(object):
 class Spider(SpiderBase):
     def getDependence(self):
         return []
+    def getCache(self, key):
+        try:
+            return super().getCache(key)
+        except Exception:
+            return None
+    def setCache(self, key, value):
+        try:
+            return super().setCache(key, value)
+        except Exception:
+            return "fail"
     def __init__(self):
         super(Spider, self).__init__()
         # 活链调度身份与基准配置

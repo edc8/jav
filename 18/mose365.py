@@ -14,11 +14,11 @@ class Spider(Spider):
     UA = 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36'
 
     CATS = [
-        {'type_id': 'missav', 'type_name': 'MissAV'},
-        {'type_id': 'pornhub', 'type_name': 'Pornhub'},
         {'type_id': 'xvideos', 'type_name': 'XVideos'},
         {'type_id': 'xnxx', 'type_name': 'XNXX'},
         {'type_id': 'eporner', 'type_name': 'Eporner'},
+        {'type_id': 'missav', 'type_name': 'MissAV'},
+        {'type_id': 'vr', 'type_name': 'VR专区'},
     ]
 
     def getName(self): return "madou365"
@@ -96,20 +96,10 @@ class Spider(Spider):
         return items
 
     def homeContent(self, filter):
-        items = []
-        data = self._fetch_json(f'{self.host}/api/public/home')
-        if data and data.get('code') == 200:
-            sections = data.get('data', {}).get('sections', [])
-            for sec in sections:
-                videos = sec.get('videos', [])
-                for v in videos:
-                    item = self._parse_video(v)
-                    if item and item['vod_id'] not in [i['vod_id'] for i in items]:
-                        items.append(item)
-        return {'class': self.CATS, 'list': items[:30], 'filters': {}}
+        return {'class': self.CATS, 'list': [], 'filters': {}}
 
     def homeVideoContent(self):
-        items = self.homeContent(False)['list']
+        items = self.categoryContent('xvideos', '1', False, {})['list']
         return {'list': items[:24], 'page': 1, 'pagecount': 1, 'limit': len(items), 'total': len(items)}
 
     def categoryContent(self, tid, pg, filter, extend):

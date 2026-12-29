@@ -48,7 +48,7 @@ except Exception:
 
 class Spider(_BaseSpider):
     def __init__(self):
-        self.site = "https://attack.fjsxfbcm.cc"
+        self.site = "https://developers.kfghdwcgv.cc"
         self.name = "51吃瓜"
         self.header = {
             "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S9080) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
@@ -159,8 +159,6 @@ class Spider(_BaseSpider):
         h = dict(self.header)
         if referer:
             h["Referer"] = referer
-        if not self._verified:
-            self._verify()
         txt = self._fetch_text(url, h)
         if txt and "正在验证" in txt[:2000] and "<title>正在验证</title>" in txt:
             self._verify(force=True)
@@ -241,7 +239,8 @@ class Spider(_BaseSpider):
         if not u:
             return ""
         try:
-            return self.getProxyUrl() + "&url=" + quote("img:" + u)
+            proxy = self.getProxyUrl()
+            return proxy + "&url=" + quote("img:" + u) if proxy else u
         except Exception:
             return "http://127.0.0.1:9978/proxy?do=py&url=" + quote("img:" + u)
 
@@ -310,8 +309,7 @@ class Spider(_BaseSpider):
 
     def homeContent(self, filter=None):
         cats = [{"type_id": slug, "type_name": name} for slug, name in self.cats]
-        html = self._get(self.site + "/")
-        return {"class": cats, "filters": {}, "list": self._items(html)}
+        return {"class": cats, "filters": {}}
 
     def homeVideoContent(self):
         return {"list": self._items(self._get(self.site + "/"))}

@@ -34,6 +34,7 @@ class Spider(SpiderBase):
     def homeVideoContent(self):
         return {'list': []}
     siteUrl = "https://mdcmai4.xyz"
+    apiUrl = "https://mdaiapi.2346dv1m.work"
     api_categories = "/api/v1/categories?type=video"
     api_videos = "/api/v1/videos"
     api_short_dramas = "/api/v1/short-dramas"
@@ -90,9 +91,9 @@ class Spider(SpiderBase):
         if cover_path.startswith("http"):
             return cover_path
         if cover_path.startswith("/uploads/") or cover_path.startswith("/api/"):
-            return f"{self.siteUrl}{cover_path}"
+            return f"{self.apiUrl}{cover_path}"
         encoded_path = urllib.parse.quote(cover_path, safe="")
-        return f"{self.siteUrl}{self.api_img_proxy}{encoded_path}"
+        return f"{self.apiUrl}{self.api_img_proxy}{encoded_path}"
 
     def _format_play_url(self, video_path: str) -> str:
         """格式化 m3u8 播放地址"""
@@ -101,9 +102,9 @@ class Spider(SpiderBase):
         if video_path.startswith("http"):
             return video_path
         if video_path.startswith("/api/v1/m3u8/proxy"):
-            return f"{self.siteUrl}{video_path}"
+            return f"{self.apiUrl}{video_path}"
         encoded_path = urllib.parse.quote(video_path, safe="")
-        return f"{self.siteUrl}{self.api_m3u8_proxy}{encoded_path}"
+        return f"{self.apiUrl}{self.api_m3u8_proxy}{encoded_path}"
 
     def _format_duration(self, seconds: int) -> str:
         """秒数转为 分:秒"""
@@ -123,7 +124,7 @@ class Spider(SpiderBase):
             {"type_id": self.SHORT_DRAMA_TID, "type_name": "🔥 AI短剧"}
         ]
 
-        url = f"{self.siteUrl}{self.api_categories}"
+        url = f"{self.apiUrl}{self.api_categories}"
         res = self._fetch_json(url)
 
         if res.get("code") == 200 and isinstance(res.get("data"), list):
@@ -145,7 +146,7 @@ class Spider(SpiderBase):
 
         # 分流 1：AI 短剧独立列表
         if str(tid) == self.SHORT_DRAMA_TID:
-            url = f"{self.siteUrl}{self.api_short_dramas}?productId=1&sortBy=heat&page={page}&size=12"
+            url = f"{self.apiUrl}{self.api_short_dramas}?productId=1&sortBy=heat&page={page}&size=12"
             res = self._fetch_json(url)
             if res.get("code") == 200:
                 data = res.get("data", {})
@@ -163,7 +164,7 @@ class Spider(SpiderBase):
                     })
         # 分流 2：普通长视频分类
         else:
-            url = f"{self.siteUrl}{self.api_videos}?page={page}&size=24&categoryId={tid}"
+            url = f"{self.apiUrl}{self.api_videos}?page={page}&size=24&categoryId={tid}"
             res = self._fetch_json(url)
             if res.get("code") == 200:
                 data = res.get("data", {})
@@ -201,7 +202,7 @@ class Spider(SpiderBase):
                 title = parts[2] if len(parts) > 2 else "短剧详情"
                 cover = parts[3] if len(parts) > 3 else ""
 
-                detail_url = f"{self.siteUrl}{self.api_short_drama_detail.format(id=drama_id)}"
+                detail_url = f"{self.apiUrl}{self.api_short_drama_detail.format(id=drama_id)}"
                 res = self._fetch_json(detail_url)
 
                 episodes = []
@@ -219,7 +220,7 @@ class Spider(SpiderBase):
                             play_stream = self._format_play_url(raw_vurl)
                             episodes.append(f"{ep_title}${play_stream}")
 
-                play_url_str = "#".join(episodes) if episodes else "暂无分集数据$error"
+                play_url_str = "#".join(episodes) if episodes else "第1集$" + self.siteUrl + "/"
                 from_name = "AI短剧专线"
 
             # ── 场景 2：普通长视频单集详情 ──
@@ -228,13 +229,13 @@ class Spider(SpiderBase):
                 title = parts[3] if len(parts) > 3 else "视频详情"
                 cover = parts[4] if len(parts) > 4 else ""
                 play_stream = self._format_play_url(video_url)
-                play_url_str = f"正片${play_stream}" if play_stream else "暂无播放地址$error"
+                play_url_str = f"正片${play_stream}" if play_stream else "正片$" + self.siteUrl + "/"
                 from_name = "专线播放"
         else:
             title = "在线播放"
             cover = ""
             from_name = "专线播放"
-            play_url_str = "暂无播放地址$error"
+            play_url_str = "正片$" + self.siteUrl + "/"
 
         return {
             "list": [{
@@ -250,7 +251,7 @@ class Spider(SpiderBase):
         """搜索接口"""
         page = int(pg) if pg else 1
         encoded_kw = urllib.parse.quote(key)
-        url = f"{self.siteUrl}{self.api_search}?page={page}&size=24&q={encoded_kw}"
+        url = f"{self.apiUrl}{self.api_search}?page={page}&size=24&q={encoded_kw}"
         res = self._fetch_json(url)
 
         videos = []
@@ -270,13 +271,12 @@ class Spider(SpiderBase):
     def playerContent(self, flag: str, id: str, vipFlags: str) -> Dict[str, Any]:
         """播放地址解析：注入请求头支持播放"""
         return {
-            "parse": 0,
+            "parse": 0 if (".m3u8" in str(id) or ".mp4" in str(id) or "/m3u8/proxy" in str(id)) else 1,
             "playUrl": "",
             "url": id,
             "header": {
                 "User-Agent": self.headers["User-Agent"],
-                "Referer": "https://mdcmai4.xyz/",
-                "Origin": "https://mdcmai4.xyz"
+                "Referer": "https://mdcmai4.xyz/"
             }
         }
 

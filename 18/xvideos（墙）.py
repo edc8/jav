@@ -2,6 +2,7 @@
 """XVideos CatVod Python spider (FongMi self.net.req)."""
 
 import json
+import requests
 import re
 from urllib.parse import quote
 
@@ -172,6 +173,9 @@ class Spider(BaseSpider):
             if cu:
                 play_from.append("MP4")
                 play_url.append("正片$%s" % cu)
+        if not play_from:
+            play_from.append("HLS")
+            play_url.append("正片$" + url)
         vod = {
             "vod_id": vid,
             "vod_name": title,
@@ -187,10 +191,7 @@ class Spider(BaseSpider):
         header = {
             "User-Agent": self.ua,
             "Referer": self.host + "/",
-            "Origin": self.host,
         }
-        if play.startswith("http"):
-            return {"parse": 0, "url": play, "header": header}
         if play.startswith("video.") or play.startswith("/video."):
             detail = self.detailContent([play])
             lst = detail.get("list") or []
@@ -198,7 +199,9 @@ class Spider(BaseSpider):
                 purl = (lst[0].get("vod_play_url") or "").split("$$$")[0]
                 if "$" in purl:
                     play = purl.split("$", 1)[1].split("#")[0]
-        return {"parse": 0, "url": play, "header": header}
+        if play.startswith("http") and any(k in play.lower() for k in (".m3u8", ".mp4")):
+            return {"parse": 0, "url": play, "header": header}
+        return {"parse": 1, "url": play or self.host + "/", "header": header}
 
     def _headers(self):
         return {
@@ -209,54 +212,14 @@ class Spider(BaseSpider):
         }
 
     def _fetch(self, url):
-        """Use self.net.req per FongMi docs; tolerate older net.get if present."""
-        opts = {
-            "headers": self._headers(),
-            "timeout": TIMEOUT_MS,
-            "callTimeout": TIMEOUT_MS,
-        }
-        net = getattr(self, "net", None)
-        if net is None:
+        try:
+            r = requests.get(url, headers=self._headers(), timeout=8, verify=False)
+            if r.status_code >= 400:
+                return ""
+            r.encoding = r.apparent_encoding or "utf-8"
+            return r.text
+        except Exception:
             return ""
-        if hasattr(net, "req"):
-            try:
-                resp = net.req(url, opts)
-            except Exception:
-                return ""
-            if not isinstance(resp, dict):
-                return str(resp or "")
-            if resp.get("error"):
-                return ""
-            code = resp.get("code")
-            if code is not None:
-                try:
-                    if not (200 <= int(code) < 300):
-                        return ""
-                except Exception:
-                    pass
-            content = resp.get("content")
-            if isinstance(content, bytes):
-                return content.decode("utf-8", "ignore")
-            return str(content or "")
-        if hasattr(net, "get"):
-            try:
-                r = net.get(url, opts)
-            except TypeError:
-                try:
-                    r = net.get(url)
-                except Exception:
-                    return ""
-            except Exception:
-                return ""
-            if isinstance(r, bytes):
-                return r.decode("utf-8", "ignore")
-            if isinstance(r, dict):
-                body = r.get("content") or r.get("body") or r.get("text") or ""
-                if isinstance(body, bytes):
-                    return body.decode("utf-8", "ignore")
-                return str(body)
-            return str(r or "")
-        return ""
 
     def _parse_list(self, html):
         items = []
@@ -282,11 +245,11 @@ class Spider(BaseSpider):
             if not title:
                 title = key
             pic = ""
-            im = re.search(r'data-src="(https://[^"]+)"', block)
+            im = re.search(r'data-sfwthumb="(https://[^"]+)"', block) or re.search(r'data-src="(https://[^"]+)"', block)
             if not im:
                 im = re.search(r'src="(https://[^"]*thumb[^"]*)"', block)
             if im:
-                pic = im.group(1)
+                pic = im.group(1).replace("THUMBNUM", "1")
                 if "lightbox-blank" in pic:
                     pic = ""
             remarks = ""
@@ -296,7 +259,7 @@ class Spider(BaseSpider):
             seen.add(key)
             items.append(
                 {
-                    "vod_id": href.lstrip("/"),
+                    "vod_id": re.sub(r"^(video\.[^/]+)/\d+/THUMBNUM/", r"\1/", href.lstrip("/")),
                     "vod_name": title,
                     "vod_pic": pic,
                     "vod_remarks": remarks,
@@ -307,7 +270,7 @@ class Spider(BaseSpider):
         for href, title in re.findall(
             r'href="(/video\.[^"]+)"[^>]*title="([^"]+)"', html or ""
         ):
-            vod_id = href.lstrip("/")
+            vod_id = re.sub(r"^(video\.[^/]+)/\d+/THUMBNUM/", r"\1/", href.lstrip("/"))
             if vod_id in seen:
                 continue
             seen.add(vod_id)

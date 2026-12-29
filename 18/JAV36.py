@@ -1,5 +1,6 @@
 
 import re
+from urllib.parse import quote
 import requests
 
 try:
@@ -41,9 +42,9 @@ class Spider(_BaseSpider):
         except: return {'list': []}
 
     def searchContent(self, keyword, quick, pg=1):
-        url = f'https://jav36.com/search/{keyword}/'
+        url = f'https://jav36.com/search/{quote(keyword)}/'
         if int(pg) > 1:
-            url = f'https://jav36.com/search/{keyword}/{pg}/'
+            url = f'https://jav36.com/search/{quote(keyword)}/{pg}/'
         headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36'}
         try:
             res = requests.get(url, headers=headers, timeout=8)
@@ -70,8 +71,13 @@ class Spider(_BaseSpider):
         headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36'}
         try:
             res = requests.get(url, headers=headers, timeout=8)
-            match = re.search(r'\"contentUrl\"\s*:\s*\"([^\"]+)\"', res.text)
+            for key in ('video_alt_url', 'video_url'):
+                m = re.search(key + r":\s*'function/\d+/(https?://[^']+)'", res.text)
+                if m:
+                    return {'parse': 0, 'url': m.group(1), 'header': {'User-Agent': headers['User-Agent'], 'Referer': url}}
+            match = re.search(r'"contentUrl"\s*:\s*"([^"]+)"', res.text)
             if match:
-                return {'parse': 0, 'url': match.group(1), 'header': {'User-Agent': headers['User-Agent'], 'Referer': 'https://jav36.com/'}}
-        except: pass
-        return {'parse': 0, 'url': url}
+                return {'parse': 0, 'url': match.group(1), 'header': {'User-Agent': headers['User-Agent'], 'Referer': url}}
+        except Exception:
+            pass
+        return {'parse': 1, 'url': url, 'header': {'User-Agent': headers['User-Agent'], 'Referer': 'https://jav36.com/'}}

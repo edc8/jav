@@ -183,6 +183,35 @@ def _start_proxy():
     _proxy_started = True
 
 # ===== Spider =====
+FALLBACK_CATS = [
+    {'type_id': '200201', 'type_name': '精品推荐'},
+    {'type_id': '30121', 'type_name': '日韩无码'},
+    {'type_id': '200121', 'type_name': '中文字幕'},
+    {'type_id': '210121', 'type_name': '动漫精品'},
+    {'type_id': '220121', 'type_name': '极骚萝莉'},
+    {'type_id': '250121', 'type_name': '三级自慰'},
+    {'type_id': '260121', 'type_name': '强奸乱伦'},
+    {'type_id': '10121', 'type_name': '国产自拍'},
+    {'type_id': '20121', 'type_name': '欧美极品'},
+    {'type_id': '230201', 'type_name': '主播直播'},
+    {'type_id': '470201', 'type_name': '91探花'},
+    {'type_id': '590201', 'type_name': '传媒出品'},
+    {'type_id': '340201', 'type_name': '自拍偷拍'},
+    {'type_id': '370201', 'type_name': '日本精品'},
+    {'type_id': '300201', 'type_name': '欧美精品'},
+    {'type_id': '220201', 'type_name': '国产色情'},
+    {'type_id': '40131', 'type_name': '国产精品'},
+    {'type_id': '230131', 'type_name': '日韩精品'},
+    {'type_id': '420131', 'type_name': '大秀视频'},
+    {'type_id': '210151', 'type_name': '网红主播'},
+    {'type_id': '220151', 'type_name': '成人动漫'},
+    {'type_id': '230151', 'type_name': '欧美情色'},
+    {'type_id': '240151', 'type_name': '国模私拍'},
+    {'type_id': '270151', 'type_name': '韩国伦理'},
+    {'type_id': '10151', 'type_name': '国产情色'},
+    {'type_id': '20151', 'type_name': '日本无码'},
+]
+
 class Spider(BaseSpider):
     def getDependence(self):
         return []
@@ -233,7 +262,7 @@ class Spider(BaseSpider):
         if url.startswith('http://127.0.0.1'): return url
         return f'http://127.0.0.1:{_proxy_port}/{quote(url, safe="")}'
 
-    def _fetch(self, url, referer=None, retries=3):
+    def _fetch(self, url, referer=None, retries=1):
         for i in range(retries):
             try:
                 if referer is None: referer = self.host + '/'
@@ -310,10 +339,12 @@ class Spider(BaseSpider):
     # ----- 首页（返回分类列表）-----
     def homeContent(self, filter):
         try:
-            text = self._fetch(self.host)
-            if text and not self._categories_cache:
-                self._load_categories(text)
-            cats = self._categories_cache or []
+            if not self._categories_cache:
+                # 首页现为等待页; 分类导航在列表页里 (2026-12-29 探站)
+                text = self._fetch(self.host + '/list/200201-1.html')
+                if text:
+                    self._load_categories(text)
+            cats = self._categories_cache or FALLBACK_CATS
             return {
                 'class': cats,
                 'filters': {},
@@ -333,12 +364,7 @@ class Spider(BaseSpider):
         try:
             page = int(pg) if pg else 1
             items = self._get_list(tid, page)
-            total_page = page + 1
-            if page == 1:
-                html = self._fetch(f'{self.host}/list/{tid}-1.html')
-                if html:
-                    pages = re.findall(r'/list/\d+-(\d+)\.html', html)
-                    if pages: total_page = max(int(p) for p in pages)
+            total_page = page + 1 if items else page
             return {'list': items, 'page': page, 'pagecount': total_page, 'limit': len(items), 'total': total_page * len(items)}
         except Exception as e:
             self._log(f'categoryContent 异常: {e}')

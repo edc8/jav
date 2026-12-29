@@ -82,20 +82,6 @@ _CATS = [
 ]
 
 
-def _http_get(url, timeout=8):
-    """urllib GET → str"""
-    try:
-        req = urllib.request.Request(url, headers={
-            'User-Agent': UA,
-            'Accept': 'text/html,application/xhtml+xml,*/*;q=0.8',
-            'Accept-Language': 'zh-CN,zh;q=0.9',
-        })
-        resp = urllib.request.urlopen(req, timeout=timeout)
-        return resp.read().decode('utf-8', errors='replace')
-    except Exception:
-        return ''
-
-
 class Spider(BaseSpider):
     def getDependence(self):
         return []
@@ -209,7 +195,9 @@ class Spider(BaseSpider):
             did = '/xwatch/' + did
         html = _http_get(HOST + did)
         if not html:
-            return {'list': []}
+            return {'list': [{'vod_id': did, 'vod_name': did, 'vod_pic': '',
+                              'vod_play_from': 'av3698',
+                              'vod_play_url': '正片$' + HOST + did}]}
 
         title_m = re.search(r'<title>([^<]+)', html)
         title = title_m.group(1).replace(' · av3698.cc', '').strip() if title_m else did
@@ -231,7 +219,7 @@ class Spider(BaseSpider):
             pic = pm.group(1)
 
         if not stream:
-            return {'list': []}
+            stream = HOST + did
 
         vod = {
             'vod_id': did,
@@ -258,9 +246,18 @@ class Spider(BaseSpider):
 
     # ---------- 播放 ----------
     def playerContent(self, flag, id, vipFlags=None):
+        url = str(id or '')
+        if url and '.m3u8' not in url and '.mp4' not in url:
+            html = _http_get(url if url.startswith('http') else HOST + url)
+            m = re.search(r'data-stream="([^"]+)"', html) or re.search(r'https?://[^"\'\s\\]+\.m3u8[^"\'\s\\]*', html)
+            if m:
+                url = m.group(1) if m.lastindex else m.group(0)
+            else:
+                return {'parse': 1, 'url': url if url.startswith('http') else HOST + url,
+                        'header': {'User-Agent': UA, 'Referer': HOST + '/'}}
         return {
             'parse': 0,
-            'url': id,
+            'url': url,
             'jx': 0,
             'header': {
                 'User-Agent': UA,

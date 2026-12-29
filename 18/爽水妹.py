@@ -26,7 +26,7 @@ class Spider(SpiderBase):
         return []
     def __init__(self):
         super(Spider, self).__init__()
-        self.siteUrl = "https://zcl.ssm4.xyz"
+        self.siteUrl = "https://tmqs.ssm8.lol"
         self.tgGroup = "https://t.me/yingshifx1"
         self.brandActor = "🎬 TG群: @yingshifx1"
         self.brandDirector = "🎬 自建影视"
@@ -118,22 +118,23 @@ class Spider(SpiderBase):
     def homeContent(self, filter=False):
         return {
             "class": [
-                {"type_name": "女神学生", "type_id": "21"},
-                {"type_name": "美女直播", "type_id": "22"},
-                {"type_name": "人妻系列", "type_id": "23"},
-                {"type_name": "强纳聚麀", "type_id": "24"},
-                {"type_name": "自拍偷拍", "type_id": "25"},
-                {"type_name": "制服诱惑", "type_id": "26"},
-                {"type_name": "巨乳系列", "type_id": "27"},
-                {"type_name": "自慰系列", "type_id": "28"},
-                {"type_name": "国产视频", "type_id": "29"},
-                {"type_name": "无码视频", "type_id": "30"},
-                {"type_name": "有码视频", "type_id": "31"},
-                {"type_name": "中文字幕", "type_id": "32"},
-                {"type_name": "日韩精品", "type_id": "33"},
-                {"type_name": "欧美精品", "type_id": "34"},
-                {"type_name": "动漫精品", "type_id": "35"},
-                {"type_name": "三级伦理", "type_id": "36"}
+                {"type_name": "国产精品", "type_id": "20"},
+                {"type_name": "传媒剧情", "type_id": "21"},
+                {"type_name": "热门黑料", "type_id": "22"},
+                {"type_name": "狼友探花", "type_id": "23"},
+                {"type_name": "网红大秀", "type_id": "24"},
+                {"type_name": "中文字幕", "type_id": "25"},
+                {"type_name": "高清无码", "type_id": "26"},
+                {"type_name": "精选有码", "type_id": "27"},
+                {"type_name": "丝袜职场", "type_id": "28"},
+                {"type_name": "少妇熟女", "type_id": "29"},
+                {"type_name": "童颜巨乳", "type_id": "30"},
+                {"type_name": "乱伦专区", "type_id": "31"},
+                {"type_name": "暗黑调教", "type_id": "32"},
+                {"type_name": "欧美风情", "type_id": "33"},
+                {"type_name": "激情动漫", "type_id": "34"},
+                {"type_name": "港台三级", "type_id": "35"},
+                {"type_name": "原创AI短剧", "type_id": "36"}
             ]
         }
 
@@ -278,11 +279,11 @@ class Spider(SpiderBase):
                     raw_url = v_tag.group(1).strip()
 
             if not raw_url:
-                m3u8_m = re.search(r'["\'](https?://[^"\']+\.m3u8[^"\']*)["\']', html_text, re.I)
+                m3u8_m = re.search(r'(https?://[^\s"\'<>]+\.m3u8[^\s"\'<>]*)', html_text, re.I)
                 if m3u8_m:
                     raw_url = m3u8_m.group(1).strip()
                 else:
-                    mp4_m = re.search(r'["\'](https?://[^"\']+\.mp4[^"\']*)["\']', html_text, re.I)
+                    mp4_m = re.search(r'(https?://[^\s"\'<>]+\.mp4[^\s"\'<>]*)', html_text, re.I)
                     if mp4_m:
                         raw_url = mp4_m.group(1).strip()
 
@@ -316,7 +317,7 @@ class Spider(SpiderBase):
             else:
                 vod_content = "%s\n\n%s\n\n暂无详细简介，欢迎加入官方交流群获取最新资源！" % (group_info, custom_notice)
 
-            final_play_url = decrypted_url if (decrypted_url and decrypted_url.startswith("http")) else "http://127.0.0.1"
+            final_play_url = decrypted_url if (decrypted_url and decrypted_url.startswith("http")) else (self.siteUrl + play_path)
 
             return {
                 "list": [{
@@ -332,12 +333,15 @@ class Spider(SpiderBase):
                 }]
             }
         except Exception:
-            return {"list": []}
+            return {"list": [{"vod_id": raw_id if 'raw_id' in locals() else "", "vod_name": "精彩视频", "vod_pic": "", "vod_play_from": "蝴蝶专线", "vod_play_url": "正片$" + self.siteUrl + "/ssm/"}]}
 
     def playerContent(self, flag, id, vipFlags):
         real_url = str(id).strip()
+        if real_url.startswith("/"):
+            real_url = self.siteUrl + real_url
+        is_direct = any(k in real_url.lower() for k in (".m3u8", ".mp4"))
         return {
-            "parse": 0,
+            "parse": 0 if is_direct else 1,
             "playUrl": "",
             "url": real_url,
             "header": json.dumps({
@@ -347,4 +351,31 @@ class Spider(SpiderBase):
         }
 
     def searchContent(self, key, quick, pg="1"):
-        return {"list": []}
+        try:
+            res = self._fetch("/s/index.html?wd=" + urllib.parse.quote(str(key)))
+            html_text = res.get("text", "")
+            out, seen = [], set()
+            for b in re.split(r"<li\b", html_text):
+                m = re.search(r'<a\b[^>]*href=["\']\s*(/\d+\.html)\s*["\'][^>]*>', b, re.I)
+                if not m or m.group(1) in seen:
+                    continue
+                tag = m.group(0)
+                tm = re.search(r'title=["\']([^"\']+)["\']', tag, re.I)
+                title = tm.group(1).strip() if tm else ""
+                if not title:
+                    am = re.search(r'<img\b[^>]*alt=["\']([^"\']+)["\']', b, re.I)
+                    title = am.group(1).strip() if am else ""
+                if not title:
+                    continue
+                pic = ""
+                im = re.search(r'<img\b[^>]*(?:src|data-original)=["\']([^"\']+)["\']', b, re.I)
+                if im and not im.group(1).startswith("data:"):
+                    pic = im.group(1)
+                    if pic.startswith("//"): pic = "https:" + pic
+                    elif pic.startswith("/"): pic = self.siteUrl + pic
+                seen.add(m.group(1))
+                safe_id = "v_" + base64.urlsafe_b64encode(m.group(1).encode()).decode().rstrip("=")
+                out.append({"vod_id": safe_id, "vod_name": self._unesc(title), "vod_pic": pic, "vod_remarks": "高清"})
+            return {"list": out, "page": int(pg or 1), "pagecount": 99, "limit": len(out), "total": 99}
+        except Exception:
+            return {"list": []}

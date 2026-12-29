@@ -3,6 +3,7 @@
 
 import json
 import re
+import requests
 from urllib.parse import unquote, urljoin, quote
 
 try:
@@ -27,7 +28,7 @@ class Spider(BaseSpider):
         self.options = options if isinstance(options, dict) else {}
         self.base = str(self.options.get("base_url") or "https://boutiquefire.xyz").rstrip("/")
         self.headers = {
-            "User-Agent": self.net.getUserAgent() if getattr(self, "net", None) else "Mozilla/5.0",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
             "Referer": self.base + "/",
             "Accept": "application/json, text/html, */*;q=0.8",
             "X-Requested-With": "XMLHttpRequest",
@@ -115,7 +116,10 @@ class Spider(BaseSpider):
         )
         url = self._player_url(html)
         if not url:
-            return {"parse": 0, "url": "", "msg": "no player_aaaa url"}
+            return {"parse": 1,
+                    "url": self.base + "/index.php/vod/play/id/%s/sid/%s/nid/%s.html" % (vid, sid, nid),
+                    "header": {"User-Agent": self.headers["User-Agent"],
+                               "Referer": self.base + "/"}}
         return {
             "parse": 0,
             "url": url,
@@ -131,15 +135,11 @@ class Spider(BaseSpider):
         url = self.base + "/index.php/ajax/data"
         data = None
         try:
-            data = self.net.json(
-                url,
-                {
-                    "headers": self.headers,
-                    "params": {"mid": "1", "page": str(pg)},
-                    "timeout": 20000,
-                    "callTimeout": 20000,
-                },
-            )
+            data = requests.get(
+                url, headers=self.headers,
+                params={"mid": "1", "page": str(pg)},
+                timeout=8, verify=False,
+            ).json()
         except Exception:
             data = None
         try:
@@ -252,33 +252,20 @@ class Spider(BaseSpider):
 
     def _text(self, url):
         try:
-            resp = self.net.req(
+            resp = requests.get(
                 url,
-                {
-                    "headers": {
-                        "User-Agent": self.headers["User-Agent"],
-                        "Referer": self.base + "/",
-                        "Accept": "text/html,application/xhtml+xml,*/*;q=0.8",
-                    },
-                    "timeout": 20000,
-                    "callTimeout": 20000,
+                headers={
+                    "User-Agent": self.headers["User-Agent"],
+                    "Referer": self.base + "/",
                 },
+                timeout=8, verify=False,
             )
-        except Exception:
-            return ""
-        if not isinstance(resp, dict) or resp.get("error"):
-            return ""
-        try:
-            if resp.get("code") is not None and int(resp["code"]) >= 400:
+            if resp.status_code >= 400:
                 return ""
+            resp.encoding = resp.apparent_encoding or "utf-8"
+            return resp.text
         except Exception:
-            pass
-        content = resp.get("content")
-        if content is None:
             return ""
-        if isinstance(content, bytes):
-            return content.decode("utf-8", "ignore")
-        return str(content)
 
     def _title(self, html, fallback):
         m = re.search(r"<title>([^<]+)</title>", html)

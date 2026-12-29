@@ -144,9 +144,7 @@ class Spider(_BaseSpider):
 
     def homeContent(self, filter=None):
         classes = [{'type_id': k, 'type_name': v} for k, v in self.cats.items()]
-        text = self._get(self.host + '/index.php')[0]
-        videos, _ = self._parse(text)
-        return {'class': classes, 'list': videos}
+        return {'class': classes}
 
     def homeVideoContent(self):
         text = self._get(self.host + '/index.php')[0]
@@ -204,7 +202,7 @@ class Spider(_BaseSpider):
             pic = mm.group(1) if mm else ''
         vod = {'vod_id': vid, 'vod_name': title, 'vod_pic': self._pic(pic),
                'vod_content': p.meta.get('description', ''), 'vod_remarks': '高清',
-               'vod_play_from': 'KNM111', 'vod_play_url': '正片$' + play if play else ''}
+               'vod_play_from': 'KNM111', 'vod_play_url': '正片$' + (play or ('%s/video/?%s-0-0.html' % (self.host, vid)))}
         return {'list': [vod]}
 
     def playerContent(self, flag, ids, vipFlags=None):
@@ -214,7 +212,8 @@ class Spider(_BaseSpider):
             d = self.detailContent([url]).get('list', [{}])[0]
             pu = d.get('vod_play_url', '')
             url = pu.split('$', 1)[-1] if '$' in pu else pu
-        return {'parse': 0, 'jx': 0, 'url': url,
+        is_direct = '.m3u8' in url.lower() or '.mp4' in url.lower()
+        return {'parse': 0 if is_direct else 1, 'jx': 0, 'url': url or (self.host + '/'),
                 'header': {'User-Agent': self.ua, 'Referer': self.referer},
                 'format': 'application/x-mpegURL'}
 

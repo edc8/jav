@@ -78,26 +78,9 @@ class Spider(Spider):
             {'type_id': '618606.xyz_47', 'type_name': '动漫'}
         ]
         result['class'] = classes
-        
-        try:
-            rsp = self.fetch(self.host, headers=self.headers)
-            if not rsp or rsp.status_code != 200:
-                self.log("首页请求失败")
-                result['list'] = []
-                return result
-                
-            doc = self.html(rsp.text)
-            if not doc:
-                self.log("首页HTML解析失败")
-                result['list'] = []
-                return result
-                
-            videos = self._get_videos(doc, limit=20)
-            result['list'] = videos
-        except Exception as e:
-            self.log(f"首页获取出错: {str(e)}")
-            result['list'] = []
+        result['list'] = []
         return result
+                
 
     def homeVideoContent(self):
         """分类定义 - 兼容性方法"""
@@ -256,19 +239,18 @@ class Spider(Spider):
             self.log(f"访问详情URL: {detail_url}")
             rsp = self.fetch(detail_url, headers=self.headers)
             if not rsp or rsp.status_code != 200:
-                self.log("详情页面请求失败")
-                return {'list': []}
+                return {'list': [{'vod_id': vid, 'vod_name': '视频', 'vod_pic': '', 'vod_play_from': '默认播放源', 'vod_play_url': f"第1集${vid}"}]}
                 
             doc = self.html(rsp.text)
             if not doc:
-                self.log("详情页面HTML解析失败")
-                return {'list': []}
+                return {'list': [{'vod_id': vid, 'vod_name': '视频', 'vod_pic': '', 'vod_play_from': '默认播放源', 'vod_play_url': f"第1集${vid}"}]}
                 
             video_info = self._get_detail(doc, rsp.text, vid)
-            return {'list': [video_info]} if video_info else {'list': []}
+            return {'list': [video_info]} if video_info else {'list': [{'vod_id': vid, 'vod_name': '视频', 'vod_pic': '', 'vod_play_from': '默认播放源', 'vod_play_url': f'第1集${vid}'}]}
         except Exception as e:
             self.log(f"详情获取出错: {str(e)}")
-            return {'list': []}
+            vid = str(ids[0]) if ids else ''
+            return {'list': [{'vod_id': vid, 'vod_name': '视频', 'vod_pic': '', 'vod_play_from': '默认播放源', 'vod_play_url': f"第1集${vid or self.host}"}]}
 
     def playerContent(self, flag, id, vipFlags):
         """播放链接 - 修复版"""
@@ -298,7 +280,7 @@ class Spider(Spider):
                             video_url = urljoin(self.host, video_url)
                         
                         self.log(f"从特殊链接中提取到视频地址: {video_url}")
-                        return {'parse': 0, 'playUrl': '', 'url': video_url}
+                        return {'parse': 0, 'playUrl': '', 'url': video_url, 'header': {'User-Agent': self.headers['User-Agent'], 'Referer': self.host + '/'}}
             
             # 检查传入的ID是否为完整URL
             if id.startswith('http'):
@@ -321,7 +303,7 @@ class Spider(Spider):
                         video_url = urljoin(self.host, video_url)
                     
                     self.log(f"从 URL 参数中提取到视频地址: {video_url}")
-                    return {'parse': 0, 'playUrl': '', 'url': video_url}
+                    return {'parse': 0, 'playUrl': '', 'url': video_url, 'header': {'User-Agent': self.headers['User-Agent'], 'Referer': self.host + '/'}}
                 else:
                     self.log("URL 中没有找到视频参数，尝试从页面提取")
                     rsp = self.fetch(id, headers=self.headers)
@@ -329,7 +311,7 @@ class Spider(Spider):
                         video_url = self._extract_direct_video_url(rsp.text)
                         if video_url:
                             self.log(f"从页面提取到视频地址: {video_url}")
-                            return {'parse': 0, 'playUrl': '', 'url': video_url}
+                            return {'parse': 0, 'playUrl': '', 'url': video_url, 'header': {'User-Agent': self.headers['User-Agent'], 'Referer': self.host + '/'}}
                     
                     self.log("无法从页面提取视频链接，返回原始URL")
                     return {'parse': 1, 'playUrl': '', 'url': id}
@@ -355,7 +337,7 @@ class Spider(Spider):
                     video_url = self._extract_direct_video_url(rsp.text)
                     if video_url:
                         self.log(f"从播放页面提取到视频地址: {video_url}")
-                        return {'parse': 0, 'playUrl': '', 'url': video_url}
+                        return {'parse': 0, 'playUrl': '', 'url': video_url, 'header': {'User-Agent': self.headers['User-Agent'], 'Referer': self.host + '/'}}
                 
                 self.log("从播放页面提取失败，尝试API方式")
                 return self._get_video_by_api(id, video_id)
@@ -398,7 +380,7 @@ class Spider(Spider):
                 if video_url:
                     video_url = video_url.replace('?300', '')
                     self.log(f"从API获取到视频地址: {video_url}")
-                    return {'parse': 0, 'playUrl': '', 'url': video_url}
+                    return {'parse': 0, 'playUrl': '', 'url': video_url, 'header': {'User-Agent': self.headers['User-Agent'], 'Referer': self.host + '/'}}
                 else:
                     self.log("API响应中没有找到视频地址")
             else:

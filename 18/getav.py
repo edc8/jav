@@ -175,7 +175,6 @@ class Spider(BaseSpider):
         header = {
             "User-Agent": self.headers["User-Agent"],
             "Referer": "https://getav.co/",
-            "Origin": "https://getav.co",
         }
         return {"parse": 0, "url": url, "header": header}
 

@@ -165,24 +165,10 @@ class Spider(_BaseSpider):
         cats, filters = self._parse_category_tree(html)
         
         
-        missing = [c["type_id"] for c in cats if c["type_id"] not in self._filter_cache]
-        if missing:
-            try:
-                from concurrent.futures import ThreadPoolExecutor
-                with ThreadPoolExecutor(max_workers=min(6, len(missing))) as pool:
-                    pages = list(pool.map(lambda t: (t, self._get(self._build_category_url(t, 1))), missing))
-                for tid, page_html in pages:
-                    self._filter_cache[tid] = self._parse_page_filters(page_html, tid)
-            except Exception:
-                pass
-        for tid, parsed in self._filter_cache.items():
-            if parsed:
-                filters[tid] = parsed
         if cats:
             self._preset_cats = cats
         self._category_tree = (cats or self._preset_cats, filters)
-        vod_list = self._extract_list(html)
-        out = {"class": cats or self._preset_cats, "list": vod_list}
+        out = {"class": cats or self._preset_cats, "list": []}
         if filters:
             out["filters"] = filters
         return out
@@ -465,8 +451,8 @@ class Spider(_BaseSpider):
         play_url = ["#".join(s[1]) for s in valid_sources]
         from_text = "$$$".join(play_from)
         url_text = "$$$".join(play_url)
-        if from_text and len(play_from) != len(play_url):
-            return {"list": []}
+        if not from_text or not url_text:
+            from_text, url_text = "播放", "正片$%s/bf/%s-1-1.html" % (self.site, vid)
 
         vod = {
             "vod_id": vid,
@@ -483,8 +469,8 @@ class Spider(_BaseSpider):
             "vod_play_url": url_text,
         }
         
-        if not vod["vod_id"] or not vod["vod_name"]:
-            return {"list": []}
+        if not vod["vod_name"]:
+            vod["vod_name"] = str(vid)
         return {"list": [vod]}
 
     
@@ -507,17 +493,18 @@ class Spider(_BaseSpider):
         if isinstance(ids, (list, tuple)):
             url = ids[0] if ids else ""
         url = str(url or "").strip()
+        hdr = {"User-Agent": self.header["User-Agent"], "Referer": self.site + "/"}
         if not url:
-            return {"parse": 0, "playUrl": "", "url": "", "header": dict(self.header)}
+            return {"parse": 1, "playUrl": "", "url": self.site + "/", "header": hdr}
 
         
         if self.isVideoFormat(url):
-            return {"parse": 0, "playUrl": "", "url": url, "header": dict(self.header)}
+            return {"parse": 0, "playUrl": "", "url": url, "header": hdr}
 
         play_url = self._u(url) if not url.startswith("http") else url
         html = self._get(play_url, referer=self.site)
         if not html:
-            return {"parse": 0, "playUrl": "", "url": "", "header": dict(self.header)}
+            return {"parse": 1, "playUrl": "", "url": play_url, "header": hdr}
 
         
         player = {}
@@ -547,12 +534,10 @@ class Spider(_BaseSpider):
             if found.startswith("//"):
                 found = "https:" + found
             if found.startswith(("http://", "https://")):
-                h = dict(self.header)
-                h["Referer"] = play_url
-                return {"parse": 0, "playUrl": "", "url": found, "header": h}
+                return {"parse": 0, "playUrl": "", "url": found, "header": {"User-Agent": self.header["User-Agent"], "Referer": play_url}}
 
         
-        return {"parse": 1, "playUrl": "", "url": play_url, "header": dict(self.header)}
+        return {"parse": 1, "playUrl": "", "url": play_url, "header": hdr}
 
     
 

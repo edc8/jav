@@ -713,17 +713,18 @@ class Spider(SpiderBase):
         }
 
     def playerContent(self, flag, id, vipFlags):
-        media_url = str(id).strip()
-        headers = {
-            "User-Agent": self._ua,
-            "Referer": self.siteUrl + "/"
-        }
-        return {
-            "parse": 0,
-            "jx": 0,
-            "url": media_url,
-            "header": headers
-        }
+        url = str(id).strip()
+        headers = {"User-Agent": self._ua, "Referer": self.siteUrl + "/"}
+        if self.isVideoFormat(url):
+            return {"parse": 0, "jx": 0, "url": url, "header": headers}
+        page = url if url.startswith("http") else self.siteUrl + url
+        text = self._fetch(page).get("text", "")
+        for pat in (r"setVideoHLS\(['\"]([^'\"]+)", r"setVideoUrlHigh\(['\"]([^'\"]+)",
+                    r"setVideoUrlLow\(['\"]([^'\"]+)", r'(https?://[^\s"\'<>]+\.m3u8[^\s"\'<>]*)'):
+            m = re.search(pat, text)
+            if m:
+                return {"parse": 0, "jx": 0, "url": m.group(1), "header": headers}
+        return {"parse": 1, "jx": 0, "url": page, "header": headers}
 
     def searchContent(self, key, quick, pg="1"):
         page = int(pg) if pg else 1

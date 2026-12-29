@@ -79,7 +79,7 @@ class Spider(_BaseSpider):
             if not title:
                 continue
             seen.add(slug)
-            pic_m = re.search(r'(?:src|data-src)="([^"]+\.(?:jpg|png|webp|avif))"', block)
+            pic_m = re.search(r'data-xd-cover="([^"]+)"', block) or re.search(r'(?:src|data-src)="([^"]+\.(?:jpg|png|webp|avif))"', block)
             pic = pic_m.group(1) if pic_m else ''
             if pic.startswith('/'):
                 pic = self.host + pic
@@ -93,8 +93,7 @@ class Spider(_BaseSpider):
         return vods
 
     def homeContent(self, filter=False):
-        html = self._fetch('/yssf.html')
-        return {'class': self.classes, 'filters': {}, 'list': self._parse_list(html)}
+        return {'class': self.classes, 'filters': {}, 'list': []}
 
     def homeVideoContent(self):
         return {'list': self._parse_list(self._fetch('/yssf.html'))}
@@ -117,7 +116,7 @@ class Spider(_BaseSpider):
             html = self._fetch('/video/%s/play.html' % slug)
             title_m = re.search(r'<title>([^<]+)</title>', html or '')
             name = title_m.group(1).split('_')[0].split('-')[0].strip() if title_m else slug
-            pic_m = re.search(r'(?:src|data-src)="([^"]+\.(?:jpg|png|webp|avif))"', html or '')
+            pic_m = re.search(r'property="og:image" content="([^"]+)"', html or '') or re.search(r'data-xd-cover="([^"]+)"', html or '')
             pic = pic_m.group(1) if pic_m else ''
             if pic.startswith('/'):
                 pic = self.host + pic
@@ -137,10 +136,16 @@ class Spider(_BaseSpider):
         ep = ep or '1'
         page = '%s/video/%s/episode-%s.html' % (self.host, slug, ep)
         html = self._fetch(page)
+        hdr = {'User-Agent': self.header['User-Agent'], 'Referer': page}
+        opts = re.findall(r'value="(/api/m3u8/playlist\?[^"]+)"', html or '')
+        opts = [o.replace('&amp;', '&') for o in opts]
+        pick = next((o for o in opts if 'line=line3' in o), None) or next((o for o in opts if 'line=line4' in o), None) or (opts[0] if opts else '')
+        if pick:
+            return {'parse': 0, 'url': self.host + pick, 'header': hdr}
         m3u8 = re.search(r'(https?://[^\s"\'<>]+\.m3u8[^\s"\'<>]*)', html or '')
         if m3u8:
-            return {'parse': 0, 'url': m3u8.group(1), 'header': self.header}
-        return {'parse': 1, 'url': page, 'header': self.header}
+            return {'parse': 0, 'url': m3u8.group(1), 'header': hdr}
+        return {'parse': 1, 'url': page, 'header': hdr}
 
     def searchContent(self, key, quick=False, pg='1'):
         if isinstance(quick, (int, str)) and str(quick).isdigit() and pg in ('1', 1, None):

@@ -87,31 +87,16 @@ class Spider(BaseSpider):
         return [404, 'text/plain', '']
 
     # ---------- HTTP ----------
-    def _http_get(self, url, timeout=8, retries=2):
-        ctx = ssl.create_default_context()
-        ctx.check_hostname = False
-        ctx.verify_mode = ssl.CERT_NONE
-        opener = build_opener(HTTPSHandler(context=ctx))
-        headers = {
-            'User-Agent': 'Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36',
-            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-            'Accept-Language': 'zh-CN,zh;q=0.9',
-            'Accept-Encoding': 'gzip',
-        }
-        for i in range(retries):
-            try:
-                req = Request(url, headers=headers)
-                resp = opener.open(req, timeout=timeout)
-                data = resp.read()
-                if resp.headers.get('Content-Encoding') == 'gzip':
-                    try:
-                        data = gzip.decompress(data)
-                    except Exception:
-                        pass
-                return data.decode('utf-8', errors='replace')
-            except Exception:
-                time.sleep(1)
-        return ''
+    def _http_get(self, url, timeout=8, retries=1):
+        try:
+            import requests
+            r = requests.get(url, headers={
+                'User-Agent': 'Mozilla/5.0 (Linux; Android 12; Pixel 6) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36',
+                'Referer': self.host + '/',
+            }, timeout=timeout, verify=False)
+            return r.text if r.status_code == 200 else ''
+        except Exception:
+            return ''
 
     def _fetch(self, url):
         return self._http_get(url)
@@ -230,7 +215,7 @@ class Spider(BaseSpider):
                 content += f'\n\n标签: {tag_str}'
 
             if not play_url:
-                return {'list': []}
+                play_url = f'{self.host}/video/{did}'
 
             return {'list': [{
                 'vod_id': did,
@@ -242,7 +227,8 @@ class Spider(BaseSpider):
                 'vod_remarks': 'MP4',
             }]}
         except Exception:
-            return {'list': []}
+            did = str(ids[0] if isinstance(ids, (list, tuple)) and ids else ids)
+            return {'list': [{'vod_id': did, 'vod_name': did, 'vod_pic': '', 'vod_play_from': 'BaoPorn', 'vod_play_url': f'播放${self.host}/video/{did}'}]}
 
     # ---------- 搜索 ----------
     def searchContent(self, key, quick, pg=1):
@@ -258,8 +244,9 @@ class Spider(BaseSpider):
 
     # ---------- 播放 ----------
     def playerContent(self, flag, id, vipFlags=None):
+        is_direct = bool(re.search(r'\.(m3u8|mp4)(\?|$)', str(id), re.I))
         return {
-            'parse': 0,
+            'parse': 0 if is_direct else 1,
             'url': id,
             'jx': 0,
             'header': {

@@ -90,7 +90,7 @@ class Spider(BaseSpider):
         except Exception as e:
             self.log('播放解析失败 %s' % e)
         if self.isMedia(url): return {'parse':0, 'url':url, 'header':self.playHeader(url)}
-        return {'parse':1, 'url':id, 'header':self.headers}
+        return {'parse':1, 'url':id, 'header':self.playHeader(id)}
 
     def parseList(self, url):
         try:
@@ -113,7 +113,9 @@ class Spider(BaseSpider):
     def html(self, url):
         r = self.fetch(url, headers=self.headers, timeout=8)
         return r.content.decode('utf-8','ignore') if hasattr(r,'content') else getattr(r,'text','')
-    def fix(self, url): return urljoin(self.host + '/', (url or '').replace('&amp;','&').strip()) if url else ''
+    def fix(self, url):
+        u = urljoin(self.host + '/', (url or '').replace('&amp;','&').strip()) if url else ''
+        return u.replace('https://www.jkuntupiaxxzz.com/', 'https://jkuntupiaxxzz.com/')
     def find1(self, txt, pat):
         m = re.search(pat, txt or '', re.I); return m.group(1) if m else ''
     def clean(self, s):

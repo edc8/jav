@@ -37,8 +37,8 @@ except ImportError:
 # ══════════════════════════════════════════════════════
 #  ★★★ 换站只改下面两行 ★★★
 # ══════════════════════════════════════════════════════
-HOST = "https://www.3abfug92d.com"
-DEFAULT_BODY = "/cou345w"        # 首页路径前缀；自动发现失败时用这个
+HOST = "https://935528.fgwzqd.com"  # 2026-12-29 旧域名跳转至此
+DEFAULT_BODY = "/uhhy"        # 首页路径前缀；自动发现失败时用这个
 
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
@@ -140,6 +140,10 @@ def _discover_body(session):
     try:
         r = session.get(HOST + "/", **_kw(10))
         r.raise_for_status()
+        dm = re.search(r'data-body-url=["\']?([^\s>"\']+)', r.text)
+        if dm:
+            p = dm.group(1).strip()
+            return p.rstrip('/') if p.startswith('/') else '/' + p.rstrip('/')
         js = re.search(r'src=["\']?/?(assets/[A-Za-z0-9_.\-]+\.js)', r.text)
         if not js:
             return DEFAULT_BODY
@@ -293,7 +297,7 @@ class Spider(_Base):
     def playerContent(self, flag, id, vipFlags=None):
         hdr = json.dumps({"User-Agent": UA, "Referer": HOST + "/"})
         if id and ".m3u8" in id:
-            return {"url": id, "header": hdr}
+            return {"parse": 0, "url": id, "header": hdr}
         d = self.detailContent([id])
         if d and d.get("list"):
             urls = d["list"][0].get("vod_play_url", "").split("$$$")
@@ -301,8 +305,8 @@ class Spider(_Base):
                 first = urls[0]
                 if "$" in first:
                     first = first.split("$", 1)[1]
-                return {"url": first, "header": hdr}
-        return {"url": ""}
+                return {"parse": 0, "url": first, "header": hdr}
+        return {"parse": 1, "url": HOST + self._bd + "/", "header": hdr}
 
     def searchContent(self, key, quick=False, pg=1):
         try:

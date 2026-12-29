@@ -11,7 +11,7 @@ PROXY = 'http://127.0.0.1:9978/proxy?do=pic&url='
 
 class Spider(BaseSpider):
     def __init__(self):
-        self.host = "http://cl2.xbl2.pro"
+        self.host = "https://cl2.xbl2.pro"
         self.headers = {
             "User-Agent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36",
             "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
@@ -19,36 +19,39 @@ class Spider(BaseSpider):
             "Referer": f"{self.host}/",
         }
         self.classes = [
-            {"type_id": "5",  "type_name": "国产精选"},
-            {"type_id": "3",  "type_name": "黑料吃瓜"},
-            {"type_id": "4",  "type_name": "厂牌原创"},
-            {"type_id": "6",  "type_name": "明星换脸"},
-            {"type_id": "7",  "type_name": "AV解说"},
-            {"type_id": "8",  "type_name": "禁漫精选"},
-            {"type_id": "28", "type_name": "国产大片"},
-            {"type_id": "87", "type_name": "日韩大片"},
-            {"type_id": "31", "type_name": "欧美大片"},
-            {"type_id": "32", "type_name": "网红直播"},
-            {"type_id": "33", "type_name": "探花约炮"},
-            {"type_id": "88", "type_name": "SM调教"},
-            {"type_id": "34", "type_name": "三级伦理"},
-            {"type_id": "35", "type_name": "萝莉开苞"},
-            {"type_id": "10", "type_name": "父女"},
-            {"type_id": "11", "type_name": "母子"},
-            {"type_id": "12", "type_name": "兄妹"},
-            {"type_id": "13", "type_name": "学生"},
-            {"type_id": "14", "type_name": "嫂子"},
-            {"type_id": "15", "type_name": "姐夫"},
-            {"type_id": "16", "type_name": "师生"},
-            {"type_id": "17", "type_name": "全家"},
-            {"type_id": "79", "type_name": "真实缅北"},
-            {"type_id": "80", "type_name": "恶心恐怖"},
-            {"type_id": "81", "type_name": "黄金圣水"},
-            {"type_id": "82", "type_name": "校园霸凌"},
-            {"type_id": "83", "type_name": "战场实录"},
-            {"type_id": "84", "type_name": "人兽乱交"},
-            {"type_id": "85", "type_name": "灵异视频"},
-            {"type_id": "86", "type_name": "N号房"},
+            {"type_id": "32", "type_name": "国产精选"},
+            {"type_id": "30", "type_name": "黑料吃瓜"},
+            {"type_id": "31", "type_name": "厂牌原创"},
+            {"type_id": "33", "type_name": "明星换脸"},
+            {"type_id": "34", "type_name": "av解说"},
+            {"type_id": "35", "type_name": "3D动漫"},
+            {"type_id": "83", "type_name": "国产大片"},
+            {"type_id": "84", "type_name": "日韩精品"},
+            {"type_id": "85", "type_name": "欧美劲爆"},
+            {"type_id": "86", "type_name": "直播裸聊"},
+            {"type_id": "87", "type_name": "反差母狗"},
+            {"type_id": "88", "type_name": "萝莉开苞"},
+            {"type_id": "89", "type_name": "三级伦理"},
+            {"type_id": "90", "type_name": "探花约炮"},
+            {"type_id": "55", "type_name": "短视频"},
+            {"type_id": "57", "type_name": "制服系列"},
+            {"type_id": "58", "type_name": "SM调教"},
+            {"type_id": "59", "type_name": "野战车震"},
+            {"type_id": "60", "type_name": "撸管必看"},
+            {"type_id": "61", "type_name": "国产主播"},
+            {"type_id": "64", "type_name": "父女"},
+            {"type_id": "65", "type_name": "母子"},
+            {"type_id": "66", "type_name": "兄妹"},
+            {"type_id": "67", "type_name": "学生"},
+            {"type_id": "68", "type_name": "儿媳"},
+            {"type_id": "69", "type_name": "嫂子"},
+            {"type_id": "71", "type_name": "全家"},
+            {"type_id": "74", "type_name": "缅北禁区"},
+            {"type_id": "75", "type_name": "暗网"},
+            {"type_id": "76", "type_name": "战争灵异"},
+            {"type_id": "77", "type_name": "恶心恐怖"},
+            {"type_id": "78", "type_name": "人兽乱交"},
+            {"type_id": "81", "type_name": "n号房"},
         ]
         self.filters = {}
 
@@ -162,7 +165,7 @@ class Spider(BaseSpider):
         return self.homeContent(filter)
 
     def homeVideoContent(self):
-        return self.categoryContent("5", "1", False, {})
+        return self.categoryContent("32", "1", False, {})
 
     def _items(self, html):
         pattern = r'<li class="content-item"[^>]*>.*?<a[^>]*href="(/index\.php/vod/detail/id/(\d+)\.html)"[^>]*title="([^"]*)"[^>]*>(.*?)</a>.*?</li>'
@@ -250,30 +253,6 @@ class Spider(BaseSpider):
         source_names = []
         source_urls = []
         sids = sorted(sources.keys())
-        if sids:
-            def _probe_line(play_page):
-                pt = self._fetch_decoded(play_page)
-                if not pt:
-                    return False
-                pa = re.search(r'var player_aaaa\s*=\s*({.*?})\s*;?\s*</script>', pt, re.DOTALL)
-                if not pa:
-                    return False
-                try:
-                    j = json.loads(pa.group(1))
-                    u = j.get('url', '').replace('\\/', '/')
-                except Exception:
-                    return False
-                if not u.startswith('http'):
-                    return False
-                try:
-                    hd = dict(self.headers)
-                    hd['Range'] = 'bytes=0-1'
-                    r = self.fetch(u, headers=hd, timeout=8)
-                    return r is not None and getattr(r, 'status_code', 0) in (200, 206)
-                except Exception:
-                    return False
-            if not _probe_line(sources[sids[0]][0]['url']) and len(sids) > 1:
-                sids = sids[1:] + [sids[0]]
         for sid in sids:
             source_names.append(f"线路{sid}")
             episodes = sources[sid]
@@ -310,26 +289,43 @@ class Spider(BaseSpider):
         if not play_url.startswith("http"):
             play_url = self._fix_url(play_url)
         if play_url.endswith((".m3u8", ".mp4", ".ts", ".flv")):
-            return {"parse": 0, "url": play_url, "header": self.headers}
+            return {"parse": 0, "url": play_url, "header": {"User-Agent": self.headers["User-Agent"], "Referer": self.host + "/"}}
         html = self._fetch_decoded(play_url)
         if not html:
-            return {"parse": 1, "url": play_url, "header": self.headers}
+            return {"parse": 1, "url": play_url, "header": {"User-Agent": self.headers["User-Agent"], "Referer": self.host + "/"}}
+        # 2026-12-29 探站: 播放配置走 player_config 接口 + X-Mac-Player-Token
+        cm = re.search(r'var C = (\{.*?\});', html, re.S)
+        if cm:
+            try:
+                cfg = json.loads(cm.group(1))
+                hd = {"User-Agent": self.headers["User-Agent"], "Referer": play_url,
+                      "Accept": "application/json", "X-Requested-With": "XMLHttpRequest",
+                      "X-Mac-Player-Token": cfg.get("token", "")}
+                resp = self.fetch(self._fix_url(cfg.get("api", "")), headers=hd, timeout=8)
+                res = json.loads(resp.text) if resp and getattr(resp, "text", "") else {}
+                u = res.get("url") or res.get("src") or ""
+                if u.startswith("http") and (".m3u8" in u or ".mp4" in u):
+                    return {"parse": 0, "url": u, "header": {"User-Agent": self.headers["User-Agent"], "Referer": self.host + "/"}}
+                if u.startswith("http"):
+                    return {"parse": 1, "url": u, "header": {"User-Agent": self.headers["User-Agent"], "Referer": self.host + "/"}}
+            except Exception:
+                pass
         player_match = re.search(r'var player_aaaa\s*=\s*({.*?})\s*;?\s*</script>', html, re.DOTALL)
         if player_match:
             try:
                 player_data = json.loads(player_match.group(1))
                 real_url = player_data.get("url", "").replace(chr(92) + "/", "/")
                 if real_url and real_url.endswith((".m3u8", ".mp4", ".ts", ".flv")):
-                    return {"parse": 0, "url": real_url, "header": self.headers}
+                    return {"parse": 0, "url": real_url, "header": {"User-Agent": self.headers["User-Agent"], "Referer": self.host + "/"}}
             except Exception:
                 pass
         media = re.search(r'(https?://[^\s"\'\;]+\.(?:m3u8|mp4|ts|flv))', html)
         if media:
-            return {"parse": 0, "url": media.group(1), "header": self.headers}
+            return {"parse": 0, "url": media.group(1), "header": {"User-Agent": self.headers["User-Agent"], "Referer": self.host + "/"}}
         iframe = re.search(r'<iframe[^>]+src="([^"]+)"', html)
         if iframe:
-            return {"parse": 1, "url": self._fix_url(iframe.group(1)), "header": self.headers}
-        return {"parse": 1, "url": play_url, "header": self.headers}
+            return {"parse": 1, "url": self._fix_url(iframe.group(1)), "header": {"User-Agent": self.headers["User-Agent"], "Referer": self.host + "/"}}
+        return {"parse": 1, "url": play_url, "header": {"User-Agent": self.headers["User-Agent"], "Referer": self.host + "/"}}
 
     def localProxy(self, param):
         try:

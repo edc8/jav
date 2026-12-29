@@ -407,7 +407,9 @@ class Spider(_B):
         except Exception as e:
             print('[DETAIL]', e)
         
-        return {"list": []}
+        vid = str(ids[0] if isinstance(ids, (list, tuple)) and ids else '')
+        return {"list": [{"vod_id": vid, "vod_name": vid or "视频", "vod_pic": "",
+                          "vod_play_from": "萝莉岛", "vod_play_url": "正片$" + vid}]}
 
     def playerContent(self, flag, id, vipFlags=None):
         """播放器直连"""

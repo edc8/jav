@@ -132,11 +132,15 @@ class Spider(SpiderBase):
         if not text:
             return ""
         text = text.replace("\\/", "/")
+        m = re.search(r'id="__v3_u"[^>]*>\s*(https?://[^<\s]+)', text)
+        if m:
+            return self._abs(html_lib.unescape(m.group(1).strip()))
         for pat in (
             r'const\s+rawUrl\s*=\s*["\']([^"\']+\.m3u8[^"\']*)["\']',
             r'["\'](https?://[^"\']+\.m3u8[^"\']*)["\']',
             r'["\'](//[^"\']+\.m3u8[^"\']*)["\']',
             r'["\'](https?://[^"\']+\.mp4[^"\']*)["\']',
+            r'(https?://[^\s\"\'<>]+\.m3u8[^\s\"\'<>]*)',
         ):
             m = re.search(pat, text, re.I)
             if m:
@@ -323,7 +327,7 @@ class Spider(SpiderBase):
 
     # 5. 搜索支持
     def searchContent(self, key, quick, pg="1"):
-        search_url = "%sindex.php/vod/search.html?wd=%s" % (self.siteUrl, urllib.parse.quote(key))
+        search_url = "%ss/index.html?wd=%s" % (self.siteUrl, urllib.parse.quote(key))
         res = self._fetch(search_url)
         html_text = res.get("text", "")
 

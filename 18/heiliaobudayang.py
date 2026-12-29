@@ -20,7 +20,7 @@ class Spider(BaseSpider):
     def getName(self): return "黑料不打烊"
     def init(self, extend=""):
         self.host = "https://badly.okttbipbu.cc"
-        self.headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36", "Referer": self.host + "/", "Accept": "*/*", "Accept-Language": "zh-CN,zh;q=0.9"}
+        self.headers = {"User-Agent": "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36", "Referer": self.host + "/", "Accept": "*/*", "Accept-Language": "zh-CN,zh;q=0.9"}
         self.session = requests.Session()
         self.session.headers.update(self.headers)
         self.last_error = ""
@@ -34,9 +34,6 @@ class Spider(BaseSpider):
         try:
             client = self._client()
             r = client.get(url, headers=self.headers, timeout=8, verify=False, allow_redirects=True)
-            if (r.status_code != 200 or not (r.text or "").strip()) and url.rstrip("/") != self.host:
-                client.get(self.host + "/", headers=self.headers, timeout=8, verify=False, allow_redirects=True)
-                r = client.get(url, headers=self.headers, timeout=8, verify=False, allow_redirects=True)
             if r.status_code != 200:
                 self._error(f"GET {url} status={r.status_code} body={(r.text or '')[:120]}")
                 return ""
@@ -51,7 +48,7 @@ class Spider(BaseSpider):
         u = html.unescape(u.strip())
         return "https:" + u if u.startswith("//") else self.host + u if u.startswith("/") else u
     def _clean(self, s): return re.sub(r"\s+", " ", html.unescape(s or "")).strip()
-    def _player_header(self): return self.headers
+    def _player_header(self): return {"User-Agent": self.headers["User-Agent"], "Referer": self.host + "/"}
     def _html(self, text):
         if isinstance(text, bytes): text = text.decode("utf-8", errors="ignore")
         return etree.HTML((text or "").replace("\x00", "").encode("utf-8", errors="ignore"))
@@ -175,7 +172,7 @@ class Spider(BaseSpider):
             imgs.append(src)
         return imgs
     def homeContent(self, filter):
-        return {"class": self.categories, "list": self._parse_list(self._get(self.host + "/")), "filters": {}}
+        return {"class": self.categories, "list": [], "filters": {}}
     def categoryContent(self, tid, pg, filter, extend):
         items = self._parse_list(self._get(self._page_url(tid, pg)))
         total = 9990 if items else 0
@@ -213,7 +210,12 @@ class Spider(BaseSpider):
             except Exception as e:
                 self._error(f"detail sid={sid} error={type(e).__name__}: {e}")
                 continue
-        return result if result["list"] else {"list": [], "msg": self.last_error or "detail empty"}
+        if not result["list"]:
+            sid = self._ids(ids)[0] if self._ids(ids) else ""
+            url = self._detail_url(sid)
+            result["list"] = [{"vod_id": url, "vod_name": str(sid), "vod_pic": "",
+                               "vod_play_from": "视频", "vod_play_url": "正片$" + url}]
+        return result
     def searchContent(self, key, quick, pg="1"):
         url = self.host + "/search/" + quote(key) + "/" + (f"page/{pg}/" if int(pg or 1) > 1 else "")
         return {"list": self._parse_list(self._get(url)), "page": int(pg)}

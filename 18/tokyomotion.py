@@ -146,10 +146,7 @@ class Spider(BaseSpider):
         return videos
 
     def homeContent(self, filter):
-        videos = self._cards(self._get("/"))
-        if not videos:
-            videos = list(self._seed)
-        return {"class": self._fallback_classes(), "list": videos}
+        return {"class": self._fallback_classes(), "list": []}
 
     def homeVideoContent(self):
         try:
@@ -256,7 +253,8 @@ class Spider(BaseSpider):
             }
         except Exception as e:
             print("[TOK] detail", e)
-            return {"list": []}
+            vid = re.sub(r"\D", "", str(ids[0] if isinstance(ids, list) and ids else ids))
+            return {"list": [{"vod_id": vid, "vod_name": vid, "vod_pic": "", "vod_play_from": "TOKYO", "vod_play_url": "正片$%s/video/%s/" % (self.host, vid)}]}
 
     def playerContent(self, flag, id, vipFlags=None):
         try:

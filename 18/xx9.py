@@ -129,6 +129,10 @@ class Spider(Spider):
         t = int(time.time() * 1000)
         return t - (t % 10) + self.REM
 
+    def _post(self, url, payload, headers):
+        import requests
+        return requests.post(url, json=payload, headers=headers, timeout=8, verify=False)
+
     # ================= 网关请求 =================
     def _call(self, uri, method, params=None, body=None, use_jwt=True, use_access=False, _retry=True):
         key = self.KEYS[self.REM]
@@ -157,7 +161,7 @@ class Spider(Spider):
         text = None
         for gw in self.GATEWAY_POOL:
             try:
-                rsp = self.post(gw, json=payload, headers=headers)
+                rsp = self._post(gw, payload, headers)
                 text = rsp.text
                 if text:
                     break
@@ -277,10 +281,6 @@ class Spider(Spider):
             "class": classes,
             "filters": filters,
         }
-        try:
-            result["list"] = self.homeVideoContent().get("list", [])
-        except Exception:
-            result["list"] = []
         return result
 
     def homeVideoContent(self):
@@ -333,7 +333,7 @@ class Spider(Spider):
         else:
             vod = res if isinstance(res, dict) else {}
         if not vod:
-            return {"list": []}
+            return {"list": [{"vod_id": str(vid), "vod_name": "视频", "vod_pic": "", "vod_play_from": self.PLAY_LINES[0][0], "vod_play_url": "正片$%s|0" % vid}]}
 
         title = vod.get("title") or ""
         pic = self._pic(vod.get("vodPic") or "")
@@ -429,9 +429,9 @@ class Spider(Spider):
             play_url = ""
 
         return {
-            "parse": 0,
+            "parse": 0 if play_url else 1,
             "playUrl": "",
-            "url": play_url,
+            "url": play_url or "https://xx9.com/",
             "header": {
                 "User-Agent": self.UA,
                 "Referer": "https://xx9.com/",

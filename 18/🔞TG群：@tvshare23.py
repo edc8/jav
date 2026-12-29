@@ -308,11 +308,8 @@ class Spider(BaseSpider):
 
     def homeContent(self, filter):
         try:
-            html_text = self._fetch(self.host + "/")
-            if not html_text:
-                return {"class": [], "list": []}
-            categories = self._build_categories(html_text)
-            vod_list = self._parse_vod_cards(html_text, self.host)
+            categories = self._build_categories("")
+            vod_list = []
             return {
                 "class": categories[:24],
                 "filters": {
@@ -326,7 +323,7 @@ class Spider(BaseSpider):
                         ]}
                     ] for cat in categories[:8]
                 },
-                "list": vod_list[:12]
+                "list": []
             }
         except Exception as e:
             print(f"[{self.name}] homeContent失败: {e}")
@@ -368,6 +365,9 @@ class Spider(BaseSpider):
             html_text = self._fetch(url, self.host + "/")
             result = {"list": []}
             if not html_text:
+                result["list"].append({"vod_id": vid, "vod_name": str(vid), "vod_pic": "",
+                                        "vod_play_from": "默认线路",
+                                        "vod_play_url": f"播放${url}"})
                 return result
             title = vid
             pic = ""
@@ -430,10 +430,8 @@ class Spider(BaseSpider):
             result = {"parse": 0, "playUrl": "", "url": "", "header": ""}
             if self.isVideoFormat(id):
                 result["url"] = id
-                result["header"] = json.dumps({
-                    "Referer": self.host + "/",
-                    "User-Agent": self.headers["User-Agent"]
-                })
+                result["header"] = {"Referer": self.host + "/",
+                                    "User-Agent": self.headers["User-Agent"]}
                 return result
             if id.startswith("http"):
                 html_text = self._fetch(id, self.host + "/")
@@ -441,20 +439,18 @@ class Spider(BaseSpider):
                     play_url = extract_play_url(html_text, self.host)
                     if play_url:
                         result["url"] = play_url
-                        result["header"] = json.dumps({
-                            "Referer": id,
-                            "User-Agent": self.headers["User-Agent"]
-                        })
+                        result["header"] = {"Referer": id,
+                                            "User-Agent": self.headers["User-Agent"]}
                         return result
-            result["url"] = id
-            result["header"] = json.dumps({
-                "Referer": self.host + "/",
-                "User-Agent": self.headers["User-Agent"]
-            })
+            result["parse"] = 1
+            result["url"] = id if str(id).startswith("http") else self.host + "/"
+            result["header"] = {"Referer": self.host + "/",
+                                "User-Agent": self.headers["User-Agent"]}
             return result
         except Exception as e:
             print(f"[{self.name}] playerContent失败: {e}")
-            return {"parse": 0, "playUrl": "", "url": id, "header": ""}
+            return {"parse": 1, "playUrl": "", "url": id if str(id).startswith("http") else self.host + "/",
+                    "header": {"Referer": self.host + "/", "User-Agent": self.headers["User-Agent"]}}
 
     def searchContent(self, key, quick, pg="1"):
         try:

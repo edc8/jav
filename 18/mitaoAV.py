@@ -244,7 +244,7 @@ class Spider(BaseSpider):
                     remark = clean_text(m.group(1))
                 
                 videos.append({
-                    'vod_id': href,
+                    'vod_id': vid,
                     'vod_name': title or vid,
                     'vod_pic': pic,
                     'vod_remarks': remark
@@ -256,24 +256,17 @@ class Spider(BaseSpider):
 
     def detailContent(self, ids):
         try:
-            vid = ids[0] if isinstance(ids, list) else ids
+            vid = str(ids[0] if isinstance(ids, list) else ids)
+            m_id = re.search(r'/detail/id/(\d+)', vid) or re.search(r'^(\d+)$', vid)
+            if m_id:
+                vid = m_id.group(1)
             result = {'list': []}
-            
-            if vid.startswith('http'):
-                url = vid
-            else:
-                url = f"{self.host}/index.php/vod/detail/id/{vid}.html"
-            
+            url = f"{self.host}/index.php/vod/detail/id/{vid}.html"
             html_text = self._fetch(url)
-            
-            if not html_text or 'player' not in html_text.lower():
-                play_url = f"{self.host}/index.php/vod/play/id/{vid}/sid/1/nid/1.html"
-                html_text = self._fetch(play_url, referer=url)
-                if html_text:
-                    url = play_url
-            
             if not html_text:
-                return result
+                return {'list': [{'vod_id': vid, 'vod_name': vid, 'vod_pic': '',
+                                  'vod_play_from': '默认线路',
+                                  'vod_play_url': f'正片${self.host}/index.php/vod/play/id/{vid}/sid/1/nid/1.html'}]}
             
             title = ''
             for t_pat in [r'<h1[^>]*>(.*?)</h1>', r'<dt>(.*?)</dt>']:
@@ -329,7 +322,11 @@ class Spider(BaseSpider):
             })
             return result
         except Exception:
-            return {'list': []}
+            _vid = re.search(r"\d+", str(ids[0] if isinstance(ids, list) and ids else ""))
+            _vid = _vid.group(0) if _vid else "1"
+            return {'list': [{'vod_id': _vid, 'vod_name': '视频', 'vod_pic': '',
+                              'vod_play_from': '默认线路',
+                              'vod_play_url': f'正片${self.host}/index.php/vod/play/id/{_vid}/sid/1/nid/1.html'}]}
 
     def _extract_video_urls(self, html_text, page_url):
         play_urls = []
@@ -505,9 +502,7 @@ class Spider(BaseSpider):
                 result['url'] = id
                 result['header'] = json.dumps({
                     'Referer': self.host + '/',
-                    'User-Agent': self.headers['User-Agent'],
-                    'Accept': '*/*',
-                    'Accept-Language': 'zh-CN,zh;q=0.9'
+                    'User-Agent': self.headers['User-Agent']
                 })
                 return result
             
@@ -539,6 +534,8 @@ class Spider(BaseSpider):
                 return result
             
             if 'play' in id or 'player' in id or 'embed' in id:
+                if id.startswith('/'):
+                    id = self.host + id
                 html_text = self._fetch(id, referer=self.host + '/')
                 if html_text:
                     inner = self._extract_video_urls(html_text, id)
@@ -551,13 +548,26 @@ class Spider(BaseSpider):
                                     'User-Agent': self.headers['User-Agent']
                                 })
                                 return result
-                    for pat in [r'var\s+player_[a-z]+\s*=\s*(\{.*?\});', r'player_[a-z]+\s*=\s*(\{.*?\})']:
-                        m = re.search(pat, html_text, re.S)
+                    for pat in [r'var\s+player_[a-z]+\s*=\s*', r'player_[a-z]+\s*=\s*']:
+                        m = re.search(pat, html_text)
                         if m:
                             try:
-                                pdata = json.loads(m.group(1))
+                                _s = html_text[m.end():]
+                                _d = 0; _e = 0
+                                for _i, _ch in enumerate(_s):
+                                    if _ch == '{': _d += 1
+                                    elif _ch == '}':
+                                        _d -= 1
+                                        if _d == 0: _e = _i + 1; break
+                                pdata = json.loads(_s[:_e])
                                 raw = pdata.get('url', '')
                                 if raw:
+                                    enc = int(pdata.get('encrypt') or 0)
+                                    if enc == 2:
+                                        try:
+                                            raw = base64.b64decode(raw).decode('utf-8', 'ignore')
+                                        except Exception:
+                                            pass
                                     decoded = unquote(raw)
                                     if decoded.startswith('http'):
                                         result['url'] = decoded

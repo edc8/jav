@@ -23,7 +23,7 @@ _proxy_session = requests.Session()
 _proxy_session.verify = False
 _proxy_headers = {
     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-    'Referer': 'https://zsrqab03.zsrenqi.xyz/',
+    'Referer': 'https://aikankan.cfd/',
 }
 class _ThreadedHTTPServer(ThreadingMixIn, HTTPServer):
     daemon_threads = True
@@ -65,7 +65,7 @@ class Spider(BaseSpider):
     def getDependence(self):
         return []
     session = requests.Session()
-    host = 'https://zsrqab03.zsrenqi.xyz'
+    host = 'https://aikankan.cfd'  # 2026-12-29 发布页 aikankan.sbs 给出新域名, 真站在 /index.php/
 
     def __init__(self):
         super().__init__()
@@ -98,7 +98,7 @@ class Spider(BaseSpider):
         self.session.verify = False
         self.session.headers.update(self._get_headers())
         _start_proxy()
-        text = self._fetch(self.host)
+        text = self._fetch(self.host + '/index.php/index/home.html')
         if text:
             self._load_categories(text)
 
@@ -118,7 +118,7 @@ class Spider(BaseSpider):
             return url
         return f'http://127.0.0.1:{_proxy_port}/{quote(url, safe="")}'
 
-    def _fetch(self, url, referer=None, retries=3):
+    def _fetch(self, url, referer=None, retries=1):
         for i in range(retries):
             try:
                 if referer is None:
@@ -140,42 +140,45 @@ class Spider(BaseSpider):
 
     # ===== 分类加载（完整版）=====
     def _load_categories(self, text):
-        if not text:
-            return
-        cats = []
-        seen = set()
-        cats.append({'type_id': 'home', 'type_name': '首页'})
-        seen.add('home')
-
-        pattern = r'<div class="row-item[^"]*">\s*<div class="row-item-title[^"]*">\s*<a href="(/index\.php/vod/type/id/(\d+)\.html)"[^>]*>([^<]+)</a>'
-        for href, tid, name in re.findall(pattern, text, re.S):
-            if tid in seen:
-                continue
-            seen.add(tid)
-            cats.append({'type_id': tid, 'type_name': name.strip()})
-
-        if len(cats) <= 2:
-            alt_pattern = r'<a[^>]+href="(/index\.php/vod/type/id/(\d+)\.html)"[^>]*>([^<]+)</a>'
-            for href, tid, name in re.findall(alt_pattern, text, re.S):
-                if tid in seen or 'https' in href or '外链' in name:
-                    continue
-                seen.add(tid)
-                cats.append({'type_id': tid, 'type_name': name.strip()})
-
-        self._categories_cache = cats
-        self._log(f'加载分类: {len(cats)} 个')
+        # 2026-12-29 探站 aikankan.cfd 分类导航全量
+        self._categories_cache = [
+            {'type_id': 'home', 'type_name': '首页'},
+            {'type_id': '20', 'type_name': '国产精品'},
+            {'type_id': '21', 'type_name': 'AI短剧'},
+            {'type_id': '23', 'type_name': '传媒影视'},
+            {'type_id': '22', 'type_name': '日韩专区'},
+            {'type_id': '24', 'type_name': '极品另类'},
+            {'type_id': '26', 'type_name': '国产乱伦'},
+            {'type_id': '27', 'type_name': '人妻少妇'},
+            {'type_id': '28', 'type_name': '自拍偷拍'},
+            {'type_id': '29', 'type_name': '网爆黑料'},
+            {'type_id': '30', 'type_name': '探花约炮'},
+            {'type_id': '31', 'type_name': '网红主播'},
+            {'type_id': '32', 'type_name': '丝袜诱惑'},
+            {'type_id': '33', 'type_name': '明星换脸'},
+            {'type_id': '34', 'type_name': '三级伦理'},
+            {'type_id': '56', 'type_name': '国产SM'},
+            {'type_id': '59', 'type_name': '淫乱学生'},
+        ]
+        self._log(f'加载分类: {len(self._categories_cache)} 个')
 
     # ===== 列表解析 =====
     def _parse_items(self, html):
-        items = []
-        pattern = r'<li\s+class="content-item">\s*<a[^>]+href="(/index\.php/vod/detail/id/(\d+)\.html)"[^>]*>.*?<img[^>]+data-original="([^"]+)"[^>]*>.*?</a>\s*<div\s+class="title">\s*<h5[^>]*>\s*<a[^>]*>([^<]+)</a>'
-        for href, vid, pic, title in re.findall(pattern, html, re.S):
-            items.append({
-                'vod_id': vid,
-                'vod_name': title.strip(),
-                'vod_pic': self._proxy_url(pic) if pic.startswith('http') else pic,
-                'vod_remarks': '',
-            })
+        items, seen = [], set()
+        for m in re.finditer(r'<article[^>]*class="card"[^>]*>(.*?)</article>', html or '', re.S):
+            block = m.group(1)
+            a = re.search(r'href="/index\.php/vod/detail/id/(\d+)\.html"', block)
+            if not a or a.group(1) in seen:
+                continue
+            seen.add(a.group(1))
+            title = ''
+            t = re.search(r'<h3>\s*<a[^>]*>(.*?)</a>', block, re.S)
+            if t:
+                title = re.sub(r'<[^>]+>', '', t.group(1)).strip()
+            img = re.search(r'<img[^>]+src="([^"]+)"', block)
+            pic = img.group(1) if img else ''
+            items.append({'vod_id': a.group(1), 'vod_name': title or a.group(1),
+                          'vod_pic': pic, 'vod_remarks': ''})
         return items
 
     def _get_list(self, tid, page):
@@ -249,7 +252,7 @@ class Spider(BaseSpider):
             urls.append(f'{label}${play_url}')
 
         play_from = '$$$'.join(sources)
-        play_url = '#'.join(urls)
+        play_url = '$$$'.join(urls)
 
         return {
             'vod_id': vid,
@@ -263,7 +266,7 @@ class Spider(BaseSpider):
     # ===== 首页、分类、详情、搜索 =====
     def homeContent(self, filter):
         try:
-            text = self._fetch(self.host)
+            text = self._fetch(self.host + '/index.php/index/home.html')
             if text and self._categories_cache is None:
                 self._load_categories(text)
             cats = self._categories_cache or []
@@ -291,21 +294,13 @@ class Spider(BaseSpider):
                 keyword = tid[7:]
                 return self.searchContent(keyword, False, pg)
             if tid == 'home':
-                html = self._fetch(self.host)
+                html = self._fetch(self.host + '/index.php/index/home.html')
                 items = self._parse_items(html) if html else []
                 return {'list': items, 'page': 1, 'pagecount': 1, 'limit': len(items), 'total': len(items)}
             else:
                 page = int(pg) if pg else 1
                 items = self._get_list(tid, page)
-                total_page = page + 1
-                if page == 1:
-                    first_html = self._fetch(f'{self.host}/index.php/vod/type/id/{tid}.html')
-                    if first_html:
-                        pages = re.findall(r'/page/(\d+)\.html', first_html)
-                        if not pages:
-                            pages = re.findall(r'[?&]page=(\d+)', first_html)
-                        if pages:
-                            total_page = max(int(p) for p in pages)
+                total_page = page + 1 if items else page
                 return {'list': items, 'page': page, 'pagecount': total_page, 'limit': len(items), 'total': total_page * len(items)}
         except Exception as e:
             self._log(f'categoryContent 异常: {e}')
@@ -316,7 +311,7 @@ class Spider(BaseSpider):
             vid = str(ids[0] if isinstance(ids, list) else ids)
             detail = self._fetch_detail(vid)
             if not detail:
-                detail = {'vod_id': vid, 'vod_name': vid, 'vod_pic': '', 'vod_play_from': '无', 'vod_play_url': '无$'}
+                detail = {'vod_id': vid, 'vod_name': vid, 'vod_pic': '', 'vod_play_from': '播放', 'vod_play_url': '正片$' + f'{self.host}/index.php/vod/play/id/{vid}/sid/1/nid/1.html'}
             return {'list': [detail]}
         except Exception as e:
             self._log(f'detailContent 异常: {e}')
@@ -339,7 +334,24 @@ class Spider(BaseSpider):
                     id = play_url
             # 如果 id 是播放页（以 .html 结尾），则让 TVBox 解析
             if id.endswith('.html') and id.startswith('http'):
-                # 返回 parse=1，让 TVBox 自动解析该播放页
+                html = self._fetch(id, referer=self.host + '/')
+                m = re.search(r'player_aaaa\s*=\s*(\{.*?\})\s*</script>', html or '', re.S)
+                if m:
+                    try:
+                        import json as _json
+                        d = _json.loads(m.group(1)); u = d.get('url','')
+                        if d.get('encrypt') == 1:
+                            import base64 as _b64; u = _b64.b64decode(u).decode()
+                        elif d.get('encrypt') == 2:
+                            import base64 as _b64; u = _b64.b64decode(urllib.parse.unquote(u)).decode()
+                        if u.startswith('http') and ('.m3u8' in u or '.mp4' in u):
+                            return {'parse': 0, 'url': u, 'header': {'Referer': self.host + '/', 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}}
+                    except Exception:
+                        pass
+                m = re.search(r'(https?://[^\s"\'<>]+\.m3u8[^\s"\'<>]*)', html or '')
+                if m:
+                    return {'parse': 0, 'url': m.group(1), 'header': {'Referer': self.host + '/', 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}}
+                # 提取不到交播放页嗅探
                 return {
                     'parse': 1,
                     'url': id,

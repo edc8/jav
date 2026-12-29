@@ -50,22 +50,29 @@ except Exception:
         pass
 
 
-HOST = "https://jbm.fysn9.ink"
+HOST = "https://xzlp.fysn2.homes"  # 2026-12-29 旧域名跳转至此, 首页为360导航但分类页正常
 BASE_PATH = "/cn/home/web"
 
 CATEGORIES = [
-    {"type_id": "1", "type_name": "乱伦"},
-    {"type_id": "2", "type_name": "出轨"},
-    {"type_id": "3", "type_name": "制服"},
-    {"type_id": "4", "type_name": "自慰"},
-    {"type_id": "5", "type_name": "偷拍"},
-    {"type_id": "20", "type_name": "自拍"},
-    {"type_id": "21", "type_name": "国产"},
-    {"type_id": "22", "type_name": "同性"},
-    {"type_id": "23", "type_name": "日韩"},
-    {"type_id": "24", "type_name": "欧美"},
-    {"type_id": "25", "type_name": "三级"},
-    {"type_id": "26", "type_name": "动漫"},
+    {"type_id": "20", "type_name": "精品国产"},
+    {"type_id": "27", "type_name": "高清有码"},
+    {"type_id": "26", "type_name": "亚洲无码"},
+    {"type_id": "22", "type_name": "网曝黑料"},
+    {"type_id": "36", "type_name": "伦理影片"},
+    {"type_id": "30", "type_name": "嫩妹少女"},
+    {"type_id": "24", "type_name": "热舞直播"},
+    {"type_id": "38", "type_name": "AI剧情短剧"},
+    {"type_id": "28", "type_name": "制服丝袜"},
+    {"type_id": "25", "type_name": "精选字幕"},
+    {"type_id": "21", "type_name": "麻豆原创"},
+    {"type_id": "29", "type_name": "性感人妻"},
+    {"type_id": "37", "type_name": "明星换脸"},
+    {"type_id": "31", "type_name": "乱伦专区"},
+    {"type_id": "23", "type_name": "酒店探花"},
+    {"type_id": "33", "type_name": "调教捆绑"},
+    {"type_id": "35", "type_name": "动漫精品"},
+    {"type_id": "34", "type_name": "欧美无码"},
+    {"type_id": "32", "type_name": "多人群交"},
 ]
 
 HEADERS = {
@@ -114,11 +121,19 @@ class Spider(BaseSpider):
     def _fetch(self, path: str) -> Optional[str]:
         url = path if path.startswith("http") else urljoin(self.siteUrl, path)
         session = self._get_session()
-        for attempt in range(3):
+        for attempt in range(1):
             try:
                 if _HAS_REQ:
                     resp = session.get(url, timeout=8, verify=False)
-                    return resp.text
+                    text = resp.text
+                    # cookie 门: 页面 JS 种 cookie 后 reload, 照做再取一次
+                    if len(text) < 3000 and 'document.cookie' in text:
+                        m = re.search(r'document\.cookie\s*=\s*"([^"=]+)=([^";]+)', text)
+                        if m:
+                            session.cookies.set(m.group(1), m.group(2))
+                            resp = session.get(url, timeout=8, verify=False)
+                            text = resp.text
+                    return text
                 elif _HAS_HTTPX:
                     resp = session.get(url, timeout=8)
                     return resp.text
@@ -137,9 +152,7 @@ class Spider(BaseSpider):
     def homeContent(self, filter: bool = False) -> Dict:
         try:
             cats = [{"type_id": c["type_id"], "type_name": c["type_name"]} for c in CATEGORIES]
-            html = self._fetch(BASE_PATH + "/")
-            videos = self._parse_list(html) if html else []
-            return {"class": cats, "list": videos, "filters": {}}
+            return {"class": cats, "list": [], "filters": {}}
         except Exception as e:
             print(f"[jbm] homeContent error: {e}", file=sys.stderr)
             return {"class": [{"type_id": c["type_id"], "type_name": c["type_name"]} for c in CATEGORIES], "list": [], "filters": {}}
@@ -185,23 +198,17 @@ class Spider(BaseSpider):
             detail_html = self._fetch(detail_path)
             info = self._parse_detail(detail_html or "", vid)
 
-            # 2) 再取播放页（m3u8）
-            play_path = f"{BASE_PATH}/index.php/vod/play/id/{vid}/sid/1/nid/1.html"
-            play_html = self._fetch(play_path)
-            m3u8 = self._parse_m3u8(play_html or "")
-
-            if m3u8:
-                info["vod_play_from"] = "风欲熟女"
-                info["vod_play_url"] = f"第1集${m3u8}"
-            else:
-                # fallback：用播放页 URL 让 TVBox 嗅探
-                info["vod_play_from"] = "风欲熟女"
-                info["vod_play_url"] = f"第1集${self.siteUrl}{play_path}"
-
+            info["vod_play_from"] = "风欲熟女"
+            info["vod_play_url"] = f"第1集${self.siteUrl}{BASE_PATH}/index.php/vod/play/id/{vid}/sid/1/nid/1.html"
+            if not info.get("vod_name"):
+                info["vod_name"] = vid
             return {"list": [info]}
         except Exception as e:
             print(f"[jbm] detailContent error: {e}", file=sys.stderr)
-            return {"list": []}
+            vid = str(ids[0]) if ids else ""
+            return {"list": [{"vod_id": vid, "vod_name": vid, "vod_pic": "",
+                              "vod_play_from": "风欲熟女",
+                              "vod_play_url": f"第1集${self.siteUrl}{BASE_PATH}/index.php/vod/play/id/{vid}/sid/1/nid/1.html"}]}
 
     def _parse_m3u8(self, html: str) -> Optional[str]:
         if not html:
@@ -256,7 +263,13 @@ class Spider(BaseSpider):
                 "User-Agent": HEADERS["User-Agent"],
                 "Referer": self.siteUrl + "/",
             }
-            return {"parse": 0, "url": id, "header": header}
+            if ".m3u8" in id or ".mp4" in id:
+                return {"parse": 0, "url": id, "header": header}
+            html = self._fetch(id)
+            m3u8 = self._parse_m3u8(html or "")
+            if m3u8:
+                return {"parse": 0, "url": m3u8, "header": header}
+            return {"parse": 1, "url": id, "header": header}
         except Exception as e:
             print(f"[jbm] playerContent error: {e}", file=sys.stderr)
             return {"parse": 0, "url": id, "header": {}}

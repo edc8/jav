@@ -453,14 +453,12 @@ class Spider(SpiderBase):
                 if info.get("play_url"):
                     play_target = info["play_url"].strip()
 
+        is_direct = play_target.startswith("http") and (".m3u8" in play_target or ".mp4" in play_target)
         return {
-            "parse": 0,
+            "parse": 0 if is_direct else 1,
             "playUrl": "",
-            "url": play_target,
-            "header": json.dumps({
-                "User-Agent": self._ua,
-                "Referer": self.siteUrl + "/"
-            })
+            "url": play_target if play_target.startswith("http") else self.siteUrl + "/",
+            "header": {"User-Agent": self._ua, "Referer": self.siteUrl + "/"}
         }
 
     # 5. 搜索模块

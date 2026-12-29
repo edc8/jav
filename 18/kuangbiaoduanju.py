@@ -87,10 +87,11 @@ class Spider(Spider):
         return out
     def homeContent(self,filter):
         cls=[{"type_id":"adult_short","type_name":"成人短剧"},{"type_id":"normal_short","type_name":"正规短剧"},{"type_id":"t-5jxcit","type_name":"短剧"}]
-        li=self._list("recommend") or self._list("t-5jxcit") or self._fallback_items()
-        return {"class":cls,"list":li,"filters":{}}
+        return {"class":cls,"list":[],"filters":{}}
     def categoryContent(self,tid,pg,filter,extend):
-        pg=int(pg);li=self._list(tid,pg);has_next=bool(self.cursor.get(tid,{}).get(pg+1))
+        pg=int(pg);li=self._list(tid,pg)
+        if not li and pg==1:li=self._fallback_items()
+        has_next=bool(self.cursor.get(tid,{}).get(pg+1))
         return {"page":pg,"pagecount":pg+1 if has_next else pg,"limit":12,"total":pg*12+(12 if has_next else 0),"count":len(li),"list":li}
     def _episodes(self,vid):
         if vid in self.eps:return self.eps[vid]
@@ -133,4 +134,4 @@ class Spider(Spider):
         if not url:
             it=self.cache.get(vid) or next((x for x in self.fallback if x["vod_id"]==vid),{})
             url=self._fix(it.get("trailerUrl",""))
-        return {"parse":0 if url else 1,"url":self._unesc(url),"header":json.dumps({"User-Agent":self.headers["User-Agent"],"Referer":self.host+"/zh/","Origin":self.host})}
+        return {"parse":0 if url else 1,"url":self._unesc(url) or (self.host+"/zh/watch/"+vid+"/"+ep),"header":{"User-Agent":self.headers["User-Agent"],"Referer":self.host+"/zh/"}}

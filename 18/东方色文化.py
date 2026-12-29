@@ -28,11 +28,11 @@ class Spider(SpiderBase):
         return {'list': []}
     def __init__(self):
         super(Spider, self).__init__()
-        self.siteUrl = "https://idl.dfswh5.top"
+        self.siteUrl = "https://fmlb.dfswh5.monster"
         self.tgGroup = "https://t.me/yingshifx1"
         self.brandActor = "🎬 TG群: @yingshifx1"
         self.brandDirector = "🎬 自建影视"
-        self._ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+        self._ua = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
 
         self.ctx = ssl.create_default_context()
         self.ctx.check_hostname = False
@@ -60,55 +60,19 @@ class Spider(SpiderBase):
 
     def _fetch(self, target_url, referer=""):
         if not target_url:
-            return {"code": 0, "text": "", "err": "URL 为空"}
+            return {"code": 0, "text": "", "err": ""}
         if target_url.startswith("/"):
             target_url = self.siteUrl + target_url
-
-        headers = {
-            "User-Agent": self._ua,
-            "Referer": referer if referer else (self.siteUrl + "/"),
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
-            "Accept-Language": "zh-CN,zh;q=0.9,en-US;q=0.8,en;q=0.7",
-            "Connection": "close"
-        }
-
         try:
-            req = urllib.request.Request(target_url, headers=headers)
-            with self.opener.open(req, timeout=8) as resp:
-                code = resp.getcode()
-                raw = resp.read()
-                if raw.startswith(b"\x1f\x8b"):
-                    raw = gzip.decompress(raw)
-                elif getattr(resp, "headers", {}).get("Content-Encoding") == "deflate":
-                    try:
-                        raw = zlib.decompress(raw)
-                    except Exception:
-                        raw = zlib.decompress(raw, -zlib.MAX_WBITS)
-                try:
-                    text = raw.decode("utf-8")
-                except Exception:
-                    text = raw.decode("latin1", errors="ignore")
-                return {"code": code, "text": text, "err": ""}
+            import requests
+            r = requests.get(target_url, headers={"User-Agent": self._ua, "Referer": referer or (self.siteUrl + "/")}, timeout=8, verify=False)
+            r.encoding = "utf-8"
+            return {"code": r.status_code, "text": r.text, "err": ""}
         except Exception as e:
             return {"code": -1, "text": "", "err": str(e)}
 
     def homeContent(self, *args, **kwargs):
-        return {
-            "class": [
-                {"type_name": "人妻熟女", "type_id": "/vodtype/1.html"},
-                {"type_name": "强奸乱伦", "type_id": "/vodtype/2.html"},
-                {"type_name": "制服师生", "type_id": "/vodtype/3.html"},
-                {"type_name": "网红主播", "type_id": "/vodtype/4.html"},
-                {"type_name": "偷拍自拍", "type_id": "/vodtype/20.html"},
-                {"type_name": "自慰自淫", "type_id": "/vodtype/21.html"},
-                {"type_name": "国产专区", "type_id": "/vodtype/22.html"},
-                {"type_name": "虐待同性", "type_id": "/vodtype/23.html"},
-                {"type_name": "日韩精品", "type_id": "/vodtype/24.html"},
-                {"type_name": "欧美性爱", "type_id": "/vodtype/25.html"},
-                {"type_name": "卡通动漫", "type_id": "/vodtype/26.html"},
-                {"type_name": "三级伦理", "type_id": "/vodtype/27.html"}
-            ]
-        }
+        return {"class": [{"type_name": "黑料吃瓜", "type_id": "/vodtype/22.html"}, {"type_name": "精品探花", "type_id": "/vodtype/23.html"}, {"type_name": "国产原创", "type_id": "/vodtype/20.html"}, {"type_name": "传媒剧情", "type_id": "/vodtype/21.html"}, {"type_name": "中文剧情", "type_id": "/vodtype/25.html"}, {"type_name": "美女主播", "type_id": "/vodtype/24.html"}, {"type_name": "气质人妻", "type_id": "/vodtype/29.html"}, {"type_name": "步兵无码", "type_id": "/vodtype/26.html"}, {"type_name": "日韩精品", "type_id": "/vodtype/27.html"}, {"type_name": "制服师生", "type_id": "/vodtype/28.html"}, {"type_name": "强奸乱伦", "type_id": "/vodtype/31.html"}, {"type_name": "激情口爆", "type_id": "/vodtype/32.html"}, {"type_name": "重口调教", "type_id": "/vodtype/33.html"}, {"type_name": "欧美性爱", "type_id": "/vodtype/34.html"}, {"type_name": "卡通动漫", "type_id": "/vodtype/35.html"}, {"type_name": "经典伦理", "type_id": "/vodtype/36.html"}, {"type_name": "爆乳嫩妹", "type_id": "/vodtype/30.html"}, {"type_name": "剧情解说", "type_id": "/vodtype/37.html"}, {"type_name": "原创AI短剧", "type_id": "/vodtype/38.html"}], "list": [], "filters": {}}
 
     def categoryContent(self, tid, pg, *args, **kwargs):
         target_url = "%s%s" % (self.siteUrl, tid if tid.startswith("/") else ("/" + tid))
@@ -190,14 +154,6 @@ class Spider(SpiderBase):
                     "vod_remarks": "高清"
                 })
 
-        if not videos:
-            videos.append({
-                "vod_id": "v_empty",
-                "vod_name": "暂无视频",
-                "vod_pic": "",
-                "vod_remarks": "空"
-            })
-
         return {
             "page": int(pg),
             "pagecount": 99,
@@ -267,6 +223,12 @@ class Spider(SpiderBase):
             escaped_content = vod_content.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
             play_urls = []
+            v3 = re.search(r'id="__v3_u"[^>]*>([^<]+)<', html_text)
+            if v3 and self.isVideoFormat(v3.group(1)):
+                play_urls.append("正片$" + v3.group(1).strip())
+            v3p = re.search(r'id="__v3_p"[^>]*>([^<]+)<', html_text)
+            if v3p:
+                vod_pic = v3p.group(1).strip()
             play_links = re.findall(r'<a[^>]+href=["\']([^"\']*?/vodplay/[^"\']+)["\'][^>]*>([\s\S]*?)</a>', html_text, re.I)
             for p_href, p_title in play_links:
                 clean_p_title = self._unesc(re.sub(r'<[^>]+>', '', p_title))
@@ -318,6 +280,10 @@ class Spider(SpiderBase):
                         stream_url = raw_url
                 
                 if not self.isVideoFormat(stream_url):
+                    v3 = re.search(r'id="__v3_u"[^>]*>([^<]+)<', html_text)
+                    if v3 and self.isVideoFormat(v3.group(1)):
+                        stream_url = v3.group(1).strip()
+                if not self.isVideoFormat(stream_url):
                     m_match = re.search(r'["\'](https?://[^"\']+\.m3u8[^"\']*)["\']', html_text, re.I)
                     if m_match:
                         stream_url = m_match.group(1)
@@ -325,11 +291,22 @@ class Spider(SpiderBase):
                 pass
 
         return {
-            "parse": 0,
+            "parse": 0 if self.isVideoFormat(stream_url) else 1,
             "playUrl": "",
-            "url": stream_url,
-            "header": json.dumps({"User-Agent": self._ua, "Referer": self.siteUrl + "/"})
+            "url": stream_url if stream_url.startswith("http") else self.siteUrl + "/" + stream_url.lstrip("/"),
+            "header": {"User-Agent": self._ua, "Referer": self.siteUrl + "/"}
         }
 
     def searchContent(self, key, quick, pg="1"):
-        return {"list": []}
+        html_text = self._fetch("/s/index.html?wd=" + urllib.parse.quote(str(key))).get("text", "")
+        videos, seen = [], set()
+        for href, title, inner in re.findall(r'<a[^>]+href=["\'](/\d+\.html)["\'][^>]*title=["\']([^"\']+)["\'][^>]*>([\s\S]*?)</a>', html_text, re.I):
+            if href in seen:
+                continue
+            seen.add(href)
+            pic_m = re.search(r'(?:data-original|data-src|src)=["\']([^"\']+)["\']', inner, re.I)
+            payload = {"url": self.siteUrl + href, "name": title.strip()}
+            safe_id = "v_" + base64.urlsafe_b64encode(json.dumps(payload).encode("utf-8")).decode("utf-8").rstrip("=")
+            videos.append({"vod_id": safe_id, "vod_name": title.strip(),
+                           "vod_pic": pic_m.group(1) if pic_m else "", "vod_remarks": "高清"})
+        return {"list": videos, "page": int(pg or 1)}

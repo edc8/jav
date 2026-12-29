@@ -172,15 +172,11 @@ class Spider(_BaseSpider):
                 "vod_play_from": "MyFreeCams", "vod_play_url": name + "$" + rid}
 
     def homeContent(self, filter=None):
-        rooms = self._online_rooms()
-        if not rooms:
-            code, text, _ = self._get(self.host + "/?r=1")
-            rooms = self._rooms(text) if code else []
         return {"class": [{"type_id": "live", "type_name": "在线直播"}, {"type_id": "all", "type_name": "全部房间"}],
-                "list": [self._vod(x) for x in rooms], "page": 1, "pagecount": 1, "limit": 50, "total": len(rooms)}
+                "list": [], "filters": {}}
 
     def homeVideoContent(self):
-        return self.homeContent(None)
+        return {"list": [self._vod(x) for x in self._online_rooms()[:50]]}
 
     def categoryContent(self, tid, pg=1, filter=None, extend=None):
         rooms = self._online_rooms()
@@ -188,8 +184,9 @@ class Spider(_BaseSpider):
             return self.homeContent(filter)
         if str(tid) == "live":
             rooms = [x for x in rooms if x.get("status") == "live"]
-        return {"list": [self._vod(x) for x in rooms], "page": int(pg or 1),
-                "pagecount": 1, "limit": 50, "total": len(rooms)}
+        page = max(1, int(pg or 1))
+        return {"list": [self._vod(x) for x in rooms[(page-1)*50:page*50]], "page": page,
+                "pagecount": max(1, (len(rooms)+49)//50), "limit": 50, "total": len(rooms)}
 
     def _room_info(self, rid):
         rid = str(rid)
@@ -233,7 +230,7 @@ class Spider(_BaseSpider):
                     "format": "application/x-mpegURL",
                     "header": {"User-Agent": self.ua, "Referer": "https://m.myfreecams.com/" + quote(slug, safe="")}}
         url = "https://m.myfreecams.com/models/" + quote(slug, safe="")
-        return {"parse": 0, "jx": 0, "url": url,
+        return {"parse": 1, "jx": 0, "url": url,
                 "header": {"User-Agent": self.ua, "Referer": "https://m.myfreecams.com/"}}
 
     def localProxy(self, param):

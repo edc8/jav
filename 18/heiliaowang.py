@@ -63,7 +63,8 @@ class Spider(BaseSpider):
             abs_url = f'{self.host}{pic}'
         else:
             abs_url = f'{self.host}/{pic}'
-        return f"{self.getProxyUrl()}&url={quote(abs_url, safe='')}"
+        proxy = self.getProxyUrl()
+        return f"{proxy}&url={quote(abs_url, safe='')}" if proxy else abs_url
 
     def _parse_list(self, html):
         items = []
