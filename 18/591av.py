@@ -57,7 +57,7 @@ class Spider(SpiderBase):
             except Exception:
                 self.options = {}
 
-        cached_site = self.getCache("591av_dynamic_site_url")
+        cached_site = self.getCache("591av_dynamic_site_url") if hasattr(self,"getCache") else None
         if cached_site and cached_site.startswith("http"):
             self.siteUrl = cached_site.strip().rstrip("/")
         else:
@@ -130,7 +130,7 @@ class Spider(SpiderBase):
                                     chk = self._fetch(base + "/categories/released/", check_host=False)
                                     if chk.get("code") == 200:
                                         self.siteUrl = base
-                                        self.setCache("591av_dynamic_site_url", base)
+                                        (self.setCache("591av_dynamic_site_url", base) if hasattr(self,"setCache") else None)
                                         return True
                 except Exception:
                     continue
@@ -189,7 +189,7 @@ class Spider(SpiderBase):
                 last_err = "HTTP %s" % e.code
                 if e.code in (404, 451, 502, 503) and check_host and not domain_retried:
                     old_host = urllib.parse.urlparse(self.siteUrl).netloc
-                    self.delCache("591av_dynamic_site_url")
+                    (self.delCache("591av_dynamic_site_url") if hasattr(self,"delCache") else None)
                     if self._refresh_site_url():
                         domain_retried = True
                         new_host = urllib.parse.urlparse(self.siteUrl).netloc
@@ -214,7 +214,7 @@ class Spider(SpiderBase):
                 last_err = str(e)
                 if check_host and not domain_retried:
                     old_host = urllib.parse.urlparse(self.siteUrl).netloc
-                    self.delCache("591av_dynamic_site_url")
+                    (self.delCache("591av_dynamic_site_url") if hasattr(self,"delCache") else None)
                     if self._refresh_site_url():
                         domain_retried = True
                         new_host = urllib.parse.urlparse(self.siteUrl).netloc
@@ -341,43 +341,9 @@ class Spider(SpiderBase):
         }
 
     def playerContent(self, flag, id, vipFlags):
-        stream_url = str(id).strip()
-
-        if "/jmpres/" in stream_url or "stream/" in stream_url:
-            res = self._fetch(stream_url, referer=self.siteUrl + "/")
-            final_url = res.get("final_url", stream_url)
-            headers_dict = res.get("headers", {})
-
-            if final_url == stream_url:
-                loc = headers_dict.get("Location") or headers_dict.get("location")
-                if loc:
-                    final_url = loc if loc.startswith("http") else urllib.parse.urljoin(stream_url, loc)
-
-            return {
-                "parse": 0,
-                "playUrl": "",
-                "url": final_url,
-                "header": {
-                    "User-Agent": self._ua,
-                    "Referer": self.siteUrl + "/",
-                    "Origin": self.siteUrl,
-                    "Connection": "keep-alive"
-                },
-                "position": 1
-            }
-
-        return {
-            "parse": 0,
-            "playUrl": "",
-            "url": stream_url,
-            "header": {
-                "User-Agent": self._ua,
-                "Referer": self.siteUrl + "/",
-                "Origin": self.siteUrl,
-                "Connection": "keep-alive"
-            },
-            "position": 1
-        }
+        stream_url = str(id).strip().replace("\/", "/")
+        return {"parse": 0, "url": stream_url,
+                "header": {"User-Agent": self._ua, "Referer": self.siteUrl + "/"}}
 
     def searchContent(self, key, quick, pg="1"):
         page_num = int(pg) if pg else 1

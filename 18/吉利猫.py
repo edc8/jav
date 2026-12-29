@@ -120,7 +120,7 @@ class Spider(BaseSpider):
         s = html.unescape(s or '')
         s = re.sub(r'<[^>]+>', ' ', s); s = re.sub(r'&nbsp;|\s+', ' ', s).strip(); return s[:120]
     def isMedia(self, url): return bool(re.search(r'\.(m3u8|mp4)(\?|$)', url or '', re.I))
-    def playHeader(self, url): return {'User-Agent':'Mozilla/5.0','Accept':'*/*'}
+    def playHeader(self, url): return {'User-Agent':self.headers['User-Agent'],'Referer':self.host+'/'}
     def localProxy(self, param): return [404,'text/plain',b'']
     def manualVideoCheck(self): return True
     def liveContent(self, url): return ''

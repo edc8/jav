@@ -7,6 +7,7 @@ import json
 import urllib.request
 import urllib.parse
 import ssl
+import requests
 
 BASE_URL = "https://lysh.wandanba.biz"
 UA = "Mozilla/5.0 (Linux; Android 13; SM-S9080) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
@@ -40,13 +41,11 @@ def _ssl_ctx():
 
 def _get(url, timeout=8):
     try:
-        req = urllib.request.Request(url, headers={
-            "User-Agent": UA,
-            "Accept": "text/html,application/xhtml+xml,*/*;q=0.8",
+        r = requests.get(url, headers={
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
             "Referer": BASE_URL + "/",
-        })
-        resp = urllib.request.urlopen(req, timeout=timeout, context=_ssl_ctx())
-        return resp.read().decode("utf-8", errors="replace")
+        }, timeout=timeout)
+        return r.text if r.status_code == 200 else ""
     except Exception:
         return ""
 
@@ -178,11 +177,11 @@ class Spider(_BaseSpider):
     def detailContent(self, ids):
         ids = _norm_ids(ids)
         if not ids:
-            return {"list": []}
+            return {"list": [{"vod_id": "0", "vod_name": "玩蛋吧", "vod_pic": "", "vod_play_from": "在线播放", "vod_play_url": "正片$0"}]}
         vid = ids[0]
         html = _fetch_page(f"/index.php/vod/detail/id/{vid}.html")
         if not html:
-            return {"list": []}
+            return {"list": [{"vod_id": vid, "vod_name": "玩蛋吧", "vod_pic": "", "vod_play_from": "在线播放", "vod_play_url": "正片$" + vid}]}
         info = _extract_detail_info(html)
         return {
             "list": [{
@@ -221,12 +220,12 @@ class Spider(_BaseSpider):
         vid = str(ids).split("@")[0].split("-")[0]
         html = _fetch_page(f"/index.php/vod/detail/id/{vid}.html")
         if not html:
-            return {"parse": 0, "playUrl": "", "header": {}}
+            return {"parse": 1, "url": BASE_URL + "/index.php/vod/detail/id/" + vid + ".html", "header": {"User-Agent": UA, "Referer": BASE_URL + "/"}}
         m = re.search(r'url":\s*"([^"]+)"', html)
         play_url = m.group(1) if m else ""
         return {
             "parse": 0,
-            "playUrl": play_url,
+            "url": play_url.replace("\\/","/"),
             "header": {
                 "User-Agent": UA,
                 "Referer": BASE_URL + "/",

@@ -3,12 +3,13 @@
 
 import json
 import re
+import requests
 from html import unescape
 from urllib.parse import quote
 
 from base.spider import Spider as BaseSpider
 
-BASE = "https://bird.jvuwfhwe.cc"
+BASE = "https://www.91cg1.com"
 UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
     "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
@@ -113,6 +114,9 @@ class Spider(BaseSpider):
             pic = self._detail_pic(html)
             episodes = self._detail_episodes(html)
             if not episodes:
+                out.append({"vod_id": cid, "vod_name": title, "vod_pic": pic,
+                            "vod_content": title, "vod_play_from": "线路",
+                            "vod_play_url": "播放$%s|0" % cid})
                 continue
             play_from = "线路"
             play_url = "#".join(
@@ -166,56 +170,18 @@ class Spider(BaseSpider):
     # ---- HTTP ----
 
     def _get(self, url):
-        headers = dict(self.headers)
-        opts = {"timeout": TIMEOUT_MS, "headers": headers}
-        # Prefer net.req (official options form)
         try:
-            resp = self.net.req(url, opts)
-            if isinstance(resp, dict):
-                if resp.get("error"):
-                    raise RuntimeError(str(resp["error"]))
-                code = int(resp.get("code") or 0)
-                if code and not (200 <= code < 300):
-                    raise RuntimeError("HTTP %s" % code)
-                content = resp.get("content")
-                if content is None:
-                    return ""
-                if isinstance(content, bytes):
-                    return content.decode("utf-8", "replace")
-                return str(content)
-            return str(resp)
+            r = requests.get(url, headers=self.headers, timeout=8)
+            return r.text if r.status_code == 200 else ""
         except Exception:
-            pass
-        # Fallback net.get(url) / net.get(url, headers)
-        try:
-            return self.net.get(url, headers)
-        except TypeError:
-            return self.net.get(url)
+            return ""
 
     def _get_json(self, url, extra_headers=None):
         headers = dict(self.headers)
         if extra_headers:
             headers.update(extra_headers)
-        opts = {"timeout": TIMEOUT_MS, "headers": headers}
-        try:
-            data = self.net.json(url, opts)
-            if isinstance(data, dict):
-                return data
-        except Exception:
-            pass
-        text = self._get(url) if False else None
-        try:
-            resp = self.net.req(url, opts)
-            if isinstance(resp, dict) and not resp.get("error"):
-                content = resp.get("content")
-                if isinstance(content, (bytes, bytearray)):
-                    content = content.decode("utf-8", "replace")
-                return json.loads(content)
-        except Exception:
-            pass
-        if text is None:
-            text = self._get(url)
-        return json.loads(text)
+        r = requests.get(url, headers=headers, timeout=8)
+        return r.json()
 
     # ---- parse ----
 
@@ -331,27 +297,11 @@ class Spider(BaseSpider):
             "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
         }
         try:
-            opts = {"headers": headers, "timeout": TIMEOUT_MS, "callTimeout": TIMEOUT_MS}
-            resp = self.net.req(url, opts)
-            if not isinstance(resp, dict) or resp.get("error"):
-                return [502, "text/plain", b""]
-            body = resp.get("content")
-            if isinstance(body, str):
-                body = body.encode("utf-8", "replace")
-            if not isinstance(body, (bytes, bytearray)):
-                body = bytes(body or b"")
-            code = int(resp.get("code") or 0)
-            if code < 200 or code >= 300:
-                return [code if code else 502, "text/plain", body]
-            mime = "image/jpeg"
-            low = url.lower()
-            if low.endswith(".png"):
-                mime = "image/png"
-            elif low.endswith(".webp"):
-                mime = "image/webp"
-            elif low.endswith(".gif"):
-                mime = "image/gif"
-            return [200, mime, body]
+            r = requests.get(url, headers=headers, timeout=8)
+            if r.status_code < 200 or r.status_code >= 300:
+                return [r.status_code, "text/plain", r.content]
+            mime = r.headers.get("Content-Type", "image/jpeg").split(";")[0]
+            return [200, mime, r.content]
         except Exception:
             return [502, "text/plain", b""]
 

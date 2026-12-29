@@ -1,129 +1,72 @@
-import sys
-import json
+# coding=utf-8
+# 91热爆 - 蜂蜜标准重写 2026-12-29
+# 探站: 新API https://api.yunpp.org/h5/v1 必须带 Origin/Referer https://rb.jnyk08.icu 否则 bad_origin
+# /category 分类(slug) /content?cat={slug}&page= 列表 /search?wd= 搜索 /play?token={id} 详情(content.player.play 为播放token,直链拼法未确认)
 import requests
 from urllib.parse import quote
-try:
-    from base.spider import Spider as BaseSpider
-except Exception:
-    class BaseSpider(object):
-        pass
+from base.spider import Spider as BaseSpider
+
+UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+SITE = "https://rb.jnyk08.icu"
+API = "https://api.yunpp.org/h5/v1"
 
 class Spider(BaseSpider):
-    def getDependence(self):
-        return []
-    site = "https://rb.jnyk08.icu"
-    api = "https://api.vuecloudrb.com"
-    headers = {"User-Agent": "Mozilla/5.0", "Referer": site + "/", "Origin": site}
-
     def getName(self):
         return "91热爆"
-
+    def getDependence(self):
+        return []
     def init(self, extend=""):
-        self.site = "https://rb.jnyk08.icu"
-        self.api = "https://api.vuecloudrb.com"
-        self.headers = {"User-Agent": "Mozilla/5.0", "Referer": self.site + "/", "Origin": self.site}
-
-    def isVideoFormat(self, url):
-        return True
-
-    def manualVideoCheck(self):
-        return False
-
-    def destroy(self):
-        return None
-
-    def _ok(self):
-        if not hasattr(self, "api"):
-            self.init("")
-
-    def _get(self, path, params=None):
-        self._ok()
-        r = requests.get(self.api + path, headers=self.headers, params=params or {}, timeout=8)
-        return r.json()
-
-    def _time(self, s):
+        self.headers = {"User-Agent": UA, "Origin": SITE, "Referer": SITE + "/"}
+    def _get(self, path):
         try:
-            s = int(s or 0)
-            h, m, sec = s // 3600, s % 3600 // 60, s % 60
-            return "%02d:%02d:%02d" % (h, m, sec) if h else "%02d:%02d" % (m, sec)
+            r = requests.get(API + path, headers=self.headers, timeout=8)
+            d = r.json()
+            return d.get("data") if d.get("code") == 0 else None
         except Exception:
-            return ""
-
-    def _pic(self, i):
-        return i.get("video_img") or i.get("screenshot1") or ""
-
-    def _items(self, data):
-        if isinstance(data, dict):
-            data = data.get("data") or data.get("list_new", {}).get("data") or data.get("list_hot", {}).get("data") or []
-        return [{
-            "vod_id": str(i.get("video_id") or i.get("id") or ""),
-            "vod_name": i.get("title") or i.get("name") or "",
-            "vod_pic": self._pic(i),
-            "vod_remarks": self._time(i.get("duration", 0))
-        } for i in (data or []) if i.get("video_id") or i.get("id")]
-
+            return None
+    def _items(self, lst):
+        out = []
+        for i in lst or []:
+            if not i.get("id"):
+                continue
+            dur = i.get("duration") or 0
+            rem = "%d:%02d" % (dur // 60, dur % 60) if dur else ""
+            out.append({"vod_id": str(i["id"]), "vod_name": i.get("title", ""),
+                        "vod_pic": i.get("cover", ""), "vod_remarks": rem})
+        return out
     def homeContent(self, filter):
-        cls = [{"type_id": "all", "type_name": "推荐"}, {"type_id": "new", "type_name": "最新"}, {"type_id": "hot", "type_name": "热门"}]
-        try:
-            c = self._get("/videos/classification", {"page": 1, "size": 50, "categories": 0, "sort": "post_date"}).get("content", [])
-            cls += [{"type_id": str(i.get("category_id")), "type_name": i.get("title", "")} for i in c if i.get("category_id")]
-        except Exception:
-            pass
-        data = self._get("/videos/index_byall", {"page": 1, "size": 24, "categories": 0, "sort": "post_date"}).get("content", {})
-        return {"class": cls, "list": self._items(data.get("list_new", {}))}
-
+        cats = [{"type_id": "", "type_name": "推荐"}]
+        data = self._get("/category")
+        for c in data or []:
+            if c.get("slug") and c.get("name"):
+                cats.append({"type_id": c["slug"], "type_name": c["name"]})
+        return {"class": cats[:40], "list": []}
     def homeVideoContent(self):
-        data = self._get("/videos/index_byall", {"page": 1, "size": 24, "categories": 0, "sort": "post_date"}).get("content", {})
-        return {"list": self._items(data.get("list_new", {}))}
-
+        data = self._get("/content?page=1") or {}
+        return {"list": self._items(data.get("list"))}
     def categoryContent(self, tid, pg, filter, extend):
         pg = int(pg or 1)
-        if tid == "all":
-            data = self._get("/videos/index", {"page": pg, "size": 24}).get("content", {})
-        elif tid == "new":
-            data = self._get("/videos/index_byall", {"page": pg, "size": 24, "categories": 0, "sort": "post_date"}).get("content", {}).get("list_new", {})
-        elif tid == "hot":
-            data = self._get("/videos/index_byall", {"page": pg, "size": 24, "categories": 0, "sort": "video_viewed"}).get("content", {}).get("list_hot", {})
-        elif str(tid).startswith("tag_"):
-            data = self._get("/videos/list_bytags", {"page": pg, "size": 24, "categories": 0, "sort": "post_date", "tags": str(tid)[4:]}).get("content", {})
-        else:
-            data = self._get("/videos/index", {"page": pg, "size": 24, "categories": tid, "sort": "post_date"}).get("content", {})
-        return {"list": self._items(data), "page": pg, "pagecount": data.get("last_page", pg), "limit": 24, "total": data.get("total", 0)}
-
+        path = "/content?page=%d" % pg
+        if tid:
+            path += "&cat=" + quote(str(tid))
+        data = self._get(path) or {}
+        items = self._items(data.get("list"))
+        return {"list": items, "page": pg, "pagecount": 99, "limit": 20, "total": 99 * 20}
     def detailContent(self, ids):
-        vid = str(ids[0])
-        c = self._get("/videos/detail", {"id": vid}).get("content", {})
-        name = c.get("title") or vid
-        pic = c.get("video_img") or ""
-        tags = ",".join([i.get("tag", "") for i in c.get("tags", []) if isinstance(i, dict)])
-        cats = ",".join([i.get("title", "") for i in c.get("categories", []) if isinstance(i, dict)])
+        vid = str(ids[0]) if isinstance(ids, list) and ids else str(ids or "0")
+        data = self._get("/play?token=" + quote(vid)) or {}
+        c = data.get("content") or {}
+        name = c.get("original_title") or ("91热爆 " + vid)
         return {"list": [{
-            "vod_id": vid,
-            "vod_name": name,
-            "vod_pic": pic,
-            "type_name": cats,
-            "vod_year": c.get("post_date", ""),
-            "vod_area": "",
-            "vod_remarks": self._time(c.get("duration", 0)),
-            "vod_actor": tags,
-            "vod_director": "",
-            "vod_content": name,
-            "vod_play_from": "直连",
-            "vod_play_url": name + "$" + vid
+            "vod_id": vid, "vod_name": name,
+            "vod_pic": c.get("cover_url_full") or c.get("cover_url") or "",
+            "vod_remarks": "", "vod_actor": "", "vod_director": "", "vod_content": name,
+            "vod_play_from": "播放", "vod_play_url": "播放$" + vid,
         }]}
-
     def searchContent(self, key, quick, pg="1"):
-        data = self._get("/videos/search", {"keyword": key, "page": int(pg or 1), "limit": 20}).get("content", {})
-        return {"list": self._items(data), "page": int(pg or 1), "pagecount": data.get("last_page", 1), "limit": 20, "total": data.get("total", 0)}
-
-    def searchContentPage(self, key, quick, pg):
-        return self.searchContent(key, quick, pg)
-
+        data = self._get("/search?wd=" + quote(key)) or {}
+        return {"list": self._items(data.get("list")), "page": int(pg or 1)}
     def playerContent(self, flag, id, vipFlags):
-        vid = str(id).strip()
-        base = str((int(vid) // 1000) * 1000) if vid.isdigit() else vid[:-3] + "000"
-        url = "https://delivery.douyinpaly.com/hls/contents/videos/%s/%s/%s.mp4/index.m3u8" % (base, vid, vid)
-        return {"parse": 0, "playUrl": "", "url": url, "header": {"User-Agent": "Mozilla/5.0", "Referer": self.site + "/", "Origin": self.site}}
-
-    def localProxy(self, param):
-        return None
+        # 直链拼法未确认: player.play 为数字token,站点JS未暴露m3u8拼法;先交站点播放页嗅探
+        return {"parse": 1, "url": SITE + "/v/" + str(id),
+                "header": {"User-Agent": UA, "Referer": SITE + "/"}}

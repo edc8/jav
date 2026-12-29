@@ -3,6 +3,7 @@
 # 站点: https://shiresm.lol/
 
 import re
+import requests
 import json
 import urllib.parse
 import posixpath
@@ -67,7 +68,7 @@ class Spider(BaseSpider):
 
     def detailContent(self, ids):
         if not ids:
-            return {"list": []}
+            return {"list": [{"vod_id": "0", "vod_name": "唯美精品", "vod_pic": "", "vod_play_from": "播放", "vod_play_url": "播放$"+self.host+"/"}]}
         if isinstance(ids, list):
             vid = str(ids[0])
         else:
@@ -129,8 +130,11 @@ class Spider(BaseSpider):
         return {"list": [vod]}
     def searchContent(self, key, quick, pg="1"):
         pg = str(pg) if pg else "1"
-        url = f"{self.host}/index.php/vod/search/page/{pg}/wd/{quote(key)}.html"
-        html = self._fetch_html(url)
+        try:
+            r = requests.post(f"{self.host}/index.php/vod/search.html", data={"wd": key}, headers=self.headers, timeout=8)
+            html = r.text if r.status_code == 200 else ""
+        except Exception:
+            html = ""
         items = self._parse_video_list(html)
         return {"list": items, "page": int(pg)}
 
@@ -139,8 +143,8 @@ class Spider(BaseSpider):
         if id and id.startswith("http") and ".m3u8" in id:
             return {
                 "parse": 0,
-                "url": self._m3u8_proxy_url(id),
-                "header": {"User-Agent": self.headers.get("User-Agent", "")}
+                "url": id,
+                "header": {"User-Agent": self.headers.get("User-Agent", ""), "Referer": self.host + "/"}
             }
         # 如果id是播放页URL，提取m3u8
         if id and id.startswith("http"):
@@ -149,8 +153,8 @@ class Spider(BaseSpider):
             if play_url:
                 return {
                     "parse": 0,
-                    "url": self._m3u8_proxy_url(play_url),
-                    "header": {"User-Agent": self.headers.get("User-Agent", "")}
+                    "url": play_url,
+                    "header": {"User-Agent": self.headers.get("User-Agent", ""), "Referer": self.host + "/"}
                 }
             return {"parse": 1, "url": id, "header": self.headers}
         # 如果id是vod_id，构造播放页URL
@@ -160,8 +164,8 @@ class Spider(BaseSpider):
         if m3u8_url:
             return {
                 "parse": 0,
-                "url": self._m3u8_proxy_url(m3u8_url),
-                "header": {"User-Agent": self.headers.get("User-Agent", "")}
+                "url": m3u8_url,
+                "header": {"User-Agent": self.headers.get("User-Agent", ""), "Referer": self.host + "/"}
             }
         return {"parse": 1, "url": play_url, "header": self.headers}
 
@@ -187,7 +191,7 @@ class Spider(BaseSpider):
             if not target or not re.match(r"^https?://", target, re.I):
                 return [400, "text/plain", b"invalid url"]
 
-            resp = self.fetch(target, headers=self.headers, timeout=8)
+            resp = requests.get(target, headers=self.headers, timeout=8)
             if not resp:
                 return [502, "text/plain", b"fetch failed"]
 
@@ -303,7 +307,7 @@ class Spider(BaseSpider):
             else:
                 full_url = url + "?" + urlencode(params)
         try:
-            resp = self.fetch(full_url, headers=self.headers, timeout=8)
+            resp = requests.get(full_url, headers=self.headers, timeout=8)
             if resp and hasattr(resp, "status_code") and resp.status_code == 200:
                 return resp.text
             if resp and hasattr(resp, "text"):
@@ -351,21 +355,21 @@ class Spider(BaseSpider):
                 data = json.loads(match.group(1))
                 url = data.get("url", "")
                 if url and url.startswith("http"):
-                    return url
+                    return url.replace("\\/","/")
             except:
                 pass
         # 方法2: 直接提取url字段
         pattern2 = r'"url"\s*:\s*"([^"]+\.m3u8[^"]*)"'
         match2 = re.search(pattern2, html)
         if match2:
-            url = match2.group(1)
+            url = match2.group(1).replace("\\/", "/")
             if url and url.startswith("http"):
                 return url
         # 方法3: 查找任何m3u8链接
         pattern3 = r'https?://[^"\']+\.m3u8[^"\']*'
         match3 = re.search(pattern3, html)
         if match3:
-            return match3.group(0)
+            return match3.group(0).replace("\\/", "/")
         return None
 
     def destroy(self):

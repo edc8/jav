@@ -17,6 +17,7 @@
 #
 # 换域名：只改下面常量区的 HOST / PLAY_HOST 两行。
 
+import requests
 import os
 import re
 import sys
@@ -34,7 +35,7 @@ PLAY_HOST = "https://dash.madou.club"
 NAME = "麻豆社"
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
-TIMEOUT = 12
+TIMEOUT = 8
 PAGE_SIZE = 20          # 站点每页 20 条（实测）
 HOME_TID = "/"          # 首页 = 最新发布
 DEFAULT_PROXY = ""      # 留空 = 直连；也可在 ext 里填 {"proxy":"http://192.168.1.2:7890"}
@@ -372,31 +373,16 @@ class Spider(BaseSpider):
             pass
 
     def _http(self, url, referer=None, timeout=None):
-        """GET 取文本，失败返回空串，不把异常抛给内核。"""
         if not url:
             return ""
         try:
-            req = Request(url, headers={
+            r = requests.get(url, headers={
                 "User-Agent": UA,
                 "Referer": referer or (self.host + "/"),
-                "Accept": ("text/html,application/xhtml+xml,application/xml;"
-                           "q=0.9,image/webp,*/*;q=0.8"),
-                "Accept-Language": "zh-CN,zh;q=0.9",
-            })
-            resp = (self._opener.open(req, timeout=timeout or TIMEOUT)
-                    if self._opener is not None
-                    else urlopen(req, timeout=timeout or TIMEOUT))
-            raw = resp.read()
-        except (HTTPError, URLError, OSError, ValueError) as exc:
-            self._log("请求失败 %s : %s" % (url, exc))
+            }, timeout=timeout or 8)
+            return r.text if r.status_code == 200 else ""
+        except Exception:
             return ""
-
-        for enc in ("utf-8", "gbk", "big5"):
-            try:
-                return raw.decode(enc)
-            except (UnicodeDecodeError, LookupError):
-                continue
-        return raw.decode("utf-8", "replace")
 
     def _abs(self, url):
         if not url:
@@ -516,8 +502,7 @@ class Spider(BaseSpider):
             seen.add(path)
             cats.append({"type_id": path, "type_name": label})
 
-        # 站方以后新加的分类，照样能自动出现
-        for path, label in self._scrape_nav():
+        for path, label in []:  # home只返内置分类,不预抓导航(慢/崩)
             if path in seen:
                 continue
             seen.add(path)

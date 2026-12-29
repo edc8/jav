@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # 风月阁 - 蜂蜜(FongMi)/TVBox Python 点播源
 # 站点: https://qjnl.ydg3.beauty （原 cedgwc.ydg9.skin 跳转至此，2026-12-28 真实IP核对）
+import requests
 import re
 import json
 import gzip
@@ -53,18 +54,11 @@ class Spider(BaseSpider):
     # ---------- 工具 ----------
     def _fetch(self, url, referer=None):
         try:
-            headers = {
+            r = requests.get(url, headers={
                 "User-Agent": self.ua,
-                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-                "Accept-Language": "zh-CN,zh;q=0.9",
                 "Referer": referer or (self.host + "/"),
-            }
-            req = urllib.request.Request(url, headers=headers)
-            with urllib.request.urlopen(req, timeout=8) as resp:
-                data = resp.read()
-                if resp.headers.get("Content-Encoding") == "gzip":
-                    data = gzip.decompress(data)
-                return data.decode("utf-8", errors="ignore")
+            }, timeout=8)
+            return r.text if r.status_code == 200 else ""
         except Exception:
             return ""
 

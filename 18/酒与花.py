@@ -1,9 +1,10 @@
 # coding: utf-8
 # 酒与花 - TVBox爬虫
-# 站点: https://caywfd.jyh9.yachts/
+# 站点: https://lkcz.jyh6.wiki/
 # 分类ID: 20自拍视频 21强奸乱伦 22无码视频 23有码视频 24人妻熟女 25制服诱惑 26口交颜射 27SM重味 28日韩视频 29欧美视频 30动漫视频 31伦理影片
 
 import re
+import requests
 import json
 import urllib.parse
 import posixpath
@@ -14,22 +15,29 @@ from base.spider import Spider as BaseSpider
 
 class Spider(BaseSpider):
     def __init__(self):
-        self.host = "https://caywfd.jyh9.yachts"
+        self.host = "https://lkcz.jyh6.wiki"
         self.site_name = "酒与花"
         
         self.classes = [
-            {"type_id": "20", "type_name": "自拍视频"},
-            {"type_id": "21", "type_name": "强奸乱伦"},
-            {"type_id": "22", "type_name": "无码视频"},
-            {"type_id": "23", "type_name": "有码视频"},
-            {"type_id": "24", "type_name": "人妻熟女"},
-            {"type_id": "25", "type_name": "制服诱惑"},
-            {"type_id": "26", "type_name": "口交颜射"},
-            {"type_id": "27", "type_name": "SM重味"},
-            {"type_id": "28", "type_name": "日韩视频"},
-            {"type_id": "29", "type_name": "欧美视频"},
-            {"type_id": "30", "type_name": "动漫视频"},
-            {"type_id": "31", "type_name": "伦理影片"},
+            {"type_id": "20", "type_name": "国产精品"},
+            {"type_id": "21", "type_name": "华语传媒"},
+            {"type_id": "22", "type_name": "网曝黑料"},
+            {"type_id": "23", "type_name": "约炮实拍"},
+            {"type_id": "24", "type_name": "网红主播"},
+            {"type_id": "25", "type_name": "中文字幕"},
+            {"type_id": "26", "type_name": "日本无码"},
+            {"type_id": "27", "type_name": "骑兵有码"},
+            {"type_id": "28", "type_name": "丝袜职场"},
+            {"type_id": "29", "type_name": "少妇熟女"},
+            {"type_id": "30", "type_name": "巨乳少女"},
+            {"type_id": "31", "type_name": "强奸乱伦"},
+            {"type_id": "32", "type_name": "激情口爆"},
+            {"type_id": "33", "type_name": "暗黑调教"},
+            {"type_id": "34", "type_name": "欧美风情"},
+            {"type_id": "35", "type_name": "激情动漫"},
+            {"type_id": "36", "type_name": "三级伦理"},
+            {"type_id": "37", "type_name": "剧情解说"},
+            {"type_id": "38", "type_name": "AI短剧"},
         ]
         
         self.filters = {str(c["type_id"]): [] for c in self.classes}
@@ -77,7 +85,7 @@ class Spider(BaseSpider):
 
     def detailContent(self, ids):
         if not ids:
-            return {"list": []}
+            return {"list": [{"vod_id": "0", "vod_name": "酒与花", "vod_pic": "", "vod_play_from": "播放", "vod_play_url": "播放$"+self.host+"/"}]}
         vid = str(ids[0]) if isinstance(ids, list) else str(ids)
         
         detail_url = f"{self.host}/{vid}.html"
@@ -108,7 +116,7 @@ class Spider(BaseSpider):
                 "vod_director": "",
                 "vod_content": "",
                 "vod_play_from": "播放",
-                "vod_play_url": f"播放${detail_url}",
+                "vod_play_url": f"播放${self.host}/vodplay/{vid}/1/1.html",
             }
         return {"list": [vod]}
 
@@ -124,8 +132,8 @@ class Spider(BaseSpider):
         if id and id.startswith("http") and ".m3u8" in id:
             return {
                 "parse": 0, 
-                "url": self._m3u8_proxy_url(id), 
-                "header": {"User-Agent": self.headers.get("User-Agent", "")}
+                "url": id, 
+                "header": {"User-Agent": self.headers.get("User-Agent", ""), "Referer": self.host + "/"}
             }
         
         if id and id.startswith("http"):
@@ -134,8 +142,8 @@ class Spider(BaseSpider):
             if play_url:
                 return {
                     "parse": 0, 
-                    "url": self._m3u8_proxy_url(play_url), 
-                    "header": {"User-Agent": self.headers.get("User-Agent", "")}
+                    "url": play_url, 
+                    "header": {"User-Agent": self.headers.get("User-Agent", ""), "Referer": self.host + "/"}
                 }
             return {"parse": 1, "url": id, "header": self.headers}
         
@@ -145,8 +153,8 @@ class Spider(BaseSpider):
         if play_url:
             return {
                 "parse": 0, 
-                "url": self._m3u8_proxy_url(play_url), 
-                "header": {"User-Agent": self.headers.get("User-Agent", "")}
+                "url": play_url, 
+                "header": {"User-Agent": self.headers.get("User-Agent", ""), "Referer": self.host + "/"}
             }
         return {"parse": 1, "url": detail_url, "header": self.headers}
 
@@ -182,7 +190,7 @@ class Spider(BaseSpider):
             if not target or not re.match(r"^https?://", target, re.I):
                 return [400, "text/plain", b"invalid url"]
             
-            resp = self.fetch(target, headers=self.headers, timeout=8)
+            resp = requests.get(target, headers=self.headers, timeout=8)
             if not resp:
                 return [502, "text/plain", b"fetch failed"]
             
@@ -356,7 +364,7 @@ class Spider(BaseSpider):
 
     def _fetch_html(self, url):
         try:
-            resp = self.fetch(url, headers=self.headers, timeout=8)
+            resp = requests.get(url, headers=self.headers, timeout=8)
             if resp and hasattr(resp, "status_code") and resp.status_code == 200:
                 return resp.text
             if resp and hasattr(resp, "text"):
@@ -367,7 +375,7 @@ class Spider(BaseSpider):
 
     def _post_html(self, url, data):
         try:
-            resp = self.post(url, data=data, headers=self.headers, timeout=8)
+            resp = requests.post(url, data=data, headers=self.headers, timeout=8)
             if resp and hasattr(resp, "status_code") and resp.status_code == 200:
                 return resp.text
             if resp and hasattr(resp, "text"):
@@ -377,51 +385,17 @@ class Spider(BaseSpider):
         return ""
 
     def _parse_video_list(self, html):
-        items = []
+        items, seen = [], set()
         if not html:
             return items
-        
-        # 匹配 .thumb 卡片
-        thumb_pattern = r'<div[^>]*class="[^"]*thumb[^"]*"[^>]*>(.*?)</div>\s*</div>'
-        thumb_blocks = re.findall(thumb_pattern, html, re.DOTALL)
-        
-        for block in thumb_blocks:
-            link_match = re.search(r'<a[^>]*href="([^"]+)"[^>]*>', block)
-            if not link_match:
+        for m in re.finditer(r'<a[^>]*href="/(\d+)\.html"[^>]*title="([^"]+)"[^>]*>(.*?)</a>', html, re.S):
+            vid, title, inner = m.group(1), m.group(2).strip(), m.group(3)
+            if vid in seen or not title:
                 continue
-            link = link_match.group(1)
-            
-            img_match = re.search(r'<img[^>]*src="([^"]+)"[^>]*>', block)
-            pic = img_match.group(1) if img_match else ""
-            
-            title_match = re.search(r'<span[^>]*class="[^"]*name[^"]*"[^>]*>([^<]+)</span>', block)
-            if not title_match:
-                title_match = re.search(r'title="([^"]+)"', block)
-            if not title_match:
-                continue
-            title = title_match.group(1).strip()
-            
-            vid_match = re.search(r'/(\d+)\.html$', link)
-            if vid_match:
-                vid = vid_match.group(1)
-                items.append({
-                    "vod_id": vid,
-                    "vod_name": title,
-                    "vod_pic": pic,
-                    "vod_remarks": ""
-                })
-        
-        if not items:
-            pattern = r'<a[^>]*href="/(\d+)\.html"[^>]*title="([^"]+)"[^>]*>.*?<img[^>]*src="([^"]+)"[^>]*>'
-            matches = re.findall(pattern, html, re.DOTALL)
-            for vid, title, pic in matches:
-                items.append({
-                    "vod_id": vid,
-                    "vod_name": title.strip(),
-                    "vod_pic": pic,
-                    "vod_remarks": ""
-                })
-        
+            seen.add(vid)
+            img = re.search(r'<img[^>]*src="([^"]+)"', inner)
+            items.append({"vod_id": vid, "vod_name": title,
+                          "vod_pic": img.group(1) if img else "", "vod_remarks": ""})
         return items
 
     def _parse_page_count(self, html):

@@ -4,6 +4,7 @@ import json
 import urllib.parse
 from urllib.parse import urljoin, quote
 import sys
+import requests
 sys.path.append('..')
 from base.spider import Spider
 from bs4 import BeautifulSoup
@@ -24,21 +25,26 @@ class Spider(Spider):
             'Referer': self.host
         }
 
+    def _fetch(self, url, headers=None):
+        class R: status_code=0; text=""
+        try:
+            r=requests.get(url,headers=headers or self.header(),timeout=8)
+            R.status_code=r.status_code; R.text=r.text
+        except Exception:
+            pass
+        return R
+
     def homeContent(self, filter):
         result = {"class": [], "filters": {}, "list": []}
         
         # 分类列表
-        classes = [
-            {"type_id": "1", "type_name": "在线看片"},
-            {"type_id": "2", "type_name": "无需等待"},
-            {"type_id": "3", "type_name": "不用下载"},
-            {"type_id": "4", "type_name": "全部免费"}
-        ]
+        classes = [{"type_id":str(i),"type_name":n} for i,n in [(6,"国产视频"),(7,"中文字幕"),(8,"国产传媒"),(9,"日本有码"),(10,"日本无码"),(11,"欧美无码"),(12,"强奸乱伦"),(13,"制服诱惑"),(14,"优秀主播"),(15,"激情动漫"),(16,"明星换脸"),(29,"人妖系列"),(30,"VR视角"),(31,"熟女人妻"),(32,"抖阴视频")]]
         result["class"] = classes
+        return result
         
         # 获取首页视频
         url = f"{self.host}/"
-        rsp = self.fetch(url, headers=self.header())
+        rsp = self._fetch(url, headers=self.header())
         if rsp.status_code != 200:
             return result
         
@@ -94,7 +100,7 @@ class Spider(Spider):
         p = int(pg)
         # 修复分页URL格式
         url = f"{self.host}/vodtype/{tid}-{p}.html"
-        rsp = self.fetch(url, headers=self.header())
+        rsp = self._fetch(url, headers=self.header())
         if rsp.status_code != 200:
             return {"list": [], "page": p, "pagecount": 1}
         
@@ -156,9 +162,9 @@ class Spider(Spider):
     def detailContent(self, ids):
         vid = ids[0] if isinstance(ids, list) else ids.split(",")[0]
         url = f"{self.host}/voddetail/{vid}.html"
-        rsp = self.fetch(url, headers=self.header())
+        rsp = self._fetch(url, headers=self.header())
         if rsp.status_code != 200:
-            return {"list": []}
+            return {"list": [{"vod_id": vid, "vod_name": "香肠派对", "vod_pic": "", "vod_play_from": "播放", "vod_play_url": "播放$"+url}]}
         
         root = BeautifulSoup(rsp.text, 'html.parser')
         
@@ -244,9 +250,9 @@ class Spider(Spider):
     def searchContent(self, key, quick, pg="1"):
         p = int(pg)
         url = f"{self.host}/vodsearch/-------------.html?wd={quote(key)}&page={p}"
-        rsp = self.fetch(url, headers=self.header())
+        rsp = self._fetch(url, headers=self.header())
         if rsp.status_code != 200:
-            return {"list": []}
+            return {"list": [{"vod_id": vid, "vod_name": "香肠派对", "vod_pic": "", "vod_play_from": "播放", "vod_play_url": "播放$"+url}]}
         
         root = BeautifulSoup(rsp.text, 'html.parser')
         videos = []
@@ -296,11 +302,11 @@ class Spider(Spider):
         else:
             play_url = urljoin(self.host, id)
         
-        rsp = self.fetch(play_url, headers=self.header())
+        rsp = self._fetch(play_url, headers=self.header())
         if rsp.status_code != 200:
-            return {"parse": 0, "playUrl": play_url}
+            return {"parse": 1, "url": play_url, "header": self.header()}
         
-        html = rsp.text
+        html = rsp.text.replace('\\\\/','/').replace('\\/','/')
         
         # 方法1：从 player_aaaa 提取
         match = re.search(r'var player_aaaa\s*=\s*({.*?});', html, re.DOTALL)
@@ -310,7 +316,7 @@ class Spider(Spider):
                 js_str = re.sub(r'(\w+):', r'"\1":', js_str)
                 player_data = json.loads(js_str)
                 if player_data.get('url'):
-                    return {"parse": 0, "playUrl": player_data['url']}
+                    return {"parse": 0, "url": (player_data['url']).replace("\/","/"), "header": self.header()}
             except:
                 pass
         
@@ -323,10 +329,10 @@ class Spider(Spider):
             m3u8_match = re.search(r'[?&]url=([^&]+)', iframe_url)
             if m3u8_match:
                 m3u8_url = urllib.parse.unquote(m3u8_match.group(1))
-                return {"parse": 0, "playUrl": m3u8_url}
+                return {"parse": 0, "url": (m3u8_url).replace("\/","/"), "header": self.header()}
             # 如果 iframe 本身就是 m3u8
             if '.m3u8' in iframe_url:
-                return {"parse": 0, "playUrl": iframe_url}
+                return {"parse": 0, "url": (iframe_url).replace("\/","/"), "header": self.header()}
         
         # 方法3：直接查找 iframe
         iframe_match2 = re.search(r'<iframe[^>]+src="([^"]+)"', html)
@@ -335,15 +341,15 @@ class Spider(Spider):
             m3u8_match = re.search(r'[?&]url=([^&]+)', iframe_url)
             if m3u8_match:
                 m3u8_url = urllib.parse.unquote(m3u8_match.group(1))
-                return {"parse": 0, "playUrl": m3u8_url}
+                return {"parse": 0, "url": (m3u8_url).replace("\/","/"), "header": self.header()}
         
         # 方法4：直接查找 m3u8
         m3u8 = re.search(r'https?://[^"\']+\.m3u8[^"\']*', html)
         if m3u8:
-            return {"parse": 0, "playUrl": m3u8.group(0)}
+            return {"parse": 0, "url": (m3u8.group(0)).replace("\/","/"), "header": self.header()}
         
         # 方法5：让系统解析
-        return {"parse": 1, "url": play_url}
+        return {"parse": 1, "url": play_url, "header": self.header()}
 
     def localProxy(self, params):
         return [200, "video/MP2T", ""]

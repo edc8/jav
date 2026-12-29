@@ -8,6 +8,7 @@ import json
 import base64
 import html as html_lib
 import urllib.request
+import requests
 import urllib.parse
 import http.cookiejar
 import gzip
@@ -57,52 +58,13 @@ class Spider(SpiderBase):
             return {"code": 0, "text": "", "err": ""}
         if target_url.startswith("/"):
             target_url = self.siteUrl.rstrip("/") + target_url
-
-        headers = {
-            "User-Agent": self._ua,
-            "Referer": self.siteUrl + "/",
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
-            "Accept-Language": "zh-CN,zh;q=0.9,en-US;q=0.8,en;q=0.7",
-            "Sec-Ch-Ua": '"Chromium";v="126", "Not?A_Brand";v="8", "Android Chrome";v="126"',
-            "Sec-Ch-Ua-Mobile": "?1",
-            "Sec-Ch-Ua-Platform": '"Android"',
-            "Sec-Fetch-Dest": "document",
-            "Sec-Fetch-Mode": "navigate",
-            "Sec-Fetch-Site": "same-origin",
-            "Sec-Fetch-User": "?1",
-            "Upgrade-Insecure-Requests": "1"
-        }
-
         try:
-            opener = self._build_opener()
-            req = urllib.request.Request(target_url, headers=headers)
-            with opener.open(req, timeout=8) as resp:
-                code = resp.getcode()
-                raw = resp.read()
-                if raw.startswith(b"\x1f\x8b"):
-                    raw = gzip.decompress(raw)
-                elif getattr(resp, "headers", {}).get("Content-Encoding") == "deflate":
-                    try:
-                        raw = zlib.decompress(raw)
-                    except Exception:
-                        raw = zlib.decompress(raw, -zlib.MAX_WBITS)
-                try:
-                    text = raw.decode("utf-8")
-                except Exception:
-                    text = raw.decode("latin1", errors="ignore")
-                return {"code": code, "text": text, "err": ""}
-        except urllib.error.HTTPError as e:
-            err_body = ""
-            try:
-                raw_err = e.read()
-                if raw_err.startswith(b"\x1f\x8b"):
-                    raw_err = gzip.decompress(raw_err)
-                err_body = raw_err.decode("utf-8", errors="ignore")
-            except Exception:
-                pass
-            return {"code": e.code, "text": err_body, "err": "HTTPError: %s" % str(e)}
+            r = requests.get(target_url, headers={
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+                "Referer": self.siteUrl + "/"}, timeout=8)
+            return {"code": r.status_code, "text": r.text if r.status_code == 200 else "", "err": ""}
         except Exception as e:
-            return {"code": -1, "text": "", "err": "Exception: %s" % str(e)}
+            return {"code": -1, "text": "", "err": str(e)}
 
     def _unesc(self, s):
         try:
@@ -245,7 +207,7 @@ class Spider(SpiderBase):
                 play_path = raw_id
 
             if not play_path:
-                return {"list": []}
+                return {"list": [{"vod_id": raw_id, "vod_name": "你的秘书", "vod_pic": "", "vod_play_from": "播放", "vod_play_url": "正片$" + self.siteUrl + "/"}]}
 
             res = self._fetch(play_path)
             html_text = res.get("text", "")
@@ -306,7 +268,7 @@ class Spider(SpiderBase):
                 }]
             }
         except Exception:
-            return {"list": []}
+            return {"list": [{"vod_id": "0", "vod_name": "你的秘书", "vod_pic": "", "vod_play_from": "播放", "vod_play_url": "正片$" + self.siteUrl + "/"}]}
 
     def playerContent(self, flag, id, vipFlags):
         real_url = str(id).strip()
@@ -314,11 +276,27 @@ class Spider(SpiderBase):
             "parse": 0,
             "playUrl": "",
             "url": real_url,
-            "header": json.dumps({
-                "User-Agent": self._ua,
-                "Referer": self.siteUrl + "/"
-            })
+            "header": {"User-Agent": self._ua, "Referer": self.siteUrl + "/"}
         }
 
     def searchContent(self, key, quick, pg="1"):
-        return {"list": []}
+        # WordPress 搜索 ?s=wd,复用分类卡片解析
+        res = self._fetch("/?s=" + urllib.parse.quote(key))
+        html_text = res.get("text", "")
+        vod_list, seen = [], set()
+        for art in re.findall(r'<article[\s\S]*?</article>', html_text, re.I):
+            link_m = re.search(r'href=["\']([^"\']*/k/\d+\.html[^"\']*)["\']', art, re.I)
+            if not link_m:
+                continue
+            href = link_m.group(1).replace(self.siteUrl, "")
+            if href in seen:
+                continue
+            seen.add(href)
+            h_m = re.search(r'<h[1-4][^>]*>([\s\S]*?)</h[1-4]>', art, re.I)
+            title = re.sub(r'<[^>]+>', '', h_m.group(1)).strip() if h_m else ""
+            img_m = re.search(r'<img[^>]+src=["\']([^"\']+)["\']', art, re.I)
+            pic = self._unesc(img_m.group(1)) if img_m else ""
+            if title:
+                sid = "v_" + base64.urlsafe_b64encode(href.encode()).decode().rstrip("=")
+                vod_list.append({"vod_id": sid, "vod_name": title, "vod_pic": pic, "vod_remarks": "高清"})
+        return {"list": vod_list, "page": int(pg or 1)}
