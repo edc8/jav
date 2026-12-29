@@ -10,7 +10,7 @@ class Spider(BaseSpider):
         return "一抖阁"
 
     def init(self, extend=""):
-        self.host="https://yidouge.com"
+        self.host="https://yidouge.vip"
         self.headers={
             "User-Agent":"Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 Chrome/124.0.0.0 Mobile Safari/537.36",
             "Referer":self.host+"/",
@@ -52,13 +52,15 @@ class Spider(BaseSpider):
         seen=set()
         # 普通单集卡片
         for block in re.findall(r'<article class="video-card"[^>]*>(.*?)</article>',html,re.S|re.I):
-            lm=re.search(r'<a class="video-card__link" href="([^"]+)"',block,re.I)
+            lm=re.search(r'<a class="video-card__(?:link|thumb)" href="([^"]+)"',block,re.I)
             if not lm:
                 lm=re.search(r'<a class="video-card__body-link" href="([^"]+)"',block,re.I)
             if not lm or lm.group(1) in seen:
                 continue
             seen.add(lm.group(1))
             tm=re.search(r'<h2 class="video-card__title">([^<]+)</h2>',block,re.I)
+            if not tm:
+                tm=re.search(r'<a class="video-card__title"[^>]*>([^<]+)</a>',block,re.I)
             im=re.search(r'<img[^>]+src="([^"]+)"',block,re.I)
             dm=re.search(r'<span class="video-card__duration">([^<]+)</span>',block,re.I)
             out.append({
@@ -196,4 +198,5 @@ class Spider(BaseSpider):
             if cm:
                 url=cm.group(1)
             break
-        return {"parse":0 if url else 1,"playUrl":"","url":url or page,"header":self.headers}
+        header={"User-Agent":self.headers["User-Agent"],"Referer":self.host+"/"}
+        return {"parse":0 if url else 1,"playUrl":"","url":url or page,"header":header}
