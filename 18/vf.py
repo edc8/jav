@@ -173,24 +173,89 @@ class Spider(Spider):
         meta_img = soup.find('meta', property='og:image')
         meta_desc = soup.find('meta', property='og:description')
         
-        play_url = ""
-        if m := self.R_IFRAME.search(str(soup)): play_url = m.group(1)
-        elif iframe := soup.select_one('iframe[src*="/e/"]'): play_url = iframe['src']
+        embeds = []
+        for iframe in soup.select('iframe[src*="/e/"]'):
+            src = iframe['src']
+            if src not in embeds:
+                embeds.append(src)
+        if not embeds and (m := self.R_IFRAME.search(str(soup))):
+            embeds.append(m.group(1))
+        # Byse 优先（可 API 解密直链），Dood 次之，Piq 兜底嗅探
+        def rank(u):
+            if 'byse' in u or 'filemoon' in u: return 0
+            if any(x in u for x in ('d000d', 'doood', 'myvidplay', 'dood')): return 1
+            return 2
+        embeds.sort(key=rank)
+        names = []
+        urls = []
+        for u in embeds:
+            names.append('Byse' if rank(u) == 0 else ('Dood' if rank(u) == 1 else 'Piq'))
+            urls.append('HD$' + u)
 
         return {"list": [{
             "vod_id": ids[0],
             "vod_name": soup.select_one('h1').get_text(strip=True) if soup.select_one('h1') else "",
             "vod_pic": meta_img['content'] if meta_img else "",
             "vod_content": meta_desc['content'] if meta_desc else "",
-            "vod_play_from": "文艺复兴",
-            "vod_play_url": f"HD${play_url}" if play_url else "无资源$#"
+            "vod_play_from": "$$$".join(names) if names else "文艺复兴",
+            "vod_play_url": "$$$".join(urls) if urls else "无资源$#"
         }]}
 
     def searchContent(self, key, quick, pg="1"):
         return self._get_list(f"{self.host}/page/{pg}/?s={requests.utils.quote(key)}", int(pg))
 
+    def _resolve_byse(self, url):
+        # Byse(Filemoon) SPA: POST /api/videos/<code>/embed/playback -> AES-256-GCM 加密 sources
+        # 直链 IP 绑定，必须在壳内（用户 IP）解析；失败交壳嗅探 embed 页
+        fallback = {'parse': 1, 'url': url, 'header': {'User-Agent': self.headers['User-Agent'], 'Referer': self.host + '/'}}
+        try:
+            import base64
+            m = re.search(r'/e/([A-Za-z0-9]+)', url)
+            if not m:
+                return fallback
+            code = m.group(1)
+            origin = f"{urlparse(url).scheme}://{urlparse(url).netloc}"
+            hdr = {"User-Agent": self.headers['User-Agent'], "Referer": url,
+                   "Origin": origin, "X-Embed-Origin": urlparse(self.host).netloc,
+                   "X-Embed-Referer": self.host + '/'}
+            # details 拿 direct_base_url（playback 在该域名上）
+            bases = [origin]
+            try:
+                d = self.session.get(f"{origin}/api/videos/{code}/embed/details", headers=hdr, timeout=8).json()
+                if d.get('direct_base_url'):
+                    bases.insert(0, d['direct_base_url'].rstrip('/'))
+            except Exception:
+                pass
+            for base in bases:
+                try:
+                    r = self.session.post(f"{base}/api/videos/{code}/embed/playback?pass=loader",
+                                          headers=hdr, json={"fingerprint": {}}, timeout=8)
+                    if r.status_code != 200:
+                        continue
+                    pb = r.json().get('playback') or {}
+                    def b64u(x):
+                        return base64.urlsafe_b64decode(x + "=" * (-len(x) % 4))
+                    key = b"".join(b64u(p) for p in pb['key_parts'])
+                    iv = b64u(pb['iv'])
+                    payload = b64u(pb['payload'])
+                    from Crypto.Cipher import AES
+                    pt = AES.new(key, AES.MODE_GCM, nonce=iv).decrypt_and_verify(payload[:-16], payload[-16:])
+                    data = json.loads(pt.decode('utf-8', 'ignore'))
+                    sources = data.get('sources') or []
+                    urls = [x.get('url') for x in sources if isinstance(x, dict) and x.get('url')]
+                    if urls:
+                        return {'parse': 0, 'url': urls[0],
+                                'header': {'User-Agent': self.headers['User-Agent'], 'Referer': origin + '/'}}
+                except Exception:
+                    continue
+            return fallback
+        except Exception:
+            return fallback
+
     def playerContent(self, flag, id, vipFlags):
-        if flag == 'myvidplay' or any(x in id for x in ['myvidplay', 'd000d', 'doood']):
+        if 'byse' in id or 'filemoon' in id:
+            return self._resolve_byse(id)
+        if flag == 'myvidplay' or any(x in id for x in ['myvidplay', 'd000d', 'doood', 'dood']):
             return self._resolve_myvidplay(id)
         return {'parse': 1, 'url': id, 'header': {'User-Agent': self.headers['User-Agent'], 'Referer': self.host + '/'}}
 
