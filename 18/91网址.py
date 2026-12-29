@@ -43,7 +43,7 @@ except Exception:
 
 class Spider(_BaseSpider):
     def __init__(self):
-        self.site = "https://91wz4.life"
+        self.site = "https://91wz.life"
         self.name = "91网址"
         self.header = {
             "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S9080) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
@@ -93,19 +93,11 @@ class Spider(_BaseSpider):
         pass
 
     def _get(self, url):
-        h = dict(self.header)
-        if self.s is not None:
-            try:
-                r = self.s.get(url, headers=h, timeout=8, allow_redirects=True)
-                if r.status_code < 400:
-                    return r.text
-            except Exception:
-                pass
+        if self.s is None:
+            return ""
         try:
-            import urllib.request
-            req = urllib.request.Request(url, headers=h)
-            with urllib.request.urlopen(req, timeout=8) as resp:
-                return resp.read().decode("utf-8", "ignore")
+            r = self.s.get(url, headers=dict(self.header), timeout=8, allow_redirects=True, verify=False)
+            return r.text if r.status_code < 400 else ""
         except Exception:
             return ""
 
@@ -127,8 +119,8 @@ class Spider(_BaseSpider):
     def _items(self, html):
         out = []
         seen = set()
-        for m in re.finditer(r'href="(/video/play/(\d+)-1-1\.html)"', html):
-            vid = m.group(2)
+        for m in re.finditer(r'href="(/video/(?:play/(\d+)-1-1|detail/(\d+))\.html)"', html):
+            vid = m.group(2) or m.group(3)
             if vid in seen:
                 continue
             seg = html[m.start():m.start() + 1200]
@@ -140,7 +132,10 @@ class Spider(_BaseSpider):
                 pic, title = im.group(1), im.group(2)
             else:
                 pic, title = im.group(1), im.group(2)
-            du = re.search(r'<div class="dur[^"]*">([^<]+)</div>', seg)
+            du = re.search(r'class="(?:dur|nx-card__dur)[^"]*">([^<]+)<', seg)
+            if not title:
+                tm = re.search(r'title="([^"]+)"', seg)
+                title = tm.group(1) if tm else title
             seen.add(vid)
             out.append({
                 "vod_id": vid,
@@ -195,10 +190,10 @@ class Spider(_BaseSpider):
             page_pat = r'/short/type/id/%s/page/(\d+)\.html' % sid
         elif tid in self._sub_ids:
             if pg > 1:
-                url = self.site + "/video/filtering/%s-%d.html" % (tid, pg)
+                url = self.site + "/video/Categories/%s-%d.html" % (tid, pg)
             else:
-                url = self.site + "/video/filtering/%s-.html" % tid
-            page_pat = r'/video/filtering/%s-(\d+)\.html' % tid
+                url = self.site + "/video/Categories/%s.html" % tid
+            page_pat = r'/video/Categories/%s-(\d+)\.html' % tid
         else:
             if pg > 1:
                 url = self.site + "/video/Categories/%s-%d.html" % (tid, pg)
@@ -217,33 +212,25 @@ class Spider(_BaseSpider):
         vid = str(vid or "")
         if vid.startswith("s"):
             html = self._get(self.site + "/short/video/id/%s.html" % vid[1:])
+            eps = ["正片$" + self.site + "/short/video/id/%s.html" % vid[1:]]
         else:
-            html = self._get(self.site + "/video/play/%s-1-1.html" % vid)
+            html = self._get(self.site + "/video/detail/%s.html" % vid)
+            nums = sorted({int(n) for n in re.findall(r'/video/play/%s-1-(\d+)\.html' % re.escape(vid), html)})
+            if nums:
+                eps = ["第%d集$%s/video/play/%s-1-%d.html" % (n, self.site, vid, n) for n in nums]
+            else:
+                eps = ["正片$%s/video/play/%s-1-1.html" % (self.site, vid)]
         name = ""
-        nm = re.search(r'<h1[^>]*>([^<]+)</h1>', html)
+        nm = re.search(r'<h1[^>]*>([^<]+)</h1>', html) or re.search(r'<title>([^<]+)</title>', html)
         if nm:
-            name = self._unesc(nm.group(1)).strip()
+            name = self._unesc(nm.group(1)).split(" - ")[0].strip()
         pic = ""
         pm = re.search(r'<meta[^>]+property="og:image"[^>]+content="([^"]+)"', html)
         if pm:
             pic = pm.group(1)
-        if not pic:
-            pm2 = re.search(r'data-src="([^"]+poster[^"]*)"', html)
-            if pm2:
-                pic = pm2.group(1)
-        play_url = ""
-        mm = re.search(r'(https?://[^\s"\']+\.m3u8[^\s"\']*)', html)
-        if mm:
-            play_url = mm.group(1)
-        eps = []
-        if play_url:
-            eps.append("正片$%s" % play_url)
         return {"list": [{
-            "vod_id": vid,
-            "vod_name": name or vid,
-            "vod_pic": self._u(pic),
-            "vod_play_from": "91网址" if eps else "",
-            "vod_play_url": "#".join(eps),
+            "vod_id": vid, "vod_name": name or vid, "vod_pic": self._u(pic),
+            "vod_play_from": "91网址", "vod_play_url": "#".join(eps),
         }]}
 
     def searchContent(self, key, quick=False, pg="1"):
@@ -254,7 +241,14 @@ class Spider(_BaseSpider):
 
     def playerContent(self, flag, ids, vipFlags=None):
         url = ids[0] if isinstance(ids, (list, tuple)) else ids
-        url = str(url or "").strip()
-        if self.isVideoFormat(url):
-            return {"parse": 0, "url": url, "header": dict(self.header)}
-        return {"parse": 0, "url": self._u(url), "header": dict(self.header)}
+        url = self._u(str(url or "").strip())
+        hdr = {"User-Agent": self.header["User-Agent"], "Referer": self.site + "/"}
+        if ".m3u8" in url or ".mp4" in url:
+            return {"parse": 0, "url": url, "header": hdr}
+        if url.startswith("http"):
+            html = self._get(url)
+            mm = re.search(r'(https?://[^\s"\'\\]+\.m3u8[^\s"\'\\]*)', html)
+            if mm:
+                return {"parse": 0, "url": mm.group(1).replace("\\/", "/"), "header": hdr}
+            return {"parse": 1, "url": url, "header": hdr}
+        return {"parse": 1, "url": self.site, "header": hdr}

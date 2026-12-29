@@ -229,7 +229,8 @@ def _extract_domain(html):
     dk = dict(re.findall(r'"([^"\s]+)":"([^"\s]+)"', html))
     dec = ''.join(dk.get(c, c) for c in m.group(1))
     m2 = re.search(r'https?://([^/:]+)', dec)
-    return m2.group(1) if m2 else ''
+    d = m2.group(1) if m2 else ''
+    return '' if (not d or 'baidu' in d) else d
 
 
 def _fresh_domain():
@@ -247,7 +248,7 @@ def _fresh_domain():
 
 def _api(path):
     global _DOMAIN, _REF_D
-    for _ in range(6):
+    for _ in range(2):
         url = 'https://%s:2087%s' % (_DOMAIN, path)
         try:
             r = _http_get(url, {'User-Agent': UA, 'Accept': 'application/json'})
@@ -713,10 +714,12 @@ class Spider(Spider):
         if not d or not d.get('data'):
             d = _api('/v1/vod/%s?c=0' % vid)
         if not d or not d.get('data'):
-            return {'list': []}
+            return {'list': [{'vod_id': vid, 'vod_name': '视频', 'vod_pic': '',
+                    'vod_play_from': '17c', 'vod_play_url': '正片$' + vid}]}
         v = d['data'].get('video') or {}
         if not v:
-            return {'list': []}
+            return {'list': [{'vod_id': vid, 'vod_name': '视频', 'vod_pic': '',
+                    'vod_play_from': '17c', 'vod_play_url': '正片$' + vid}]}
         url = v.get('url', '')
         for _ in range(2):
             if url:

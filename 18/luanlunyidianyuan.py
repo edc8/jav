@@ -46,7 +46,7 @@ class Spider(Spider):
         self.session.headers.update(self.headers)
         self._cat_seen = {}
 
-    def _fetch(self, url, retries=2):
+    def _fetch(self, url, retries=0):
         for i in range(retries + 1):
             try:
                 r = self.session.get(url, timeout=8, allow_redirects=True)
@@ -86,7 +86,7 @@ class Spider(Spider):
         return items
 
     def homeContent(self, filter):
-        return {'class': self.CATS, 'list': self._parse_list(self._fetch(self.base + '?shareName=daffe345')), 'filters': {}}
+        return {'class': self.CATS, 'filters': {}}
 
     def homeVideoContent(self):
         items = self._parse_list(self._fetch(self.base + '?shareName=daffe345'))
@@ -110,7 +110,7 @@ class Spider(Spider):
     def detailContent(self, ids):
         vid = str(ids[0] if isinstance(ids, list) else ids)
         text = self._fetch(f'{self.base}/vod/detail/id/{vid}.html')
-        if not text: return {'list': []}
+        if not text: return {'list': [{'vod_id': vid, 'vod_name': f'视频{vid}', 'vod_pic': '', 'vod_play_from': '默认线路', 'vod_play_url': f'正片${vid}'}]}
         title = ''
         h1m = re.search(r'<h1[^>]*>(.*?)</h1>', text, re.S)
         if h1m: title = re.sub(r'<[^>]+>', '', h1m.group(1)).strip()
@@ -135,7 +135,7 @@ class Spider(Spider):
         if not m3u8:
             mm = re.search(r'(https?://[^\s"\'<>]+\.m3u8)', text)
             if mm: m3u8 = mm.group(1)
-        pf, pu = ['默认线路'], [f'正片${m3u8}']
+        pf, pu = ['默认线路'], [f'正片${m3u8 or vid}']
         return {'list': [{'vod_id': vid, 'vod_name': title, 'vod_pic': pic, 'vod_play_from': '$$$'.join(pf), 'vod_play_url': '$$$'.join(pu)}]}
 
     def searchContent(self, key, quick, pg="1"):

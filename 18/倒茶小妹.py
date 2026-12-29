@@ -63,44 +63,16 @@ class Spider(SpiderBase):
             return {"code": 0, "text": "", "err": "URL 为空"}
         if target_url.startswith("/"):
             target_url = self.siteHost + target_url
-
-        headers = {
-            "User-Agent": self._ua,
-            "Referer": referer if referer else (self.siteHost + "/topic/"),
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
-            "Accept-Language": "zh-CN,zh;q=0.9,en-US;q=0.8,en;q=0.7",
-            "Connection": "close"
-        }
-
+        headers = {"User-Agent": self._ua,
+                   "Referer": referer if referer else (self.siteHost + "/"),
+                   "Accept-Language": "zh-CN,zh;q=0.9"}
         try:
-            req = urllib.request.Request(target_url, headers=headers)
-            with self.opener.open(req, timeout=8) as resp:
-                code = resp.getcode()
-                raw = resp.read()
-                if raw.startswith(b"\x1f\x8b"):
-                    raw = gzip.decompress(raw)
-                elif getattr(resp, "headers", {}).get("Content-Encoding") == "deflate":
-                    try:
-                        raw = zlib.decompress(raw)
-                    except Exception:
-                        raw = zlib.decompress(raw, -zlib.MAX_WBITS)
-                try:
-                    text = raw.decode("utf-8")
-                except Exception:
-                    text = raw.decode("latin1", errors="ignore")
-                return {"code": code, "text": text, "err": ""}
-        except urllib.error.HTTPError as e:
-            err_body = ""
-            try:
-                raw_err = e.read()
-                if raw_err.startswith(b"\x1f\x8b"):
-                    raw_err = gzip.decompress(raw_err)
-                err_body = raw_err.decode("utf-8", errors="ignore")
-            except Exception:
-                pass
-            return {"code": e.code, "text": err_body, "err": "HTTPError: %s" % str(e)}
+            import requests as _rq
+            r = _rq.get(target_url, headers=headers, timeout=8, verify=False)
+            r.encoding = "utf-8"
+            return {"code": r.status_code, "text": r.text if r.status_code < 400 else "", "err": ""}
         except Exception as e:
-            return {"code": -1, "text": "", "err": "Exception: %s" % str(e)}
+            return {"code": -1, "text": "", "err": str(e)}
 
     def _unesc(self, s):
         try:
@@ -258,8 +230,10 @@ class Spider(SpiderBase):
             m = re.search(pattern, text, re.I | re.S)
             return m.group(1) if m else default
 
-        title_m = re.search(r'<title>(.*?)</title>', html_text, re.I)
-        vod_title = title_m.group(1).split("-")[0].strip() if title_m else "未知影片"
+        title_m = re.search(r'<h1[^>]*>(.*?)</h1>', html_text, re.I | re.S) or re.search(r'<title>(.*?)</title>', html_text, re.I)
+        vod_title = self._unesc(re.sub(r"<[^>]+>", "", title_m.group(1))).split("详情介绍")[0].strip() if title_m else ""
+        if not vod_title:
+            vod_title = str(raw_id)
 
         pic_m = re.search(r'(?:data-original|data-src|src)=["\']([^"\']+\.(?:jpg|jpeg|png|webp|gif)[^"\']*)["\']', html_text, re.I)
         vod_pic = pic_m.group(1).strip() if pic_m else ""
@@ -280,33 +254,15 @@ class Spider(SpiderBase):
         else:
             vod_content = "%s\n\n%s\n\n暂无详细简介，欢迎加入TG群获取最新资源！" % (group_info, custom_notice)
 
-        # 提取播放页并解密真实直链
-        play_links = re.findall(r'href=["\']([^"\']*?/vodplay/[^"\']+)["\']', html_text, re.I)
-        real_stream_url = ""
-
-        if play_links:
-            target_play_url = urllib.parse.urljoin(self.siteHost, play_links[0])
-            res_play = self._fetch(target_play_url, referer=full_detail_url)
-            play_html = res_play.get("text", "")
-
-            p_match = re.search(r'var\s+player_aaaa\s*=\s*(\{[\s\S]*?\});', play_html)
-            if p_match:
-                try:
-                    p_data = json.loads(p_match.group(1))
-                    enc_val = int(p_data.get("encrypt", 0))
-                    raw_val = p_data.get("url", "")
-                    real_stream_url = self._decode_player_url(raw_val, enc_val)
-                except Exception:
-                    pass
-
-            if not real_stream_url:
-                u_m = re.search(r'["\']url["\']\s*:\s*["\']([^"\']+)["\']', play_html)
-                enc_m = re.search(r'["\']encrypt["\']\s*:\s*(\d+)', play_html)
-                if u_m:
-                    enc_val = int(enc_m.group(1)) if enc_m else 0
-                    real_stream_url = self._decode_player_url(u_m.group(1), enc_val)
-
-        final_play_url = real_stream_url if real_stream_url.startswith("http") else full_detail_url
+        play_links = []
+        for h in re.findall(r'href=["\']([^"\']*?/vodplay/[^"\']+)["\']', html_text, re.I):
+            u = urllib.parse.urljoin(self.siteHost, h)
+            if u not in play_links:
+                play_links.append(u)
+        if not play_links:
+            m_id = re.search(r'/voddetail/(\d+)\.html', full_detail_url)
+            play_links = [self.siteHost + "/vodplay/%s-1-1.html" % m_id.group(1)] if m_id else [full_detail_url]
+        final_play_url = play_links[0]
 
         return {
             "list": [{
@@ -324,16 +280,61 @@ class Spider(SpiderBase):
 
     # 4. 播放器：后台直连输出，杜绝前端恶意嗅探
     def playerContent(self, flag, id, vipFlags):
-        return {
-            "parse": 0,
-            "playUrl": "",
-            "url": str(id).strip(),
-            "header": json.dumps({
-                "User-Agent": self._ua,
-                "Referer": self.siteHost + "/"
-            })
-        }
+        hdr = {"User-Agent": self._ua, "Referer": self.siteHost + "/"}
+        url = str(id).strip()
+        if ".m3u8" in url or ".mp4" in url:
+            return {"parse": 0, "playUrl": "", "url": url, "header": hdr}
+        play_url = urllib.parse.urljoin(self.siteHost, url)
+        html_text = self._fetch(play_url).get("text", "")
+        i = html_text.find("player_aaaa")
+        if i >= 0:
+            j = html_text.find("{", i)
+            depth = 0; instr = False; esc = False
+            for k in range(j, len(html_text)):
+                c = html_text[k]
+                if instr:
+                    if esc: esc = False
+                    elif c == "\\": esc = True
+                    elif c == '"': instr = False
+                elif c == '"': instr = True
+                elif c == "{": depth += 1
+                elif c == "}":
+                    depth -= 1
+                    if depth == 0:
+                        try:
+                            d = json.loads(html_text[j:k+1])
+                            u = self._decode_player_url(d.get("url", ""), int(d.get("encrypt", 0)))
+                            if u.startswith("http"):
+                                return {"parse": 0, "playUrl": "", "url": u, "header": hdr}
+                        except Exception:
+                            pass
+                        break
+        m = re.search(r'(https?://[^\s"\'<>]+\.m3u8[^\s"\'<>]*)', html_text)
+        if m:
+            return {"parse": 0, "playUrl": "", "url": m.group(1), "header": hdr}
+        return {"parse": 1, "playUrl": "", "url": play_url, "header": hdr}
 
-    # 5. 搜索保底实现
+    # 5. 搜索
     def searchContent(self, key, quick, pg="1"):
-        return {"list": []}
+        p = str(pg or "1")
+        url = "%s/vodsearch/-------------%s---.html?wd=%s" % (self.siteHost, p, urllib.parse.quote(str(key)))
+        html_text = self._fetch(url).get("text", "")
+        video_list = []
+        seen = set()
+        for href, inner in re.findall(r'<a[^>]+href=["\']([^"\']*?/voddetail/[^"\']+)["\'][^>]*>([\s\S]*?)</a>', html_text, re.I):
+            if href in seen:
+                continue
+            seen.add(href)
+            tm = re.search(r'title=["\']([^"\']+)["\']', inner, re.I) or re.search(r'alt=["\']([^"\']+)["\']', inner, re.I)
+            title = self._unesc(tm.group(1)) if tm else self._unesc(re.sub(r"<[^>]+>", "", inner))
+            if len(title) < 2:
+                continue
+            pm = re.search(r'(?:data-original|data-src|src)=["\']([^"\']+\.(?:jpg|jpeg|png|webp|gif)[^"\']*)["\']', inner, re.I)
+            pic = pm.group(1).strip() if pm else ""
+            if pic.startswith("//"):
+                pic = "https:" + pic
+            elif pic.startswith("/"):
+                pic = self.siteHost + pic
+            safe_id = "v_" + base64.urlsafe_b64encode(href.encode("utf-8")).decode("utf-8").rstrip("=")
+            video_list.append({"vod_id": safe_id, "vod_name": title, "vod_pic": pic, "vod_remarks": ""})
+        return {"list": video_list, "page": int(p), "pagecount": 99, "limit": len(video_list), "total": 999}

@@ -172,17 +172,16 @@ class Spider(BaseSpile):
             params["page"] = pg
         
         html = ""
-        for method in [requests.get, requests.post]:
-            try:
-                r = method(url, params=params if method == requests.get else None, 
-                          data=params if method == requests.post else None, 
-                          headers=self.headers, timeout=8)
-                r.raise_for_status()
-                r.encoding = "utf-8"
-                html = r.text
-                break
-            except:
-                continue
+        try:
+            r = requests.get(url, params=params, headers=self.headers, timeout=8)
+            r.raise_for_status()
+            r.encoding = "utf-8"
+            html = r.text
+        except Exception:
+            html = ""
+        if html == "神秘电影":
+            html = ""
+
         
         if not html:
             return {"list": []}
@@ -200,14 +199,18 @@ class Spider(BaseSpile):
         return {"list": videos, "page": pg, "pagecount": max(last, 1), "limit": 30, "total": 99999}
 
     def detailContent(self, ids):
-        vid = ids[0]
-        if not (html := self.get(f"{self.host}/vid/{vid}.html")):
-            return {"list": []}
+        vid = ids[0] if ids else ""
+        html = self.get(f"{self.host}/vid/{vid}.html")
+        if not html or html == "神秘电影":
+            return {"list": [{"vod_id": vid, "vod_name": self.cache.get(vid, "神秘电影"),
+                              "vod_pic": self.img_url(f"{self.image_host}/{vid}.jpg"),
+                              "vod_play_from": "神秘线路",
+                              "vod_play_url": f"全集${vid}@@0@@1"}]}
         
         soup = BeautifulSoup(html, "html.parser")
         
         # 标题
-        title = self.get_title(vid)
+        title = self.cache.get(vid)
         if not title:
             if t := soup.find('title'):
                 title = re.sub(r'\s*[-_|]\s*.{0,20}$', '', t.get_text(strip=True)).strip()
@@ -248,7 +251,8 @@ class Spider(BaseSpile):
 
     def playerContent(self, flag, id, vipFlags):
         vid = id.split("@@")[0]
-        return {"parse": 0, "url": f"{self.video_host}/{vid}/hls/index.m3u8", "header": self.headers}
+        return {"parse": 0, "url": f"{self.video_host}/{vid}/hls/index.m3u8",
+                "header": {"User-Agent": self.headers["User-Agent"], "Referer": self.host + "/"}}
 
     def localProxy(self, param):
         return {"code": 404, "content": ""}

@@ -7,6 +7,7 @@
 import re
 import json
 import urllib.parse
+import requests
 from base.spider import Spider as BaseSpider
 
 class Spider(BaseSpider):
@@ -16,38 +17,45 @@ class Spider(BaseSpider):
         self.site_name = '性运机场'
         
         self.classes = [
-            {'type_id': '25', 'type_name': '国产视频'},
-            {'type_id': '26', 'type_name': '中文字幕'},
-            {'type_id': '27', 'type_name': '国产传媒'},
-            {'type_id': '28', 'type_name': '日本有码'},
-            {'type_id': '29', 'type_name': '日本无码'},
-            {'type_id': '30', 'type_name': '欧美无码'},
-            {'type_id': '31', 'type_name': '强奸乱伦'},
-            {'type_id': '32', 'type_name': '制服诱惑'},
-            {'type_id': '33', 'type_name': '国产主播'},
-            {'type_id': '34', 'type_name': '激情动漫'},
-            {'type_id': '35', 'type_name': '明星换脸'},
-            {'type_id': '36', 'type_name': '抖阴视频'},
-            {'type_id': '37', 'type_name': '女优明星'},
-            {'type_id': '38', 'type_name': '网曝黑料'},
-            {'type_id': '39', 'type_name': '伦理三级'},
-            {'type_id': '40', 'type_name': 'AV解说'},
-            {'type_id': '41', 'type_name': 'SM调教'},
-            {'type_id': '42', 'type_name': '萝莉少女'},
-            {'type_id': '43', 'type_name': '极品媚黑'},
-            {'type_id': '44', 'type_name': '女同性恋'},
-            {'type_id': '45', 'type_name': '网红头条'},
-            {'type_id': '46', 'type_name': '人妖系列'},
-            {'type_id': '47', 'type_name': '韩国主播'},
-            {'type_id': '48', 'type_name': 'VR视角'},
+            {'type_id': '32', 'type_name': '国产视频'},
+            {'type_id': '33', 'type_name': '中文字幕'},
+            {'type_id': '34', 'type_name': '国产传媒'},
+            {'type_id': '35', 'type_name': '日本有码'},
+            {'type_id': '36', 'type_name': '日本无码'},
+            {'type_id': '37', 'type_name': '欧美无码'},
+            {'type_id': '38', 'type_name': '强奸乱伦'},
+            {'type_id': '39', 'type_name': '制服诱惑'},
+            {'type_id': '40', 'type_name': '国产主播'},
+            {'type_id': '41', 'type_name': '激情动漫'},
+            {'type_id': '42', 'type_name': '明星换脸'},
+            {'type_id': '43', 'type_name': '抖阴视频'},
+            {'type_id': '44', 'type_name': '女优明星'},
+            {'type_id': '45', 'type_name': '网曝黑料'},
+            {'type_id': '46', 'type_name': '伦理三级'},
+            {'type_id': '47', 'type_name': 'AV解说'},
+            {'type_id': '48', 'type_name': 'SM调教'},
+            {'type_id': '49', 'type_name': '萝莉少女'},
+            {'type_id': '50', 'type_name': '极品媚黑'},
+            {'type_id': '51', 'type_name': '女同性恋'},
+            {'type_id': '52', 'type_name': '网红头条'},
+            {'type_id': '53', 'type_name': '人妖系列'},
+            {'type_id': '54', 'type_name': '韩国主播'},
+            {'type_id': '55', 'type_name': 'VR视角'},
         ]
         
         self.filters = {}
         self.headers = {
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
             'Referer': self.host + '/',
-            'Content-Type': 'application/x-www-form-urlencoded',
         }
+
+    def fetch(self, url, headers=None, timeout=8):
+        try:
+            r = requests.get(url, headers=headers or self.headers, timeout=timeout, verify=False)
+            r.encoding = 'utf-8'
+            return r if r.status_code == 200 else None
+        except Exception:
+            return None
 
     def getName(self):
         return self.site_name
@@ -114,11 +122,10 @@ class Spider(BaseSpider):
             vid = str(ids[0])
             url = f'{self.host}/movie/index{vid}.html'
             res = self.fetch(url, headers=self.headers)
-            if not res:
-                return {"list": []}
-            html = self._get_text(res)
+            html = self._get_text(res) if res else ""
             if not html:
-                return {"list": []}
+                return {"list": [{"vod_id": vid, "vod_name": "视频", "vod_pic": "",
+                        "vod_play_from": "直链", "vod_play_url": f"播放${vid}"}]}
 
             title_match = re.search(r'<title>(.*?)在线播放.*?</title>', html, re.S)
             vod_name = title_match.group(1).strip() if title_match else "视频"
@@ -170,20 +177,27 @@ class Spider(BaseSpider):
                 }
                 return {"list": [vod]}
         except Exception:
-            return {"list": []}
+            try:
+                vid = str(ids[0])
+            except Exception:
+                vid = ""
+            return {"list": [{"vod_id": vid, "vod_name": "视频", "vod_pic": "",
+                    "vod_play_from": "直链", "vod_play_url": f"播放${vid}"}]}
 
     def searchContent(self, key, quick, pg="1"):
         if not key:
             return {"list": [], "page": int(pg)}
         try:
-            url = f'{self.host}/search.php'
+            url = f'{self.host}/index.php/vod/search/wd/{urllib.parse.quote(key)}.html'
             headers = self.headers.copy()
             headers['Content-Type'] = 'application/x-www-form-urlencoded'
             data = f'searchword={urllib.parse.quote(key)}'
-            res = self.post(url, data=data, headers=headers)
-            if not res:
+            try:
+                res = requests.get(url, headers=headers, timeout=8, verify=False)
+                res.encoding = 'utf-8'
+                html = res.text
+            except Exception:
                 return {"list": [], "page": int(pg)}
-            html = self._get_text(res)
             if not html or '关键字不能为空' in html:
                 return {"list": [], "page": int(pg)}
             items = self._parse_list(html)
@@ -192,13 +206,28 @@ class Spider(BaseSpider):
             return {"list": [], "page": int(pg)}
 
     def playerContent(self, flag, id, vipFlags):
+        hdr = {"User-Agent": self.headers["User-Agent"], "Referer": self.host + "/"}
         if not id:
-            return {"parse": 1, "url": ""}
-        if ".m3u8" in id.lower() or ".mp4" in id.lower() or ".m3u" in id.lower():
-            return {"parse": 0, "url": id, "header": self.headers}
-        if id.startswith(('http://', 'https://')):
-            return {"parse": 0, "url": id, "header": self.headers}
-        return {"parse": 1, "url": id, "header": self.headers}
+            return {"parse": 1, "url": self.host + "/", "header": hdr}
+        id = str(id)
+        if ".m3u8" in id.lower() or ".mp4" in id.lower():
+            return {"parse": 0, "url": id, "header": hdr}
+        # id 为 vid 或播放页: 提取 player_aaaa/now 直链
+        play_url = id if id.startswith("http") else f"{self.host}/play/{id}-0-0.html"
+        try:
+            r = requests.get(play_url, headers=hdr, timeout=8, verify=False)
+            r.encoding = "utf-8"
+            html = r.text
+        except Exception:
+            html = ""
+        m = re.search(r'player_(?:aaaa|data)\s*=\s*\{.*?"url"\s*:\s*"([^"]+)"', html, re.S)
+        url = m.group(1).replace("\\/", "/") if m else ""
+        if not url:
+            m = re.search(r'var now="([^"]+)"', html)
+            url = m.group(1) if m else ""
+        if url and (".m3u8" in url or ".mp4" in url):
+            return {"parse": 0, "url": url, "header": hdr}
+        return {"parse": 1, "url": play_url, "header": hdr}
 
     def _get_text(self, res):
         if hasattr(res, 'text'):

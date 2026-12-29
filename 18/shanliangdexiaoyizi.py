@@ -24,7 +24,12 @@ class Spider(Spider):
         self.classes=[{"type_id":"6","type_name":"精品推荐"},{"type_id":"7","type_name":"国产精品"},{"type_id":"8","type_name":"主播秀色"},{"type_id":"9","type_name":"日本有码"},{"type_id":"10","type_name":"日本无码"},{"type_id":"11","type_name":"中文字幕"},{"type_id":"22","type_name":"性感人妻"},{"type_id":"23","type_name":"强奸乱伦"},{"type_id":"24","type_name":"欧美情色"},{"type_id":"25","type_name":"三级伦理"},{"type_id":"26","type_name":"卡通动漫"},{"type_id":"41","type_name":"颜值少女"},{"type_id":"42","type_name":"网红主播"},{"type_id":"43","type_name":"女同专属"},{"type_id":"44","type_name":"VR专区"},{"type_id":"45","type_name":"韩国主播"},{"type_id":"46","type_name":"网曝黑料"},{"type_id":"47","type_name":"探花约炮"},{"type_id":"48","type_name":"泄密流出"},{"type_id":"49","type_name":"口爆颜射"},{"type_id":"50","type_name":"制服丝袜"},{"type_id":"51","type_name":"SM另类"},{"type_id":"52","type_name":"AV解说"},{"type_id":"73","type_name":"无码专区"},{"type_id":"74","type_name":"名优女优"},{"type_id":"75","type_name":"中文字幕"},{"type_id":"76","type_name":"变态另类"},{"type_id":"77","type_name":"强奸乱伦"},{"type_id":"78","type_name":"熟人作案"},{"type_id":"79","type_name":"国产盗摄"},{"type_id":"80","type_name":"精品偷拍"},{"type_id":"81","type_name":"成人自拍"},{"type_id":"82","type_name":"欧美精品"},{"type_id":"83","type_name":"熟女人妻"}]
     def _get(self,url):
         if url in self.cache: return self.cache[url]
-        r=self.session.get(url,timeout=4,allow_redirects=True); r.encoding="utf-8"; t=r.text; self.cache[url]=t; return t
+        try:
+            r=self.session.get(url,timeout=8,allow_redirects=True,verify=False); r.encoding="utf-8"; t=r.text if r.status_code<400 else ""
+        except Exception:
+            t=""
+        if t: self.cache[url]=t
+        return t
     def _fix(self,u):
         if not u: return ""
         if u.startswith("//"): return "https:"+u
@@ -36,10 +41,31 @@ class Spider(Spider):
     def _safe(self,t): return not re.search("未成年|萝莉|少女|幼女|幼|童颜",t or "")
     def _parse_play(self,url):
         if url in self.play_cache: return self.play_cache[url]
-        html=self._get(url); u=""; m=re.search(r"player_(?:aaaa|data)\s*=\s*(\{[\s\S]*?\})",html,re.I)
-        if m:
-            try: u=json.loads(m.group(1)).get("url","").replace("\\/","/")
-            except Exception: u=""
+        html=self._get(url); u=""
+        i=html.find("player_aaaa")
+        if i>=0:
+            j=html.find("{",i); depth=0; instr=False; esc=False
+            for k in range(j,len(html)):
+                c=html[k]
+                if instr:
+                    if esc: esc=False
+                    elif c=="\\": esc=True
+                    elif c=='"': instr=False
+                elif c=='"': instr=True
+                elif c=="{": depth+=1
+                elif c=="}":
+                    depth-=1
+                    if depth==0:
+                        try:
+                            d=json.loads(html[j:k+1]); u=str(d.get("url","")).replace("\\/","/")
+                            if d.get("encrypt")==1:
+                                from urllib.parse import unquote as _uq; u=_uq(u)
+                            elif d.get("encrypt")==2:
+                                import base64 as _b64
+                                from urllib.parse import unquote as _uq
+                                u=_uq(_b64.b64decode(u).decode("utf-8","ignore"))
+                        except Exception: u=""
+                        break
         if not u:
             m=re.search(r"https?://[^'\"<>\\]+\.m3u8[^'\"<>\\]*",html,re.I); u=m.group(0).replace("\\/","/") if m else ""
         if u and ".m3u8" in u: self.play_cache[url]=u
@@ -57,7 +83,7 @@ class Spider(Spider):
             p=re.search(r"<p[^>]*>([\s\S]*?)</p>",li,re.I); remark=self._clean(p.group(1)) if p else ""
             seen.add(m.group(2)); out.append({"vod_id":self._fix(m.group(1)),"vod_name":name,"vod_pic":pic,"vod_remarks":remark})
         return out
-    def homeContent(self,filter): return {"class":self.classes,"list":self._parse_list(self._get(self.host+self.path+"/vodtype/9.html"))}
+    def homeContent(self,filter): return {"class":self.classes,"list":[]}
     def homeVideoContent(self): return {"list":self._parse_list(self._get(self.host+self.path+"/vodtype/9.html"))}
     def categoryContent(self,tid,pg,filter,extend):
         pg=str(pg or "1"); url=self.host+self.path+f"/vodtype/{tid}.html" if pg=="1" else self.host+self.path+f"/vodtype/{tid}-{pg}.html"
@@ -79,16 +105,18 @@ class Spider(Spider):
             eps=[]
             for h,t in re.findall(r"<a[^>]+href=[\"']([^\"']+)[\"'][^>]*>([\s\S]*?)</a>",ul,re.I):
                 if "vodplay" in h:
-                    pu=self._fix(h); self._parse_play(pu); eps.append(f"{self._clean(t) or '播放'}${pu}")
+                    pu=self._fix(h); eps.append(f"{self._clean(t) or '播放'}${pu}")
             if eps: play_from.append(tabs[i] if i<len(tabs) else f"线路{i+1}"); play_url.append("#".join(eps))
-        vod["vod_play_from"]="$$$".join(play_from); vod["vod_play_url"]="$$$".join(play_url)
+        vod["vod_play_from"]="$$$".join(play_from) or "播放"; vod["vod_play_url"]="$$$".join(play_url) or ("播放$"+str(url))
         return {"list":[vod]}
     def searchContent(self,key,quick,pg="1"):
         html=self._get(self.host+self.path+"/vodsearch/"+quote(key)+"----------"+str(pg)+"---.html")
         if not self._parse_list(html): html=self._get(self.host+self.path+"/index.php/vod/search.html?wd="+quote(key)+"&page="+str(pg))
         return {"list":self._parse_list(html)}
     def playerContent(self,flag,id,vipFlags):
-        if id in self.play_cache: return {"parse":0,"url":self.play_cache[id]}
+        hdr={"User-Agent":self.headers["User-Agent"],"Referer":self.host+self.path+"/"}
+        if ".m3u8" in str(id) or ".mp4" in str(id): return {"parse":0,"url":id,"header":hdr}
+        if id in self.play_cache: return {"parse":0,"url":self.play_cache[id],"header":hdr}
         u=self._parse_play(id)
-        if u: return {"parse":0,"url":u}
-        return {"parse":1,"url":id,"header":json.dumps(self.headers)}
+        if u: return {"parse":0,"url":u,"header":hdr}
+        return {"parse":1,"url":id,"header":hdr}

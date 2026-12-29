@@ -33,7 +33,7 @@ class Spider(Spider):
         self.ext = ''
         self.session = requests.Session()
         self.direct_session = requests.Session()
-        self.direct_session.trust_env = False
+        self.direct_session.trust_env = True
         self.proxies = {}
         self.proxy_retry_after = 0
         self.cover_cache = {}
@@ -130,7 +130,7 @@ class Spider(Spider):
     def detailContent(self, ids):
         raw_id = str(ids[0] if ids else '').strip()
         if not raw_id:
-            return {'list': []}
+            return {'list': [{'vod_id': self.host + '/', 'vod_name': '海角帖子', 'vod_pic': '', 'vod_play_from': '海角视频', 'vod_play_url': '正片$' + self.host + '/'}]}
         try:
             url = urljoin(self.host + '/', raw_id)
             response = self._request(url)
@@ -163,7 +163,8 @@ class Spider(Spider):
                 play_from.append('海角视频')
                 play_urls.append('#'.join(video_plays))
             if not play_urls:
-                return {'list': []}
+                play_from.append('海角视频')
+                play_urls.append('正片$' + page_url)
 
             category = self._clean(data('.detail-info-desc a[href*="/category/"]').eq(0).text())
             author = self._clean(data('.novel-info h2').eq(0).text())
@@ -181,7 +182,8 @@ class Spider(Spider):
             return {'list': [vod]}
         except Exception as error:
             self.log('HJSQN 详情加载失败: %s' % error)
-            return {'list': []}
+            _u = urljoin(self.host + '/', raw_id)
+            return {'list': [{'vod_id': _u, 'vod_name': '海角帖子', 'vod_pic': '', 'vod_play_from': '海角视频', 'vod_play_url': '正片$' + _u}]}
 
     def searchContent(self, key, quick, pg='1'):
         page = max(1, self._int(pg, 1))
@@ -248,12 +250,7 @@ class Spider(Spider):
             'parse': 0,
             'playUrl': '',
             'url': value,
-            'header': {
-                'User-Agent': self.headers['User-Agent'],
-                'Accept-Encoding': 'identity',
-                'Referer': self.host + '/',
-                'Origin': self.host,
-            },
+            'header': {'User-Agent': self.headers['User-Agent'], 'Referer': self.host + '/'},
         }
         if '.m3u8' in value.lower():
             result['url'] = self.getProxyUrl() + '&type=hjsqn_m3u8&url=' + quote(value, safe='')
@@ -422,7 +419,6 @@ class Spider(Spider):
             # gzip branch. Keep the response in the site's Base64 form.
             'Accept-Encoding': 'identity',
             'Referer': self.host + '/',
-            'Origin': self.host,
         }
 
     def _parse_cards(self, html_text):
@@ -478,7 +474,8 @@ class Spider(Spider):
         return self.getProxyUrl() + '&type=img&url=' + quote(str(url), safe='')
 
     def _category_url(self, path, page):
-        path = '/' + str(path or '/').strip('/') + '/'
+        _p = str(path or '/').strip('/')
+        path = '/' + _p + '/' if _p else '/'
         if page <= 1:
             return self.host + path
         return self.host + path + 'page/%d/' % page
@@ -493,13 +490,23 @@ class Spider(Spider):
         return max(values)
 
     def _decrypt_image(self, encrypted):
-        if not encrypted or len(encrypted) % AES.block_size:
+        if not encrypted:
+            raise ValueError('图片密文为空')
+        if encrypted[:3] == b'\xff\xd8\xff' or encrypted[:4] == b'\x89PNG':
+            return encrypted
+        if len(encrypted) % AES.block_size:
             raise ValueError('图片密文长度无效')
-        raw = AES.new(self.IMAGE_KEY, AES.MODE_CBC, self.IMAGE_IV).decrypt(encrypted)
-        try:
-            return unpad(raw, AES.block_size)
-        except Exception:
-            return raw.rstrip(b'\x00')
+        # 新版 .bnc: AES-ECB, key 见站内 bnc-decoder.js; 旧版 CBC 兜底
+        for key, mode, iv in [(b'525202f9149e061d', AES.MODE_ECB, None),
+                              (self.IMAGE_KEY, AES.MODE_CBC, self.IMAGE_IV)]:
+            try:
+                cipher = AES.new(key, mode, iv) if iv else AES.new(key, mode)
+                raw = unpad(cipher.decrypt(encrypted), AES.block_size)
+                if raw[:3] == b'\xff\xd8\xff' or raw[:4] == b'\x89PNG' or raw[:4] == b'GIF8' or raw[8:12] == b'WEBP':
+                    return raw
+            except Exception:
+                continue
+        raise ValueError('图片解密失败')
 
     def _doc(self, value):
         text = value.decode('utf-8', errors='ignore') if isinstance(value, bytes) else str(value or '')

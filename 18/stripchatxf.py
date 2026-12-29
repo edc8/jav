@@ -31,7 +31,7 @@ class Spider(Spider):
         self.headers["Referer"] = f"{host_url}/"
         self.json_headers = {**self.headers, "Accept": "application/json, text/plain, */*"}
 
-    def _request_with_failover(self, path, timeout=(5, 10)):
+    def _request_with_failover(self, path, timeout=8):
         urls_to_try = list(self.dynamic_urls)
         if self.host in urls_to_try:
             urls_to_try.remove(self.host)
@@ -153,50 +153,44 @@ class Spider(Spider):
         except: return {'list': [], 'page': str(pg), 'pagecount': '1', 'limit': '60', 'total': '0'}
 
     def detailContent(self, array):
-        if not array: return {'list': []}
-        uid = array[0]
+        uid = str(array[0]) if array else ''
         try:
-            return {'list': [{'vod_id': uid, 'vod_pic': '', 'vod_director': '',
+            return {'list': [{'vod_id': uid, 'vod_name': uid, 'vod_pic': '', 'vod_director': '',
                 'vod_content': 'Stripchat 直播流',
                 'vod_remarks': '🔴 直播中',
                 'vod_play_from': '线路一$$$线路二$$$线路三',
                 'vod_play_url': f'主线路${uid}$$$备用线路$lemon_{uid}$$$备用线路三$sacf_{uid}'}]}
-        except: return {'list': []}
+        except: return {'list': [{'vod_id': uid, 'vod_name': uid, 'vod_pic': '', 'vod_play_from': '线路一', 'vod_play_url': f'主线路${uid}'}]}
     def searchContent(self, key, quick, pg='1'):
         if int(pg) > 1: return {}
         return {'list': [{'vod_id': f'search {t["type_id"]} {key}', 'vod_name': t['type_name'], 'vod_tag': 'folder'}
                         for t in self.homeContent(False).get('class', [])]}
 
     def playerContent(self, flag, id, vipFlags):
-        urls = []
+        sid = str(id).split('_')[-1]
+        hdr = {'User-Agent': self.headers.get('User-Agent'), 'Referer': f'{self.host}/'}
         try:
-            sid = id.split('_')[-1]
             self.start_danmu(sid)
-            headers = {'User-Agent': self.headers.get('User-Agent'), 'Origin': self.host, 'Referer': f'{self.host}/'}
-            # 使用备用线路（sacfedge）
-            m3u8_url = f'https://edge-hls.sacfedge.com/hls/{sid}/master/{sid}_auto.m3u8?playlistType=lowLatency'
-            r = self.session_get(m3u8_url, headers=headers, timeout=8)
-            if r and r.status_code == 200:
-                lines = r.text.strip().split('\n')
-                for i, line in enumerate(lines):
-                    if '#EXT-X-STREAM-INF' in line:
-                        qn_start = line.find('NAME="') + 6
-                        qn = line[qn_start:line.find('"', qn_start)]
-                        urls.extend([qn, f'{self.getProxyUrl()}&url={quote(lines[i+1])}'])
-            else:
-                # 降级到主线路
-                m3u8_url = f'https://edge-hls.{self.Doppiocdn}/hls/{sid}/master/{sid}_auto.m3u8?playlistType=lowLatency'
-                r = self.session_get(m3u8_url, headers=headers, timeout=8)
-                if r and r.status_code == 200:
-                    lines = r.text.strip().split('\n')
-                    for i, line in enumerate(lines):
-                        if '#EXT-X-STREAM-INF' in line:
-                            qn_start = line.find('NAME="') + 6
-                            qn = line[qn_start:line.find('"', qn_start)]
-                            urls.extend([qn, f'{self.getProxyUrl()}&url={quote(lines[i+1])}'])
-            if urls: return {'url': urls, 'parse': '2', 'position': '0', 'header': headers}
-            return {'url': [], 'parse': 0}
-        except: return {'url': [], 'parse': 0}
+        except Exception:
+            pass
+        for base in ('https://edge-hls.sacfedge.com', f'https://edge-hls.{self.Doppiocdn}'):
+            master = f'{base}/hls/{sid}/master/{sid}_auto.m3u8?playlistType=lowLatency'
+            try:
+                r = self.session_get(master, headers=hdr, timeout=8)
+            except Exception:
+                r = None
+            if r and r.status_code == 200 and '#EXTM3U' in r.text:
+                variants = [ln.strip() for ln in r.text.splitlines() if ln.strip().startswith('http')]
+                target = variants[-1] if variants else master
+                try:
+                    proxy = self.getProxyUrl()
+                except Exception:
+                    proxy = ''
+                if proxy:
+                    # mouflon分片需本地代理解密,给单条parse=0代理直链
+                    return {'parse': 0, 'url': f'{proxy}&url={quote(target)}', 'header': hdr}
+                return {'parse': 0, 'url': master, 'header': hdr}
+        return {'parse': 1, 'url': f'{self.host}/', 'header': hdr}
 
     def update_vod(self, username):
         try:
@@ -209,11 +203,11 @@ class Spider(Spider):
         headers = {'User-Agent': self.headers.get('User-Agent'), 'Origin': self.host, 'Referer': f'{self.host}/'}
         if type_ == 'media':
             try:
-                data = self.session_get(url, headers=headers, timeout=(5, 15))
+                data = self.session_get(url, headers=headers, timeout=8)
                 return [200, 'video/mp4', data.content] if data and data.status_code == 200 else [404, 'text/plain', '']
             except: return [404, 'text/plain', '']
         try:
-            rsp = self.session_get(url, headers=headers, timeout=(5, 15))
+            rsp = self.session_get(url, headers=headers, timeout=8)
             if rsp.status_code != 200: return [404, 'text/plain', '']
             data = rsp.text
             if '#EXT-X-MOUFLON-ADVERT' in data or '#EXT-X-PLAYLIST-TYPE:VOD' in data or '#EXT-X-ENDLIST' in data:

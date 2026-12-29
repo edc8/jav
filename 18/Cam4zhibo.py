@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 import json
 import time
+import requests
+from urllib.parse import quote
 from base.spider import Spider
 
 class Spider(Spider):
@@ -42,15 +44,16 @@ class Spider(Spider):
             params += "&gender=shemale"
 
         url = f"{self.base}/directoryCams{params}"
-        rsp = self.fetch(url, headers=self.headers)
-        data = rsp.text
         try:
+            data = requests.get(url, headers=self.headers, timeout=8).text
             jRoot = json.loads(data)
-        except:
-            return {"list": []}
+        except Exception:
+            return {"list": [], "page": int(pg), "pagecount": 1, "limit": 0, "total": 0}
 
         videos = []
         for u in jRoot.get("users", []):
+            if not u.get("hlsPreviewUrl"):
+                continue
             title = f"{u.get('username')} ({u.get('countryCode', '')})"
             if "age" in u:
                 title += f" - {u['age']}岁"
@@ -75,7 +78,10 @@ class Spider(Spider):
         return result
 
     def detailContent(self, ids):
-        id = ids[0]
+        id = ids[0] if ids else ""
+        if not id:
+            return {"list": [{"vod_id": "", "vod_name": "Cam4直播", "vod_pic": "",
+                              "vod_play_from": "Cam4", "vod_play_url": "直播源$#"}]}
         vod = {
             "vod_id": id,
             "vod_name": "Cam4直播",
@@ -91,16 +97,15 @@ class Spider(Spider):
             "parse": 0,
             "playUrl": "",
             "url": play_url,
-            "header": self.headers
+            "header": {"User-Agent": self.headers["User-Agent"], "Referer": "https://www.cam4.com/"}
         }
 
     def searchContent(self, key, quick, pg="1"):
-        url = f"{self.base}/directoryCams?directoryJson=true&online=true&url=true&showTag={key}&page={pg}"
-        rsp = self.fetch(url, headers=self.headers)
-        data = rsp.text
+        url = f"{self.base}/directoryCams?directoryJson=true&online=true&url=true&showTag={quote(str(key))}&page={pg}"
         try:
+            data = requests.get(url, headers=self.headers, timeout=8).text
             jRoot = json.loads(data)
-        except:
+        except Exception:
             return {"list": []}
 
         videos = []

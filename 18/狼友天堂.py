@@ -302,7 +302,7 @@ class Spider(_BaseSpider):
         self.rawSite = RAW_SITE
         self.siteUrl = RAW_SITE
         self.HOST = RAW_SITE
-        self.timeout = 20
+        self.timeout = 8
         self.cookie = ""
         self._use_proxy = False
         self._session = None
@@ -312,7 +312,7 @@ class Spider(_BaseSpider):
     # 基础接口
     # --------------------------------------------------------
     def getDependence(self):
-        return ""
+        return []
 
     def getName(self):
         return self.name

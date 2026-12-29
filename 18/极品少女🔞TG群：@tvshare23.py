@@ -94,7 +94,7 @@ class Spider(_BaseSpider):
         self.host = "https://xn--0809-kb2g560h.jpsn47.top/jpsn"
         self.name = "极品少女_JPSN"
         self.ext = ""
-        self.timeout = 15
+        self.timeout = 8
         self.verify = False
         self.proxies = {}
         self.search_fallback = True
@@ -486,7 +486,8 @@ class Spider(_BaseSpider):
             line_labels.append(default_name)
         if not play_lines:
             return {"vod_id": vid, "vod_name": vod_name, "vod_pic": vod_pic,
-                    "vod_content": vod_content, "vod_play_from": "", "vod_play_url": ""}
+                    "vod_content": vod_content, "vod_play_from": default_name,
+                    "vod_play_url": "第1集$%s/index.php/vod/play/id/%s/sid/1/nid/1.html" % (self.host, vid)}
         play_from = "$$$".join(line_labels)
         play_url = "$$$".join(play_lines)
         return {"vod_id": vid, "vod_name": vod_name, "vod_pic": vod_pic,
@@ -518,7 +519,7 @@ class Spider(_BaseSpider):
         url = _fix_url(id, self.host)
         html_text = self._decrypt_page(self._fetch(url))
         play_url = ""
-        headers = dict(self.headers)
+        headers = {"User-Agent": self.headers.get("User-Agent", _UA), "Referer": self.host + "/"}
         m = re.search(r'var\s+player_aaaa\s*=\s*(\{.*?\})\s*</script>', html_text, re.S | re.I)
         if not m:
             m = re.search(r'var\s+player_aaaa\s*=\s*(\{.*?\})', html_text, re.S | re.I)
@@ -527,9 +528,13 @@ class Spider(_BaseSpider):
                 cfg = json.loads(m.group(1))
                 play_url = str(cfg.get("url") or "").strip()
                 enc = int(cfg.get("encrypt") or 0)
-                if enc != 0:
-                    print(f"[{self.name}] 播放地址需解密(encrypt={enc})，暂不解码")
-                    play_url = ""
+                if enc == 1 and play_url:
+                    play_url = unquote(play_url)
+                elif enc == 2 and play_url:
+                    try:
+                        play_url = unquote(base64.b64decode(play_url).decode("utf-8", "ignore"))
+                    except Exception:
+                        play_url = ""
                 from_server = str(cfg.get("from") or "")
                 if from_server:
                     headers["Referer"] = self.host + "/"
@@ -542,7 +547,7 @@ class Spider(_BaseSpider):
             if m2:
                 play_url = m2.group(1)
         if not play_url:
-            return {"parse": 0, "url": "", "header": {}}
+            return {"parse": 1, "url": url, "header": headers}
         return {"parse": 0, "url": play_url, "header": headers}
 
     def localProxy(self, param):

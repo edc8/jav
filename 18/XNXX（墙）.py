@@ -4,6 +4,7 @@
 import re
 from html import unescape
 from urllib.parse import quote
+import requests
 
 try:
     from base.spider import Spider as BaseSpider
@@ -20,7 +21,7 @@ class Spider(BaseSpider):
     def init(self, extend=""):
         self.base = "https://www.xnxx.com"
         self.headers = {
-            "User-Agent": self.net.getUserAgent() if getattr(self, "net", None) else "Mozilla/5.0",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0 Safari/537.36",
             "Referer": self.base + "/",
             "Accept": "text/html,application/xhtml+xml,*/*;q=0.8",
             "Accept-Language": "en-US,en;q=0.9",
@@ -103,7 +104,9 @@ class Spider(BaseSpider):
         html = self._text(self.base + path)
         url = self._play_url(html)
         if not url:
-            return {"parse": 0, "url": "", "msg": "no player url"}
+            return {"parse": 1, "url": self.base + path,
+                    "header": {"User-Agent": self.headers["User-Agent"],
+                               "Referer": self.base + "/"}}
         return {
             "parse": 0,
             "url": url,
@@ -185,26 +188,8 @@ class Spider(BaseSpider):
 
     def _text(self, url):
         try:
-            resp = self.net.req(
-                url,
-                {
-                    "headers": self.headers,
-                    "timeout": 20000,
-                    "callTimeout": 20000,
-                },
-            )
+            r = requests.get(url, headers=self.headers, timeout=8, verify=False)
+            r.encoding = "utf-8"
+            return r.text if r.status_code == 200 else ""
         except Exception:
             return ""
-        if not isinstance(resp, dict) or resp.get("error"):
-            return ""
-        try:
-            if resp.get("code") is not None and int(resp["code"]) >= 400:
-                return ""
-        except Exception:
-            pass
-        content = resp.get("content")
-        if content is None:
-            return ""
-        if isinstance(content, bytes):
-            return content.decode("utf-8", "ignore")
-        return str(content)

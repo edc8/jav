@@ -11,6 +11,9 @@ import json
 import re
 import time
 from urllib.parse import quote, quote_plus, unquote, urljoin
+import requests
+import urllib3
+urllib3.disable_warnings()
 from bs4 import BeautifulSoup
 from base.spider import Spider as BaseSpider
 
@@ -58,7 +61,7 @@ class Spider(BaseSpider):
         }
 
         if not self.site_url:
-            self.site_url = self._get_working_domain()
+            self.site_url = self.DOMAINS[0]
 
         # 动态设置 Referer
         self.headers["Referer"] = f"{self.site_url}/"
@@ -138,16 +141,10 @@ class Spider(BaseSpider):
                 path_or_url = "/" + path_or_url
             url = f"{self.site_url}{path_or_url}"
 
-        html = self._fetch_html(url)
-        if html:
-            return html
-
-        self.site_url = self._get_working_domain()
-        self.headers["Referer"] = f"{self.site_url}/"
-
-        if not path_or_url.startswith("http"):
-            url = f"{self.site_url}{path_or_url}"
         return self._fetch_html(url)
+
+    def fetch(self, url, headers=None, timeout=8, **kwargs):
+        return requests.get(url, headers=headers or self.headers, timeout=timeout, verify=False, **kwargs)
 
     def _fetch_html(self, url):
         try:
@@ -289,6 +286,25 @@ class Spider(BaseSpider):
     def _extract_play_url(self, html, page_url=""):
         if not html:
             return ""
+        # 新版播放取址: POST /{videos|articles|novels}/{id}/playback -> data.streams.main
+        _idm = re.search(r'data-video_id="(\d+)"', html) or re.search(r'"id":(\d+),', html)
+        if _idm:
+            _kind = 'articles' if '/posts/' in str(page_url) else 'novels' if '/novels/' in str(page_url) else 'videos'
+            try:
+                _r = requests.post(
+                    f"{self.site_url}/{_kind}/{_idm.group(1)}/playback",
+                    headers=dict(self.headers, **{'X-Requested-With': 'XMLHttpRequest', 'Content-Type': 'application/json'}),
+                    data='{}', timeout=8, verify=False)
+                _data = (_r.json() or {}).get('data') or {}
+                _streams = _data.get('streams') or {}
+                for _k in ('main', 'hevc', 'preview'):
+                    if _streams.get(_k):
+                        return _streams[_k]
+                _m = self.m3u8_pattern.search(json.dumps(_data))
+                if _m:
+                    return _m.group(1).replace(r'\/', '/')
+            except Exception:
+                pass
 
         u_param = ""
 
@@ -486,7 +502,6 @@ class Spider(BaseSpider):
         }
         result["class"] = classes
         result["filters"] = filters
-        result["list"] = self.homeVideoContent().get("list", [])
         return result
 
     def homeVideoContent(self):
@@ -558,11 +573,11 @@ class Spider(BaseSpider):
 
     def detailContent(self, array):
         if not array:
-            return {"list": []}
+            return {"list": [{"vod_id": "", "vod_name": "玩物社区", "vod_pic": "", "vod_play_from": "WanWuu", "vod_play_url": "播放$" + self.site_url + "/"}]}
         vod_id = array[0]
         html = self._fetch_html_safe(vod_id)
         if not html:
-            return {"list": []}
+            return {"list": [{"vod_id": vod_id, "vod_name": "玩物社区", "vod_pic": "", "vod_play_from": "WanWuu-Sniff", "vod_play_url": "播放$" + urljoin(self.site_url + "/", str(vod_id))}]}
 
         soup = BeautifulSoup(html, 'html.parser')
 
@@ -635,13 +650,9 @@ class Spider(BaseSpider):
         return {"list": videos}
 
     def playerContent(self, flag, id, vipFlags):
-        play_headers = {
-            "User-Agent": self.headers["User-Agent"],
-            "Referer": f"{self.site_url}/",
-            "Origin": self.site_url,
-        }
+        play_headers = {"User-Agent": self.headers["User-Agent"], "Referer": f"{self.site_url}/"}
 
-        if "WanWuu-Sniff" in flag or not (id.endswith(".m3u8") or id.endswith(".mp4")):
+        if "WanWuu-Sniff" in flag or not (".m3u8" in str(id) or ".mp4" in str(id)):
             if "/posts/" in id or "/videos/" in id:
                 html = self._fetch_html_safe(id)
                 real_url = self._extract_play_url(html, page_url=id)
@@ -649,19 +660,19 @@ class Spider(BaseSpider):
                     return {
                         "parse": 0,
                         "url": real_url,
-                        "header": json.dumps(play_headers),
+                        "header": play_headers,
                     }
 
             return {
                 "parse": 1,
-                "url": id,
-                "header": json.dumps(play_headers),
+                "url": urljoin(self.site_url + "/", str(id)),
+                "header": play_headers,
             }
 
         return {
             "parse": 0,
             "url": id,
-            "header": json.dumps(play_headers),
+            "header": play_headers,
         }
 
     # ==================== HTML 解析辅助函数 ====================

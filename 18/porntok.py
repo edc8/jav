@@ -30,6 +30,8 @@ def format_remarks(brand="自建影视", meta=""):
     return brand
 
 class Spider(SpiderBase):
+    def getDependence(self):
+        return []
     def __init__(self):
         super(Spider, self).__init__()
         self.siteUrl = "https://porntok.io"
@@ -112,7 +114,7 @@ class Spider(SpiderBase):
         for attempt in range(2):
             try:
                 req = urllib.request.Request(target_url, headers=headers)
-                with self.opener.open(req, timeout=10) as resp:
+                with self.opener.open(req, timeout=8) as resp:
                     code = resp.getcode()
                     final_url = resp.geturl()
                     raw = resp.read()
@@ -258,7 +260,7 @@ class Spider(SpiderBase):
             preloaded_stream.append(selected_video)
         preloaded_stream.extend(remaining_cur_page)
 
-        for next_p in range(page_num + 1, page_num + 5):
+        for next_p in range(page_num + 1, page_num + 2):
             nxt_list = self._fetch_videos(cat_slug, next_p)
             if not nxt_list:
                 break

@@ -93,7 +93,14 @@ def _pinned_getaddrinfo(host, port, family=0, type=0, proto=0, flags=0):
             return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (ip, port))]
     return _orig_getaddrinfo(host, port, family, type, proto, flags)
 
-socket.getaddrinfo = _pinned_getaddrinfo
+# DoH钉IP默认关闭(云端/壳内易卡死);extend传{"doh":true}才开启
+_DOH_ON = [False]
+_orig_pinned = _pinned_getaddrinfo
+def _maybe_pinned(host, port, family=0, type=0, proto=0, flags=0):
+    if _DOH_ON[0]:
+        return _orig_pinned(host, port, family, type, proto, flags)
+    return _orig_getaddrinfo(host, port, family, type, proto, flags)
+socket.getaddrinfo = _maybe_pinned
 
 class _AESCBC:
     @staticmethod
@@ -153,7 +160,7 @@ class Spider(BaseSpider):
         self.device_id = self.session_id
         self.token = ""
         self.headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36", "Accept": "*/*", "Origin": self.host, "Referer": self.host + "/home", "Content-Type": "application/octet-stream"}
-        self.media_header = {"User-Agent": self.headers["User-Agent"], "Referer": self.host + "/home", "Origin": self.host}
+        self.media_header = {"User-Agent": self.headers["User-Agent"], "Referer": self.host + "/home"}
         self.session = requests.Session()
         self.session.headers.update(self.headers)
         self.class_cache = None
@@ -169,6 +176,8 @@ class Spider(BaseSpider):
                 self.headers["Origin"] = self.host
                 self.headers["Referer"] = self.host + "/home"
                 self.session.headers.update(self.headers)
+                if cfg.get("doh"):
+                    _DOH_ON[0] = True
                 fb = cfg.get("fallback")
                 if isinstance(fb, dict):
                     _FALLBACK_IPS.update({str(k): str(v) for k, v in fb.items()})
@@ -189,9 +198,13 @@ class Spider(BaseSpider):
         return url
 
     def homeContent(self, filter):
-        data = self._api("/drama/list", {"page": "1", "page_size": "18"})
         classes = self._classes()
-        return {"class": classes, "filters": self._filters(classes), "list": [self._vod(x) for x in self._list(data)], "parse": 0, "jx": 0}
+        common = [{"key": "order", "name": "排序", "value": [{"n": "默认", "v": ""}, {"n": "最新", "v": "new"}, {"n": "最热", "v": "hot"}]}]
+        return {"class": classes, "filters": {c["type_id"]: common for c in classes}, "list": [], "parse": 0, "jx": 0}
+
+    def homeVideoContent(self):
+        data = self._api("/drama/list", {"page": "1", "page_size": "18"})
+        return {"list": [self._vod(x) for x in self._list(data)]}
 
     def categoryContent(self, tid, pg, filter, extend):
         extend = extend or {}
@@ -222,7 +235,7 @@ class Spider(BaseSpider):
         obj = self._api("/drama/detail", {"id": vid})
         data = obj.get("data", obj) if isinstance(obj, dict) else {}
         if not isinstance(data, dict):
-            return {"list": []}
+            data = {}
         data = self._unlock(data)
         vod_id = self._sid(data.get("id") or data.get("drama_id") or vid)
         name = data.get("name") or data.get("title") or data.get("t") or vod_id
@@ -255,18 +268,11 @@ class Spider(BaseSpider):
         else:
             vid, seq = self._split(s)
         if not vid:
-            return {"parse": 0, "playUrl": "", "url": s, "jx": 0, "header": json.dumps(self.media_header)}
+            return {"parse": 1, "playUrl": "", "url": self.host, "jx": 0, "header": dict(self.media_header)}
         obj = self._api("/drama/play", {"id": vid, "seq": str(seq)}, True)
         data = obj.get("data", {}) if isinstance(obj, dict) else {}
         url = data.get("m3u8") or data.get("url") or self._hls(vid, seq)
-        try:
-            text = self._media_get(url).content.decode("utf-8", "ignore")
-            if "#EXTM3U" in text:
-                import base64
-                return {"parse": 0, "playUrl": "", "url": "data:application/vnd.apple.mpegurl;base64," + base64.b64encode(text.encode("utf-8")).decode("ascii"), "jx": 0, "header": ""}
-        except Exception:
-            pass
-        return {"parse": 0, "playUrl": "", "url": self._proxy_url("m3u8", url), "jx": 0, "header": json.dumps(self.media_header)}
+        return {"parse": 0, "playUrl": "", "url": url, "jx": 0, "header": dict(self.media_header)}
 
     def localProxy(self, param):
         p = self._param(param)
@@ -325,7 +331,7 @@ class Spider(BaseSpider):
 
     def _media_get(self, url):
         last = None
-        for _ in range(3):
+        for _ in range(1):
             try:
                 r = self.session.get(url, headers=self.media_header, timeout=8, verify=False)
                 r.raise_for_status()

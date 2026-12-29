@@ -335,14 +335,14 @@ class Spider(BaseSpider):
 
     def playerContent(self, flag, id, vipFlags):
         if self.isVideoFormat(id):
-            return {"parse": 0, "url": id, "header": json.dumps(self.headers)}
+            return {"parse": 0, "url": id, "header": json.dumps({"User-Agent": self.headers["User-Agent"], "Referer": self.host + "/"})}
 
         if not id.startswith("http"):
             id = urljoin(self.host, id)
 
         text = self._fetch(id)
         if not text:
-            return {"parse": 0, "url": id, "header": json.dumps(self.headers)}
+            return {"parse": 0, "url": id, "header": json.dumps({"User-Agent": self.headers["User-Agent"], "Referer": self.host + "/"})}
 
         for pat_name, pat in [("player_data", r'player_data\s*=\s*(\{.*?\})'), ("player_aaaa", r'var\s+player_aaaa\s*=\s*(\{.*?\})')]:
             m = re.search(pat, text, re.DOTALL)
@@ -357,13 +357,13 @@ class Spider(BaseSpider):
                         except:
                             pass
                     if url:
-                        return {"parse": 0, "url": url, "header": json.dumps(self.headers)}
+                        return {"parse": 0, "url": url, "header": json.dumps({"User-Agent": self.headers["User-Agent"], "Referer": self.host + "/"})}
                 except:
                     pass
 
         m = re.search(r'var\s+now\s*=\s*["\']([^"\']+)["\']', text)
         if m:
-            return {"parse": 0, "url": m.group(1), "header": json.dumps(self.headers)}
+            return {"parse": 0, "url": m.group(1), "header": json.dumps({"User-Agent": self.headers["User-Agent"], "Referer": self.host + "/"})}
 
         m = re.search(r'<iframe[^>]+src=["\']([^"\']+)["\']', text)
         if m:
@@ -372,16 +372,16 @@ class Spider(BaseSpider):
                 src = "https:" + src
             elif src.startswith("/"):
                 src = urljoin(self.host, src)
-            return {"parse": 1, "url": src, "header": json.dumps(self.headers)}
+            return {"parse": 1, "url": src, "header": json.dumps({"User-Agent": self.headers["User-Agent"], "Referer": self.host + "/"})}
 
         m = re.search(r'(https?://[^\s"\'<>]+\.(?:m3u8|mp4|flv)[^\s"\'<>]*)', text)
         if m:
-            return {"parse": 0, "url": m.group(1), "header": json.dumps(self.headers)}
+            return {"parse": 0, "url": m.group(1), "header": json.dumps({"User-Agent": self.headers["User-Agent"], "Referer": self.host + "/"})}
 
         if "eval(" in text:
-            return {"parse": 1, "url": id, "header": json.dumps(self.headers)}
+            return {"parse": 1, "url": id, "header": json.dumps({"User-Agent": self.headers["User-Agent"], "Referer": self.host + "/"})}
 
-        return {"parse": 0, "url": id, "header": json.dumps(self.headers)}
+        return {"parse": 0, "url": id, "header": json.dumps({"User-Agent": self.headers["User-Agent"], "Referer": self.host + "/"})}
 
     def searchContent(self, key, quick, pg="1"):
         result = {"list": [], "page": int(pg), "pagecount": 1, "limit": 24, "total": 0}

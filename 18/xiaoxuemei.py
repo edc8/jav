@@ -351,9 +351,9 @@ class Spider(BaseSpider):
     def searchContent(self, key, quick, pg=1):
         pg = int(pg)
         if pg == 1:
-            url = f"{self.host}/label/search/?wd={quote(key)}"
+            url = f"{self.host}/s/?wd={quote(key)}"
         else:
-            url = f"{self.host}/label/search/?wd={quote(key)}&page={pg}"
+            url = f"{self.host}/s/page/{pg}/wd/{quote(key)}/"
         res = self.fetch(url, headers={'Referer': self.host})
         if not res:
             return {"list": [], "page": pg, "pagecount": 1, "limit": 24, "total": 0}
@@ -391,7 +391,7 @@ class Spider(BaseSpider):
         res = self.fetch(play_url, headers={'Referer': self.host}, timeout=8)
         if not res:
             print("[playerContent] 播放页请求失败")
-            return {"parse": 1, "url": play_url}
+            return {"parse": 1, "url": play_url, "header": {"User-Agent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36", "Referer": self.host + "/"}}
 
         html = res.text
         m3u8_url = None
@@ -457,7 +457,7 @@ class Spider(BaseSpider):
 
         if not m3u8_url:
             print(f"[解析失败] 未找到 m3u8，返回壳解析: {play_url}")
-            return {"parse": 1, "url": play_url}
+            return {"parse": 1, "url": play_url, "header": {"User-Agent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36", "Referer": self.host + "/"}}
 
         m3u8_url = self._sanitize_m3u8_url(m3u8_url)
         if m3u8_url.startswith('//'):
@@ -467,18 +467,10 @@ class Spider(BaseSpider):
 
         print(f"[解析成功] 最终 m3u8: {m3u8_url}")
         media_header = {
-            "User-Agent": self.session.headers['User-Agent'],
+            "User-Agent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
             "Referer": play_url,
-            "Origin": self.host
         }
-        proxy_url = self._proxy_m3u8_url(m3u8_url, play_url)
-        print(f"[解析成功] 代理URL: {proxy_url}")
-        return {
-            "parse": 0,
-            "playUrl": "",
-            "url": proxy_url,
-            "header": json.dumps(media_header, ensure_ascii=False)
-        }
+        return {"parse": 0, "url": m3u8_url, "header": media_header}
 
     def _extract_player_config(self, html):
         try:

@@ -1,11 +1,12 @@
 # coding: utf-8
 # 水兰亭 - TVBox/FongMi 爬虫源
-# 站点: https://eij.slt8.boats/slt/
+# 站点: https://vlxp.rilanshui.yachts/ (旧 eij.slt8.boats 跳转至此, 2026-12-29探站)
 # 类型: 成人影视聚合站
 
 import re
 import urllib.parse
 import json
+import requests
 from urllib.parse import quote, urljoin, urlparse
 
 from base.spider import Spider as BaseSpider
@@ -13,8 +14,8 @@ from base.spider import Spider as BaseSpider
 class Spider(BaseSpider):
     def __init__(self):
         # 注意：host不需要包含/slt/，因为视频ID直接跟在域名后面
-        self.host = "https://eij.slt8.boats/"
-        self.user_agent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+        self.host = "https://vlxp.rilanshui.yachts/"
+        self.user_agent = "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
         self.headers = {
             "User-Agent": self.user_agent,
             "Referer": self.host + "/",
@@ -23,20 +24,25 @@ class Spider(BaseSpider):
         
         # 分类列表
         self.classes = [
-            {"type_id": "20", "type_name": "自拍偷拍"},
-            {"type_id": "21", "type_name": "巨乳波霸"},
-            {"type_id": "22", "type_name": "强奸乱伦"},
-            {"type_id": "23", "type_name": "人妻熟女"},
-            {"type_id": "24", "type_name": "制服丝袜"},
-            {"type_id": "25", "type_name": "花季少女"},
-            {"type_id": "26", "type_name": "无码露毛"},
-            {"type_id": "27", "type_name": "群P多人"},
-            {"type_id": "28", "type_name": "人兽人妖"},
-            {"type_id": "29", "type_name": "男同女同"},
-            {"type_id": "30", "type_name": "韩日专区"},
-            {"type_id": "31", "type_name": "欧美色情"},
-            {"type_id": "32", "type_name": "成人动漫"},
-            {"type_id": "33", "type_name": "三级剧情"},
+            {"type_id": "20", "type_name": "国产实拍"},
+            {"type_id": "21", "type_name": "国产传媒"},
+            {"type_id": "22", "type_name": "黑料吃瓜"},
+            {"type_id": "23", "type_name": "精品探花"},
+            {"type_id": "24", "type_name": "福利主播"},
+            {"type_id": "25", "type_name": "中文字幕"},
+            {"type_id": "26", "type_name": "日韩无码"},
+            {"type_id": "27", "type_name": "精选有码"},
+            {"type_id": "28", "type_name": "丝袜诱惑"},
+            {"type_id": "29", "type_name": "少妇熟女"},
+            {"type_id": "30", "type_name": "童颜巨乳"},
+            {"type_id": "31", "type_name": "侵犯乱伦"},
+            {"type_id": "32", "type_name": "群交口爆"},
+            {"type_id": "33", "type_name": "暗黑调教"},
+            {"type_id": "34", "type_name": "欧美风情"},
+            {"type_id": "35", "type_name": "激情动漫"},
+            {"type_id": "36", "type_name": "三级伦理"},
+            {"type_id": "37", "type_name": "热门短剧"},
+            {"type_id": "38", "type_name": "原创AI短剧"}
         ]
         self.filters = {}
 
@@ -63,18 +69,8 @@ class Spider(BaseSpider):
         return self.homeContent(filter)
 
     def homeVideoContent(self):
-        """首页推荐 - 使用分类数据作为推荐"""
-        # 尝试从首页获取
-        html = self._fetch(self.host)
-        items = self._parse_video_list(html)
-        
-        # 如果首页没有数据，从第一个分类获取
-        if not items:
-            # 使用分类20（自拍偷拍）的第一页作为推荐
-            result = self.categoryContent("20", "1", False, "")
-            items = result.get("list", [])
-        
-        return {"list": items[:20]}
+        result = self.categoryContent("20", "1", False, "")
+        return {"list": result.get("list", [])[:20]}
 
     def categoryContent(self, tid, pg, filter=False, extend=""):
         """分类列表"""
@@ -88,17 +84,8 @@ class Spider(BaseSpider):
         
         html = self._fetch(url)
         
-        # 如果分类页返回404，尝试使用首页数据兜底
-        if not html or "404" in html or len(html) < 100:
-            home_html = self._fetch(self.host)
-            items = self._parse_video_list(home_html)
-            return {
-                "list": items[:20],
-                "page": page,
-                "pagecount": 10,
-                "limit": 20,
-                "total": 200
-            }
+        if not html or len(html) < 100:
+            return {"list": [], "page": page, "pagecount": page, "limit": 0, "total": 0}
         
         items = self._parse_video_list(html)
         pagecount = self._parse_page_count(html) if html else 1
@@ -123,7 +110,9 @@ class Spider(BaseSpider):
         html = self._fetch(url)
         
         if not html or len(html) < 100:
-            return {"list": []}
+            return {"list": [{"vod_id": vid, "vod_name": "视频%s" % vid, "vod_pic": "",
+                              "vod_play_from": "水兰亭",
+                              "vod_play_url": "播放$%svodplay/%s/1/1.html" % (self.host, vid)}]}
         
         # 提取信息
         title = self._extract_title(html)
@@ -154,7 +143,7 @@ class Spider(BaseSpider):
             "vod_content": desc or "",
             "vod_remarks": publish_date or "",
             "vod_play_from": "水兰亭",
-            "vod_play_url": f"播放${play_url}" if play_url else ""
+            "vod_play_url": f"播放${play_url}" if play_url else f"播放${self.host}vodplay/{vid}/1/1.html"
         }
         
         # 如果有播放地址但未正确设置，确保格式正确
@@ -197,12 +186,10 @@ class Spider(BaseSpider):
             html = self._fetch(url)
             m3u8_url = self._extract_play_url(html) if html else ""
         
-        if m3u8_url:
-            # 使用代理URL，让localProxy处理广告过滤
-            proxy_url = self._m3u8_proxy_url(m3u8_url)
+        if m3u8_url and (".m3u8" in m3u8_url or ".mp4" in m3u8_url):
             return {
                 "parse": 0,
-                "url": proxy_url,
+                "url": m3u8_url,
                 "header": {
                     "User-Agent": self.user_agent,
                     "Referer": self.host
@@ -212,7 +199,7 @@ class Spider(BaseSpider):
         # 降级
         return {
             "parse": 1, 
-            "url": f"{self.host}{vid}.html" if vid else "",
+            "url": f"{self.host}vodplay/{vid}/1/1.html" if str(vid).isdigit() else (vid or self.host),
             "header": {
                 "User-Agent": self.user_agent,
                 "Referer": self.host
@@ -258,7 +245,7 @@ class Spider(BaseSpider):
                 return [400, "text/plain", b"invalid url"]
             
             # 获取m3u8内容
-            resp = self.fetch(target, headers=self.headers, timeout=8)
+            resp = requests.get(target, headers={"User-Agent": self.user_agent, "Referer": self.host}, timeout=8, verify=False)
             if not resp:
                 return [502, "text/plain", b"fetch failed"]
             
@@ -293,10 +280,7 @@ class Spider(BaseSpider):
     def _filter_m3u8(self, url):
         """获取并过滤单个m3u8"""
         try:
-            resp = self.fetch(url, headers={
-                "User-Agent": self.user_agent,
-                "Referer": self.host
-            }, timeout=8)
+            resp = requests.get(url, headers={"User-Agent": self.user_agent, "Referer": self.host}, timeout=8, verify=False)
             if resp and resp.text:
                 return self._filter_m3u8_content(resp.text, url)
         except:
@@ -533,27 +517,16 @@ class Spider(BaseSpider):
     # ============================================================
 
     def _fetch(self, url):
-        """发送请求"""
         try:
-            headers = {
-                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-                "Referer": "https://eij.slt8.boats/slt/",
-                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,image/apng,*/*;q=0.8",
-                "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
-                "Accept-Encoding": "gzip, deflate, br",
-                "Connection": "keep-alive",
-                "Cache-Control": "max-age=0",
-                "Sec-Ch-Ua": '"Not_A Brand";v="8", "Chromium";v="120", "Google Chrome";v="120"',
-                "Sec-Ch-Ua-Mobile": "?0",
-                "Sec-Ch-Ua-Platform": '"Windows"',
-                "Upgrade-Insecure-Requests": "1",
-            }
-            resp = self.fetch(url, headers=headers, timeout=8)
-            if resp and hasattr(resp, "text"):
-                return resp.text
-            return ""
-        except Exception as e:
-            self.log({"action": "fetch_error", "url": url, "error": str(e)})
+            sess = getattr(self, "_sess", None) or requests.Session()
+            self._sess = sess
+            r = sess.get(url, headers={"User-Agent": self.user_agent, "Referer": self.host}, timeout=8, verify=False)
+            if r.status_code == 429:
+                import time as _t; _t.sleep(1.5)
+                r = sess.get(url, headers={"User-Agent": self.user_agent, "Referer": self.host}, timeout=8, verify=False)
+            r.encoding = "utf-8"
+            return r.text if r.status_code == 200 else ""
+        except Exception:
             return ""
 
     def _parse_video_list(self, html):

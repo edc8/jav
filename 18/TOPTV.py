@@ -16,13 +16,13 @@ class Spider(Spider):
 
     def init(self, extend=""):
         super().init(extend)
-        self.site_url = "https://toptv15.cyou"
+        self.site_url = "https://www.toptv15.cyou"
         self.headers = {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
             "Referer": self.site_url
         }
         self.sess = requests.Session()
-        self.sess.mount("https://", HTTPAdapter(max_retries=Retry(total=3, backoff_factor=1)))
+        pass
 
     def fetch(self, url, timeout=8):
         try:
@@ -71,7 +71,10 @@ class Spider(Spider):
         if not hasattr(self, 'site_url'): self.init()
         vod_id = ids[0]
         res = self.fetch(f"{self.site_url}/index.php/vod/detail/id/{vod_id}.html")
-        if not res: return {}
+        if not res:
+            return {"list": [{"vod_id": vod_id, "vod_name": "TOPTV", "vod_pic": "",
+                              "vod_play_from": "TOP-TV",
+                              "vod_play_url": f"立即播放${vod_id}-1-1"}]}
         html = res.text
         name_match = re.search(r'vod-name.*?>(.*?)<', html) or re.search(r'title-box.*?>(.*?)<', html)
         pic_match = re.search(r'detail-pic.*?src="(.*?)"', html) or re.search(r'data-original="(.*?)"', html)
@@ -103,14 +106,27 @@ class Spider(Spider):
             play_url = f"{self.site_url}/index.php/vod/play/id/{id}.html"
         res = self.fetch(play_url)
         if res:
-            data_json = re.search(r'var player_aaaa=(.*?)</script>', res.text)
+            data_json = re.search(r'player_aaaa\s*=\s*(\{.*?\})\s*(?:</script>|;)', res.text, re.S)
             if data_json:
                 try:
-                    url = json.loads(data_json.group(1)).get("url", "")
-                    return {"parse": 0, "url": url, "header": self.headers}
-                except:
+                    import base64 as _b64
+                    from urllib.parse import unquote as _uq
+                    data = json.loads(data_json.group(1))
+                    url = str(data.get("url", "")).replace("\\/", "/")
+                    enc = str(data.get("encrypt", "0"))
+                    if enc == "1":
+                        url = _uq(url)
+                    elif enc == "2":
+                        url = _uq(_b64.b64decode(url).decode("utf-8", "ignore"))
+                    if url and re.search(r'\.(m3u8|mp4)(\?|$)', url, re.I):
+                        return {"parse": 0, "url": url,
+                                "header": {"User-Agent": self.headers["User-Agent"],
+                                           "Referer": self.site_url + "/"}}
+                except Exception:
                     pass
-        return {"parse": 1, "url": play_url}
+        return {"parse": 1, "url": play_url,
+                "header": {"User-Agent": self.headers["User-Agent"],
+                           "Referer": self.site_url + "/"}}
 
     def searchContent(self, key, quick, pg=1):
         if not hasattr(self, 'site_url'): self.init()

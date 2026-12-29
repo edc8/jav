@@ -103,7 +103,7 @@ class Spider(BaseSpider):
     def playerContent(self,flag,id,vipFlags):
         pid=str(id)
         url=pid if pid.startswith('http') else self._url('/v/'+pid.strip('/').split('/')[-1]+'/')
-        if self.isVideoFormat(url): return {'parse':0,'playUrl':'','url':url,'header':self.headers}
+        if self.isVideoFormat(url): return {'parse':0,'playUrl':'','url':url,'header':{'User-Agent':self.headers['User-Agent'],'Referer':self.host+'/'} }
         html=self._get(url)
         m=re.search(r'player_aaaa\s*=\s*(\{.*?\})\s*<',html,re.I|re.S) or re.search(r'player_aaaa\s*=\s*(\{.*?\})',html,re.I|re.S)
         play=''
@@ -114,7 +114,7 @@ class Spider(BaseSpider):
                 mm=re.search(r'["\']url["\']\s*:\s*["\']([^"\']+)["\']',m.group(1));play=mm.group(1).replace('\\/','/') if mm else ''
         if not play:
             mm=re.search(r'(https?:\\?/\\?/[^"\']+?\.(?:m3u8|mp4)[^"\']*)',html,re.I);play=mm.group(1).replace('\\/','/') if mm else url
-        return {'parse':0 if self.isVideoFormat(play) else 1,'playUrl':'','url':play,'header':self.headers}
+        return {'parse':0 if self.isVideoFormat(play) else 1,'playUrl':'','url':play,'header':{'User-Agent':self.headers['User-Agent'],'Referer':self.host+'/'} }
 
     def localProxy(self,param):
         return [404,'text/plain','']

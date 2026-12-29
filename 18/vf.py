@@ -20,7 +20,7 @@ class Spider(Spider):
         self.session = requests.Session()
         self.headers = {
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-            'Referer': self.host, 'Origin': self.host, 'Connection': 'keep-alive'
+            'Referer': self.host
         }
         self.session.headers.update(self.headers)
         
@@ -76,8 +76,8 @@ class Spider(Spider):
     def _resolve_myvidplay(self, url):
         try:
             embed = url.replace("/d/", "/e/")
-            for d in ['d000d.com', 'doood.com']: 
-                if d in embed: embed = embed.replace(d, 'myvidplay.com')
+            for d in ['d000d.com', 'doood.com', 'myvidplay.com']:
+                if d in embed: embed = embed.replace(d, 'playmogo.com')
             
             host = f"{urlparse(embed).scheme}://{urlparse(embed).netloc}"
             h_req = {"User-Agent": self.headers['User-Agent'], "Referer": self.host}
@@ -94,9 +94,9 @@ class Spider(Spider):
             rnd = ''.join(random.choices(string.ascii_letters + string.digits, k=10))
             return {
                 'parse': 0, 'url': f"{prefix}{rnd}?token={token}",
-                'header': {'User-Agent': self.headers['User-Agent'], 'Referer': f"{host}/", 'Connection': 'keep-alive'}
+                'header': {'User-Agent': self.headers['User-Agent'], 'Referer': f"{host}/"}
             }
-        except: return {'parse': 1, 'url': url, 'header': self.headers}
+        except: return {'parse': 1, 'url': url, 'header': {'User-Agent': self.headers['User-Agent'], 'Referer': self.host + '/'}}
 
     def homeContent(self, filter):
         classes = [
@@ -166,7 +166,9 @@ class Spider(Spider):
         }
 
     def detailContent(self, ids):
-        if not (soup := self._fetch(ids[0])): return {'list': []}
+        if not (soup := self._fetch(ids[0])):
+            return {'list': [{'vod_id': ids[0], 'vod_name': '复古片', 'vod_pic': '',
+                              'vod_play_from': '文艺复兴', 'vod_play_url': 'HD$' + str(ids[0])}]}
         
         meta_img = soup.find('meta', property='og:image')
         meta_desc = soup.find('meta', property='og:description')
@@ -190,6 +192,6 @@ class Spider(Spider):
     def playerContent(self, flag, id, vipFlags):
         if flag == 'myvidplay' or any(x in id for x in ['myvidplay', 'd000d', 'doood']):
             return self._resolve_myvidplay(id)
-        return {'parse': 1, 'url': id, 'header': self.headers}
+        return {'parse': 1, 'url': id, 'header': {'User-Agent': self.headers['User-Agent'], 'Referer': self.host + '/'}}
 
     def localProxy(self, params): pass

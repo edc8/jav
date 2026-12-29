@@ -15,6 +15,9 @@ import http.cookiejar
 import gzip
 import zlib
 import ssl
+import requests
+import urllib3
+urllib3.disable_warnings()
 
 try:
     from base.spider import Spider as SpiderBase
@@ -30,8 +33,8 @@ class Spider(SpiderBase):
     def __init__(self):
         super(Spider, self).__init__()
         self.siteUrl = "https://57duanju.org"
-        self.cgUrl = "https://57cg4.com"
-        self.imgReferer = "https://57cg4.com/"
+        self.cgUrl = "https://57cg9.com"
+        self.imgReferer = "https://57cg9.com/"
         self.tgGroup = "https://t.me/tvshare23"
         self.brandActor = "🦋 TG群: @tvshare23"
         self.brandDirector = "🦋 蝴蝶影视"
@@ -75,42 +78,22 @@ class Spider(SpiderBase):
             target_url = "https:" + target_url
         elif target_url.startswith("/"):
             target_url = self.siteUrl + target_url
-
-        headers = {
-            "User-Agent": self._ua,
-            "Referer": referer if referer else self.imgReferer,
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
-            "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
-            "Accept-Encoding": "gzip, deflate",
-            "Connection": "keep-alive"
-        }
-
-        for attempt in range(2):
-            try:
-                req = urllib.request.Request(target_url, headers=headers)
-                with self.opener.open(req, timeout=8) as resp:
-                    code = resp.getcode()
-                    final_url = resp.geturl()
-                    raw = resp.read()
-                    enc = getattr(resp, "headers", {}).get("Content-Encoding", "")
-                    if raw.startswith(b"\x1f\x8b") or enc == "gzip":
-                        raw = gzip.decompress(raw)
-                    elif enc == "deflate":
-                        try:
-                            raw = zlib.decompress(raw)
-                        except Exception:
-                            raw = zlib.decompress(raw, -zlib.MAX_WBITS)
-                    try:
-                        text = raw.decode("utf-8")
-                    except Exception:
-                        text = raw.decode("latin1", errors="ignore")
-                    return {"code": code, "text": text, "bytes": raw, "err": "", "final_url": final_url}
-            except Exception as e:
-                if attempt == 0:
-                    continue
+        headers = {"User-Agent": self._ua, "Referer": referer if referer else self.imgReferer}
+        # 站点慢速滴流:流式读,超时也保留已收到的部分(卡片在页面前部)
+        raw = b""
+        code = 0
+        final_url = target_url
+        try:
+            with requests.get(target_url, headers=headers, timeout=8, verify=False, stream=True) as resp:
+                code = resp.status_code
+                final_url = resp.url
+                for chunk in resp.iter_content(8192):
+                    if chunk:
+                        raw += chunk
+        except Exception as e:
+            if not raw:
                 return {"code": -1, "text": "", "bytes": b"", "err": str(e), "final_url": target_url}
-
-        return {"code": -1, "text": "", "bytes": b"", "err": "timeout", "final_url": target_url}
+        return {"code": code or 200, "text": raw.decode("utf-8", errors="ignore"), "bytes": raw, "err": "", "final_url": final_url}
 
     def _wrap_pic(self, pic_url):
         if not pic_url:
@@ -165,7 +148,15 @@ class Spider(SpiderBase):
         res = self.categoryContent("cat_aichengduanju", 1, False, {})
         return {"list": res.get("list", [])[:12]}
 
-    def _parse_card_list(self, html_text):
+    def _parse_card_list(self, html_text, prefix="d"):
+        # ld+json ItemList 在 head,慢速滴流时先到;封面从卡片补
+        ld_items = []
+        ld_seen = set()
+        for _m in re.finditer(r'"url":"https?://[^"]*/events/(\d+)/","name":"([^"]+)"', html_text or ''):
+            if _m.group(1) in ld_seen:
+                continue
+            ld_seen.add(_m.group(1))
+            ld_items.append((_m.group(1), _m.group(2)))
         vod_list = []
         seen_ids = set()
 
@@ -198,13 +189,18 @@ class Spider(SpiderBase):
             final_pic = self._wrap_pic(pic)
 
             vod_list.append({
-                "vod_id": event_id,
+                "vod_id": "%s:%s" % (prefix, event_id),
                 "vod_name": name,
                 "vod_pic": final_pic,
                 "vod_remarks": "蝴蝶影视",
                 "style": {"type": "rect", "ratio": 1.78}
             })
 
+        if len(ld_items) >= 5:
+            pic_by_id = {v["vod_id"].split(":", 1)[-1]: v["vod_pic"] for v in vod_list}
+            return [{"vod_id": "%s:%s" % (prefix, _id), "vod_name": _name,
+                     "vod_pic": pic_by_id.get(_id, ""), "vod_remarks": "蝴蝶影视",
+                     "style": {"type": "rect", "ratio": 1.78}} for _id, _name in ld_items]
         return vod_list
 
     def categoryContent(self, tid, pg, filter, extend):
@@ -232,7 +228,7 @@ class Spider(SpiderBase):
 
         res = self._fetch(target_url)
         html_text = res.get("text", "")
-        vod_list = self._parse_card_list(html_text)
+        vod_list = self._parse_card_list(html_text, "d" if base == self.siteUrl else "c")
 
         return {
             "page": page,
@@ -243,16 +239,18 @@ class Spider(SpiderBase):
         }
 
     def detailContent(self, ids):
-        raw_id = ids[0] if isinstance(ids, (list, tuple)) else str(ids)
-        event_id = raw_id.strip("/")
-        
-        target_url = "%s/events/%s/" % (self.cgUrl, event_id)
-        res = self._fetch(target_url)
-        detail_html = res.get("text", "")
-        if not detail_html or len(detail_html) < 500:
-            target_url = "%s/events/%s/" % (self.siteUrl, event_id)
-            res = self._fetch(target_url)
+        raw_id = str(ids[0] if isinstance(ids, (list, tuple)) else ids)
+        prefix, _, event_id = raw_id.partition(":")
+        if not event_id:
+            prefix, event_id = "", prefix
+        event_id = event_id.strip("/")
+        bases = [self.cgUrl] if prefix == "c" else [self.siteUrl] if prefix == "d" else [self.siteUrl, self.cgUrl]
+        detail_html = ""
+        for base in bases:
+            res = self._fetch("%s/events/%s/" % (base, event_id))
             detail_html = res.get("text", "")
+            if detail_html and len(detail_html) >= 500:
+                break
 
         title = "AI短剧/热点 %s" % event_id
         cover = ""
@@ -326,11 +324,11 @@ class Spider(SpiderBase):
             "本贴为您解析到【%d】个现场视频片段，点击下方片段即可起播！\n\n%s"
         ) % (self.tgGroup, len(episodes), desc)
 
-        play_url = "#".join(episodes) if episodes else ("无可用视频流$http://127.0.0.1")
+        play_url = "#".join(episodes) if episodes else ("正片$%s/events/%s/" % (self.cgUrl if prefix == "c" else self.siteUrl, event_id))
 
         return {
             "list": [{
-                "vod_id": event_id,
+                "vod_id": raw_id,
                 "vod_name": title,
                 "vod_pic": self._wrap_pic(cover),
                 "vod_actor": self.brandActor,
@@ -344,11 +342,7 @@ class Spider(SpiderBase):
 
     def playerContent(self, flag, id, vipFlags):
         raw_url = str(id).strip()
-        headers = {
-            "User-Agent": self._ua,
-            "Referer": self.imgReferer,
-            "Origin": self.imgReferer.rstrip("/")
-        }
+        headers = {"User-Agent": self._ua, "Referer": self.siteUrl + "/"}
 
         return {
             "parse": 0,

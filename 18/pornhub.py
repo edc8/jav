@@ -44,13 +44,13 @@
 #   · 「HLS·直连」走原始 phncdn 地址，盒子自己能出网时最快最稳。
 
 RELAY = "https://hex0.cc.cd"
-HOSTS = ["https://www.pornhub.com", "https://cn.pornhub.com"]
+HOSTS = ["https://cn.pornhub.com", "https://www.pornhub.com"]
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
 COOKIE = "age_verified=1; accessAgeDisclaimerPH=1; platform=pc"
-TIMEOUT = 12
-TIMEOUT_BIG = 20
-CACHE_TTL = 300
+TIMEOUT = 8
+TIMEOUT_BIG = 8
+CACHE_TTL = 240
 
 import re
 import json
@@ -133,8 +133,17 @@ def _decode_body(raw, enc):
 
 
 def _raw(url, timeout=TIMEOUT):
-    """发起一次请求，返回文本。证书报错时自动改成不校验再试一次。"""
+    """发起一次请求，返回文本。requests优先(relay经urllib会IncompleteRead)。"""
     global _VERIFY, _OPENER
+    try:
+        import requests as _rq
+        r = _rq.get(url, headers=_HEADERS, timeout=timeout, verify=False)
+        if r.status_code >= 400:
+            raise Exception("HTTP %d" % r.status_code)
+        r.encoding = "utf-8"
+        return r.text
+    except ImportError:
+        pass
     req = urllib.request.Request(url, headers=_HEADERS)
     try:
         r = _opener().open(req, timeout=timeout)
@@ -191,8 +200,8 @@ def _urls(path):
             relay.append(r + "/?u=" + urllib.parse.quote(u, safe=""))
 
     if _MODE == "direct":
-        return base + relay
-    return relay + base
+        return base[:1] + relay[:1]
+    return relay[:1] + base[:1]
 
 
 def get(path, timeout=None, use_cache=True):
@@ -568,7 +577,8 @@ def _media_defs(h):
 def _vod_stub(key):
     return {
         "vod_id": key, "vod_name": str(key), "vod_pic": "",
-        "vod_content": "", "vod_play_from": "无", "vod_play_url": "无$",
+        "vod_content": "", "vod_play_from": "播放页",
+        "vod_play_url": "播放$" + HOSTS[0] + "/view_video.php?viewkey=" + str(key),
     }
 
 
@@ -589,7 +599,11 @@ def build_detail(key):
     if not h:
         return _vod_stub(key)
 
-    title = _meta(h, "og:title") or key
+    title = _meta(h, "og:title")
+    if not title:
+        mm = re.search(r'"video_title"\s*:\s*"([^"]+)"', h) or re.search(r"<title>([^<]+)</title>", h)
+        title = _u(mm.group(1)).strip() if mm else ""
+    title = title or key
     pic = _meta(h, "og:image")
     desc = _meta(h, "og:description") or _meta(h, "description")
     desc = re.sub(r"^上Pornhub\.com观看性爱视频：", "", desc).strip()
@@ -639,8 +653,8 @@ def build_detail(key):
         urls.append("高清$" + _wrap(mp4[0]))
 
     if not froms:
-        froms = ["无"]
-        urls = ["无$"]
+        froms = ["播放页"]
+        urls = ["播放$" + HOSTS[0] + "/view_video.php?viewkey=" + str(key)]
 
     return {
         "vod_id": key,
@@ -690,10 +704,7 @@ class Spider(Spider):
     # ------------------------------------------------------------ 首页
 
     def homeContent(self, filter):
-        try:
-            cats = get_categories()
-        except Exception:
-            cats = list(_TOP_CATS) + list(_FALLBACK_CATS)
+        cats = list(_TOP_CATS) + list(_FALLBACK_CATS)  # home只返静态分类,不抓/categories(慢)
         classes = [{"type_id": tid, "type_name": name} for tid, name in cats]
         classes.append({"type_id": "diag", "type_name": "🩺 网络自检"})
         flt = {}
@@ -823,6 +834,9 @@ class Spider(Spider):
             else:
                 url = "https://" + url.lstrip("/")
         # flag 里带「直连」的线路保持原始地址，其余需要中转时自动包裹
+        if not url or "view_video" in url or "/embed/" in url:
+            return {"parse": 1, "playUrl": "", "url": url or HOSTS[0],
+                    "header": {"User-Agent": UA, "Referer": HOSTS[0] + "/"}}
         direct = bool(flag) and ("直连" in str(flag))
         if (not direct) and RELAY and not _relay_dead() and url.startswith("http") \
                 and (RELAY.rstrip("/") + "/?u=") not in url:
@@ -831,11 +845,7 @@ class Spider(Spider):
             "parse": 0,
             "playUrl": "",
             "url": url,
-            "header": {
-                "User-Agent": UA,
-                "Referer": HOSTS[0] + "/",
-                "Cookie": COOKIE,
-            },
+            "header": {"User-Agent": UA, "Referer": HOSTS[0] + "/"},
         }
 
     def localProxy(self, param):

@@ -295,11 +295,9 @@ class Spider(Spider):
         return {}
 
     def homeContent(self, filter):
-        html = self._req(self.host)
-        vods = self._parse_standard_videos(html)
         return {
             "class": self.classes,
-            "list": vods[:20],
+            "list": [],
             "filters": {
                 "favorite-all": [
                     {
@@ -398,12 +396,11 @@ class Spider(Spider):
         }
 
     def detailContent(self, ids):
-        url = ids[0]
+        url = str(ids[0] if isinstance(ids, list) and ids else ids)
         if url.startswith("folder$"):
-            return {"list": []}
+            return {"list": [{"vod_id": url, "vod_name": url, "vod_pic": "",
+                              "vod_play_from": "播放", "vod_play_url": "播放$" + self.host}]}
         html = self._req(url)
-        if not html:
-            return {"list": []}
         title = self._clean_html(self._extract_one(html, r"<h1[^>]*>(.*?)</h1>"))
         if not title:
             title = self._extract_one(html, r"<title>(.*?)</title>")
@@ -445,7 +442,9 @@ class Spider(Spider):
             if u and u not in seen:
                 seen.add(u)
                 unique.append(u)
-        play_from = "自动档" if unique else ""
+        play_from = "自动档" if unique else "播放"
+        if not unique:
+            unique = [url]
         play_url_str = "#".join(["第" + str(i+1) + "集$" + u for i, u in enumerate(unique)])
         return {
             "list": [{
@@ -460,7 +459,8 @@ class Spider(Spider):
 
     def searchContent(self, key, quick, pg="1"):
         pg = int(pg) if str(pg).isdigit() else 1
-        url = self.host + "search_contents/" + key + "/" + str(pg) + "/"
+        from urllib.parse import quote as _q
+        url = self.host + "search_contents/" + _q(str(key)) + "/" + str(pg) + "/"
         html = self._req(url)
         vods = self._parse_standard_videos(html)
         pc = self._extract_max_page(html) if html else 1
@@ -479,7 +479,7 @@ class Spider(Spider):
             return {
                 "parse": 0,
                 "url": id,
-                "header": json.dumps(self.headers, ensure_ascii=False)
+                "header": {"User-Agent": self.ua, "Referer": self.host}
             }
         html = self._req(id)
         if html:
@@ -498,12 +498,12 @@ class Spider(Spider):
                     return {
                         "parse": 0,
                         "url": u,
-                        "header": json.dumps(self.headers, ensure_ascii=False)
+                        "header": {"User-Agent": self.ua, "Referer": self.host}
                     }
         return {
-            "parse": 0,
-            "url": id,
-            "header": json.dumps(self.headers, ensure_ascii=False)
+            "parse": 1,
+            "url": id if str(id).startswith("http") else self.host,
+            "header": {"User-Agent": self.ua, "Referer": self.host}
         }
 
     def localProxy(self, param):

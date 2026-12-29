@@ -29,7 +29,6 @@ class Spider(BaseSpider):
     PUBLISH_PAGES = [
         'https://www.luanlunba.cc',
         'https://s7t8u9v0.luanlunba13.cc',
-        'https://s7t8u9v0.luanlunba14.cc',
     ]
     
     session = requests.Session()
@@ -86,7 +85,7 @@ class Spider(BaseSpider):
             r = self.session.get(param, headers={
                 'User-Agent': 'Mozilla/5.0',
                 'Referer': self.host + '/'
-            }, timeout=(10, 15))
+            }, timeout=8)
             r.raise_for_status()
             content_type = r.headers.get('Content-Type', 'application/octet-stream')
             return [200, content_type, r.content]
@@ -101,12 +100,12 @@ class Spider(BaseSpider):
             'Referer': referer or self.host + '/'
         }
 
-    def _fetch(self, url, referer=None, retries=3):
+    def _fetch(self, url, referer=None, retries=1):
         for attempt in range(retries):
             try:
                 if attempt > 0:
                     time.sleep(random.uniform(0.5, 1.5))
-                r = self.session.get(url, headers=self._get_headers(referer), timeout=(10, 20), verify=False)
+                r = self.session.get(url, headers=self._get_headers(referer), timeout=8, verify=False)
                 # 不再强制 UTF-8；优先使用响应头/meta声明，否则自动探测
                 if not r.encoding or r.encoding.lower() in ('iso-8859-1', 'latin-1'):
                     r.encoding = r.apparent_encoding
@@ -229,37 +228,8 @@ class Spider(BaseSpider):
         return unique
 
     def init(self, extend=''):
-        self._log('正在初始化...')
-        if hasattr(self, 'session'):
-            try:
-                self.session.close()
-            except:
-                pass
         self.session = requests.Session()
-        
-        # 尝试更新域名
-        if not self._update_host():
-            self._log('域名更新失败，使用默认域名')
-        
-        # 获取分类
-        html = self._fetch(self.host + '/')
-        if html:
-            cats = self._parse_categories(html)
-            if cats:
-                self._categories = cats
-                self._log(f'分类获取成功: {len(cats)} 个')
-                return
-        
-        # 备用
-        html = self._fetch(self.host + '/vodtype/1.html')
-        if html:
-            cats = self._parse_categories(html)
-            if cats:
-                self._categories = cats
-                self._log(f'备用页分类获取成功: {len(cats)} 个')
-                return
-        
-        # 硬编码兜底（仅保留视频分类）
+        self._host_tried = False
         self._categories = [
             {'type_id': '1', 'type_name': '劲爆推荐', 'type': 'vod'},
             {'type_id': '2', 'type_name': '精品爆料', 'type': 'vod'},
@@ -267,9 +237,7 @@ class Spider(BaseSpider):
             {'type_id': '3', 'type_name': '特色仓库', 'type': 'vod'},
             {'type_id': '69', 'type_name': '精品资源', 'type': 'vod'},
             {'type_id': '78', 'type_name': '热播片库', 'type': 'vod'},
-            # 已删除 '5': '激情图区' 和 '38': '情色小说'
         ]
-        self._log('使用硬编码分类（仅视频）')
 
     # ========== 视频列表解析 ==========
     def _clean_text(self, text):
@@ -362,9 +330,7 @@ class Spider(BaseSpider):
                 self.init()
             # 仅保留视频分类（type == 'vod'）
             video_cats = [c for c in self._categories if c.get('type') == 'vod']
-            html = self._fetch(self.host + '/')
-            items = self._parse_video_list(html) if html else []
-            return {'class': video_cats, 'list': items[:20]}
+            return {'class': video_cats, 'list': []}
         except Exception as e:
             self._log(f'homeContent 异常: {e}')
             return {'class': [], 'list': []}
@@ -388,6 +354,12 @@ class Spider(BaseSpider):
             url = f'{self.host}/vodtype/{tid}-{page}.html' if page > 1 else f'{self.host}/vodtype/{tid}.html'
             html = self._fetch(url)
             items = self._parse_video_list(html) if html else []
+            if not items and not getattr(self, '_host_tried', False):
+                self._host_tried = True
+                if self._update_host():
+                    url = f'{self.host}/vodtype/{tid}-{page}.html' if page > 1 else f'{self.host}/vodtype/{tid}.html'
+                    html = self._fetch(url)
+                    items = self._parse_video_list(html) if html else []
             total_pages = page
             if html:
                 page_links = re.findall(r'/vodtype/{}[-_](\d+)\.html'.format(tid), html)
@@ -410,8 +382,14 @@ class Spider(BaseSpider):
             try:
                 data = json.loads(player_match.group(1))
                 raw = data.get('url', '')
+                if raw and data.get('encrypt') == 2:
+                    import base64 as _b64
+                    try:
+                        raw = _b64.b64decode(raw).decode('utf-8', 'ignore')
+                    except Exception:
+                        pass
                 if raw:
-                    decoded = unquote(raw)
+                    decoded = unquote(raw.replace('\\/', '/'))
                     if decoded.startswith('http'):
                         urls.append(decoded)
             except:
@@ -438,10 +416,10 @@ class Spider(BaseSpider):
             if html:
                 return self._video_detail(vid, html)
             # 如果视频详情页无内容，不再尝试图片/小说详情（因分类已屏蔽）
-            return {'list': [{'vod_id': vid, 'vod_name': '未知影片', 'vod_play_from': '错误', 'vod_play_url': ''}]}
+            return {'list': [{'vod_id': vid, 'vod_name': vid, 'vod_pic': '', 'vod_play_from': '播放', 'vod_play_url': f'播放${self.host}/vodplay/{vid}-1-1.html'}]}
         except Exception as e:
             self._log(f'detailContent 异常: {e}')
-            return {'list': [{'vod_id': vid, 'vod_name': '错误', 'vod_play_from': '错误', 'vod_play_url': ''}]}
+            return {'list': [{'vod_id': vid, 'vod_name': vid, 'vod_pic': '', 'vod_play_from': '播放', 'vod_play_url': f'播放${self.host}/vodplay/{vid}-1-1.html'}]}
 
     # ========== 【修复】视频详情 - 分隔符不编码 ==========
     def _video_detail(self, vid, html):
@@ -478,47 +456,16 @@ class Spider(BaseSpider):
             buttons = [(f'/vodplay/{vid}-1-1.html', '立即播放')]
             self._log(f'未匹配到播放按钮，使用默认: {buttons[0][0]}')
 
-        line_map = {}
-        cache = {}
-
+        eps = []
+        seen_href = set()
         for href, btn_name in buttons:
-            btn_name = self._clean_text(btn_name) or '播放'
-            play_url = urljoin(self.host, href)
-
-            if href not in cache:
-                play_html = self._fetch(play_url)
-                m3u8_list = self._extract_m3u8(play_html) if play_html else []
-                cache[href] = m3u8_list
-                self._log(f'播放页 {href} 提取到 {len(m3u8_list)} 个地址')
-            else:
-                m3u8_list = cache[href]
-
-            if m3u8_list:
-                for i, m3u8 in enumerate(m3u8_list):
-                    name = btn_name if i == 0 else f'{btn_name}_{i+1}'
-                    if btn_name not in line_map:
-                        line_map[btn_name] = []
-                    # 使用代理清洗链接（后续 playerContent 会处理）
-                    line_map[btn_name].append((name, m3u8))
-            else:
-                if btn_name not in line_map:
-                    line_map[btn_name] = []
-                line_map[btn_name].append((btn_name, play_url))
-                self._log(f'播放页 {href} 未提取到 m3u8，回退到播放页 URL')
-
-        if not line_map:
-            return {'list': [{'vod_id': vid, 'vod_name': title, 'vod_pic': cover,
-                              'vod_play_from': '错误', 'vod_play_url': '未找到播放地址'}]}
-
-        # TVBox 格式：$ # $$$ 绝对不能编码
-        from_lines = []
-        url_lines = []
-        for line_name, episodes in line_map.items():
-            from_lines.append(line_name)
-            ep_str = '#'.join([f'{ep_name}${ep_url}' for ep_name, ep_url in episodes])
-            url_lines.append(ep_str)
-
-        vod_play_from = '#'.join(from_lines)
+            if href in seen_href:
+                continue
+            seen_href.add(href)
+            eps.append(f"{self._clean_text(btn_name) or '播放'}${urljoin(self.host, href)}")
+        from_lines = ['播放']
+        url_lines = ['#'.join(eps)]
+        vod_play_from = '$$$'.join(from_lines)
         vod_play_url = '$$$'.join(url_lines)
 
         self._log(f'vod_play_from: {vod_play_from}')
@@ -529,15 +476,15 @@ class Spider(BaseSpider):
 
     # ========== 播放器：集成 m3u8 广告清洗代理 ==========
     def playerContent(self, flag, id, vipFlags=None):
-        if id.startswith('http') and ('.m3u8' in id or '.mp4' in id or '.ts' in id):
-            # 如果是 m3u8，替换为本地代理清洗链接
-            if '.m3u8' in id:
-                proxy_url = self._proxy_m3u8_url(id, self.host)
-                return {'parse': 0, 'url': proxy_url, 'header': {'Referer': self.host, 'User-Agent': 'Mozilla/5.0'}}
-            else:
-                return {'parse': 0, 'url': id, 'header': {'Referer': self.host, 'User-Agent': 'Mozilla/5.0'}}
-        # 非直链，交由解析接口处理
-        return {'parse': 1, 'url': id, 'header': {'Referer': self.host, 'User-Agent': 'Mozilla/5.0'}}
+        hdr = {'Referer': self.host + '/', 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'}
+        if str(id).startswith('http') and ('.m3u8' in id or '.mp4' in id):
+            return {'parse': 0, 'url': id, 'header': hdr}
+        play_url = id if str(id).startswith('http') else urljoin(self.host, str(id))
+        html = self._fetch(play_url)
+        urls = self._extract_m3u8(html) if html else []
+        if urls:
+            return {'parse': 0, 'url': urls[0], 'header': hdr}
+        return {'parse': 1, 'url': play_url, 'header': hdr}
 
     # ===================== m3u8 广告清洗相关方法（移植自 qinav） =====================
     def _proxy_m3u8_url(self, url, referer=''):

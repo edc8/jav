@@ -143,7 +143,7 @@ DEFAULT_CONFIG = {
 
     # ── 重试配置（者字秘：指数退避）──
     "retry": {
-        "max_retries": 3,
+        "max_retries": 1,
         "base_delay": 1.0,
     },
 
@@ -457,24 +457,6 @@ class Spider(BaseSpider):
             })
         result["class"] = classes
 
-        # 推荐视频: 获取最新传媒
-        data = self._post_json(self.apiUrl, {
-            "command": "WEB_GET_INFO",
-            "pageNumber": 1,
-            "RecordsPage": self.cfg["pagination"]["page_size"],
-            "typeId": 1,
-            "typeMid": 1,
-            "languageType": "CN",
-            "content": "",
-        })
-
-        videos = []
-        if data and "data" in data:
-            resp = self.cfg["response"]
-            for item in data["data"].get(resp["list_field"], []):
-                videos.append(self._parse_video_item(item))
-
-        result["list"] = videos
         return result
 
     def homeVideoContent(self) -> Dict:
@@ -540,12 +522,14 @@ class Spider(BaseSpider):
         ids: 视频ID列表
         """
         vid = ids[0] if ids else ""
+        def _fallback(v):
+            return {"list": [{"vod_id": v, "vod_name": "大象影视", "vod_pic": "", "vod_play_from": "国内线路1", "vod_play_url": "播放$%s" % v}]}
         if not vid:
-            return {"list": []}
+            return _fallback("")
         try:
             vid = int(vid)
         except Exception:
-            return {"list": []}
+            return _fallback(vid)
 
         resp = self.cfg["response"]
 
@@ -557,13 +541,13 @@ class Spider(BaseSpider):
         })
 
         if not data or "data" not in data:
-            return {"list": []}
+            return _fallback(vid)
 
         d = data["data"]
         vod = d.get(resp["detail_field"], {})
 
         if not vod:
-            return {}
+            return _fallback(vid)
 
         # 构建播放源
         play_flags = []
@@ -603,14 +587,14 @@ class Spider(BaseSpider):
         """
         vid = id
         if not vid:
-            return {"parse": 0, "url": ""}
+            return {"parse": 1, "url": self.siteUrl + "/", "header": {"User-Agent": "Mozilla/5.0", "Referer": self.siteUrl + "/"}}
         try:
             vid = int(vid)
         except Exception:
             # id 已是直链时直接播
             if str(id).startswith("http"):
-                return {"parse": 0, "url": id, "header": {}}
-            return {"parse": 0, "url": ""}
+                return {"parse": 0, "url": id, "header": {"User-Agent": "Mozilla/5.0", "Referer": self.siteUrl + "/"}}
+            return {"parse": 1, "url": self.siteUrl + "/", "header": {"User-Agent": "Mozilla/5.0", "Referer": self.siteUrl + "/"}}
 
         resp = self.cfg["response"]
 
@@ -622,7 +606,7 @@ class Spider(BaseSpider):
         })
 
         if not data or "data" not in data:
-            return {"parse": 0, "url": ""}
+            return {"parse": 1, "url": self.siteUrl + "/", "header": {"User-Agent": "Mozilla/5.0", "Referer": self.siteUrl + "/"}}
 
         vod = data["data"].get(resp["detail_field"], {})
         vod_server_id = vod.get("vod_server_id", "")
@@ -636,6 +620,8 @@ class Spider(BaseSpider):
                 break
 
         play_url = self._build_play_url(vod_server_id, vod_url, link_key)
+        if not play_url:
+            return {"parse": 1, "url": self.siteUrl + "/", "header": {"User-Agent": "Mozilla/5.0", "Referer": self.siteUrl + "/"}}
 
         return {
             "parse": 0,
@@ -644,7 +630,6 @@ class Spider(BaseSpider):
             "header": {
                 "User-Agent": random.choice(self.cfg.get("ua_pool") or ["Mozilla/5.0"]),
                 "Referer": self.siteUrl + "/",
-                "Origin": self.siteUrl,
             },
         }
 

@@ -95,7 +95,7 @@ SITE = {
 
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36")
-TIMEOUT = 10
+TIMEOUT = 8
 RETRY = 2
 PER_PAGE = 20
 LOGIN_TTL = 3600        # 登录态复用时长(秒);过期自动重登
@@ -504,12 +504,11 @@ class Spider(_BaseSpider):
 
     # ---- 首页 ----
     def homeContent(self, *args):
-        cats = self._parse_cats()
-        data = self._api("/videos", {"sort": "latest", "page": 1, "perPage": PER_PAGE}, ttl=30)
-        items = self._parse_videos(data)
-        if not items:
-            items = []
-        return {"class": cats, "filters": self._filters_of(), "list": items}
+        cats = [{"type_id": v, "type_name": n} for v, n in SITE["cats_static"]]
+        filters = {"标签": [{"n": "全部", "v": ""}] + [{"n": n, "v": v} for v, n in SITE["tags_static"]],
+                   "会员": [{"n": n, "v": v} for n, v in SITE["accesses"]],
+                   "排序": [{"n": n, "v": v} for n, v in SITE["sorts"]]}
+        return {"class": cats, "filters": filters}
 
     def homeVideoContent(self):
         data = self._api("/videos", {"sort": "latest", "page": 1, "perPage": PER_PAGE}, ttl=30)
@@ -636,6 +635,12 @@ class Spider(_BaseSpider):
                 "vod_play_from": "线路1",
                 "vod_play_url": play,
             })
+        if not result_list and id_list:
+            raw = str(id_list[0] or "")
+            vid = raw.split("|", 1)[0]
+            result_list = [{"vod_id": raw, "vod_name": "夜映者", "vod_pic": "",
+                            "vod_play_from": "线路1",
+                            "vod_play_url": "正片$%s.mp4" % vid if vid.isdigit() else "正片$#"}]
         return {"list": result_list}
 
     # ---- 搜索 ----

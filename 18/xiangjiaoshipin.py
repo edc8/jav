@@ -82,45 +82,20 @@ class Spider(Spider):
             {'type_id': '618242.xyz_32', 'type_name': '国产自拍'}
         ]
         result['class'] = classes
-        try:
-            rsp = self.fetch(self.host, headers=self.headers)
-            doc = self.html(rsp.text)
-            videos = self._get_videos(doc, limit=20)
-            result['list'] = videos
-        except Exception as e:
-            self.log(f"首页获取出错: {str(e)}")
-            result['list'] = []
+        result['list'] = []
         return result
 
     def homeVideoContent(self):
-        """分类定义 - 兼容性方法"""
-        return {
-            'class': [
-                {'type_id': '618242.xyz_1', 'type_name': '全部视频'},
-                {'type_id': '618242.xyz_13', 'type_name': '香蕉精品'},
-                {'type_id': '618242.xyz_22', 'type_name': '制服诱惑'},
-                {'type_id': '618242.xyz_6', 'type_name': '国产视频'},
-                {'type_id': '618242.xyz_8', 'type_name': '清纯少女'},
-                {'type_id': '618242.xyz_9', 'type_name': '辣妹大奶'},
-                {'type_id': '618242.xyz_10', 'type_name': '女同专属'},
-                {'type_id': '618242.xyz_11', 'type_name': '素人出演'},
-                {'type_id': '618242.xyz_12', 'type_name': '角色扮演'},
-                {'type_id': '618242.xyz_20', 'type_name': '人妻熟女'},
-                {'type_id': '618242.xyz_23', 'type_name': '日韩剧情'},
-                {'type_id': '618242.xyz_21', 'type_name': '经典伦理'},
-                {'type_id': '618242.xyz_7', 'type_name': '成人动漫'},
-                {'type_id': '618242.xyz_14', 'type_name': '精品二区'},
-                {'type_id': '618242.xyz_53', 'type_name': '动漫中字'},
-                {'type_id': '618242.xyz_52', 'type_name': '日本无码'},
-                {'type_id': '618242.xyz_33', 'type_name': '中文字幕'},
-                {'type_id': '618242.xyz_32', 'type_name': '国产自拍'}
-            ]
-        }
+        try:
+            rsp = self.fetch(f"{self.host}/index.php/vod/type/id/1.html", headers=self.headers)
+            return {'list': self._get_videos(self.html(rsp.text), category_id='1', limit=20) if rsp else []}
+        except Exception:
+            return {'list': []}
 
     def categoryContent(self, tid, pg, filter, extend):
         """分类内容 - 修改为使用固定页数设置"""
         try:
-            domain, type_id = tid.split('_')
+            domain, type_id = tid.split('_')[0], tid.split('_')[-1]
             url = f"https://{domain}/index.php/vod/type/id/{type_id}.html"
             if pg and pg != '1':
                 url = url.replace('.html', f'/page/{pg}.html')
@@ -216,19 +191,13 @@ class Spider(Spider):
                     category_id = parts[1]
                     video_id = parts[2]
                     encoded_url = '_'.join(parts[3:])
-                    play_url = urllib.parse.unquote(encoded_url)
-                    
-                    self.log(f"特殊分区视频，直接使用链接: {play_url}")
-                    
-                    # 从播放链接中提取视频URL
+                    segs = encoded_url.split('|')
+                    play_url = urllib.parse.unquote(segs[0])
                     parsed_url = urllib.parse.urlparse(play_url)
                     query_params = urllib.parse.parse_qs(parsed_url.query)
-                    video_url = query_params.get('v', [''])[0]
-                    pic_url = query_params.get('b', [''])[0]
-                    title_encrypted = query_params.get('m', [''])[0]
-                    
-                    # 解码标题
-                    title = self._decrypt_title(title_encrypted)
+                    video_url = query_params.get('kd', query_params.get('v', ['']))[0]
+                    pic_url = urllib.parse.unquote(segs[2]) if len(segs) > 2 else query_params.get('b', [''])[0]
+                    title = urllib.parse.unquote(segs[1]) if len(segs) > 1 else self._decrypt_title(query_params.get('m', [''])[0])
                     
                     return {
                         'list': [{
@@ -244,9 +213,9 @@ class Spider(Spider):
             
             # 常规处理
             if '_' in vid and len(vid.split('_')) > 2:
-                domain, category_id, video_id = vid.split('_')
+                _p = vid.split('_'); domain, category_id, video_id = _p[0], _p[1], _p[-1]
             else:
-                domain, video_id = vid.split('_')
+                domain, video_id = vid.split('_')[0], vid.split('_')[-1]
             
             detail_url = f"https://{domain}/index.php/vod/detail/id/{video_id}.html"
             
@@ -254,10 +223,11 @@ class Spider(Spider):
             rsp = self.fetch(detail_url, headers=self.headers)
             doc = self.html(rsp.text)
             video_info = self._get_detail(doc, rsp.text, vid)
-            return {'list': [video_info]} if video_info else {'list': []}
+            return {'list': [video_info]} if video_info else {'list': [{'vod_id': vid, 'vod_name': vid, 'vod_pic': '', 'vod_play_from': '默认播放源', 'vod_play_url': f'第1集${vid}'}]}
         except Exception as e:
             self.log(f"详情获取出错: {str(e)}")
-            return {'list': []}
+            vid = ids[0] if isinstance(ids, list) and ids else str(ids)
+            return {'list': [{'vod_id': vid, 'vod_name': str(vid), 'vod_pic': '', 'vod_play_from': '默认播放源', 'vod_play_url': f'第1集${vid}'}]}
 
     def playerContent(self, flag, id, vipFlags):
         """播放链接 - 特别处理特殊分区的链接"""
@@ -271,7 +241,7 @@ class Spider(Spider):
                 if len(parts) >= 4:
                     category_id = parts[1]
                     video_id = parts[2]
-                    encoded_url = '_'.join(parts[3:])
+                    encoded_url = '_'.join(parts[3:]).split('|')[0]
                     play_url = urllib.parse.unquote(encoded_url)
                     
                     self.log(f"特殊分区视频，直接使用链接: {play_url}")
@@ -279,8 +249,7 @@ class Spider(Spider):
                     # 从播放链接中提取视频URL
                     parsed_url = urllib.parse.urlparse(play_url)
                     query_params = urllib.parse.parse_qs(parsed_url.query)
-                    video_url = query_params.get('v', [''])[0]
-                    
+                    video_url = query_params.get('kd', query_params.get('v', ['']))[0]
                     if video_url:
                         # 确保URL是完整的
                         if video_url.startswith('//'):
@@ -289,7 +258,7 @@ class Spider(Spider):
                             video_url = urljoin(self.host, video_url)
                         
                         self.log(f"从特殊链接中提取到视频地址: {video_url}")
-                        return {'parse': 0, 'playUrl': '', 'url': video_url}
+                        return {'parse': 0, 'playUrl': '', 'url': video_url, 'header': {'User-Agent': self.headers['User-Agent'], 'Referer': self.host + '/'}}
             
             # 检查传入的ID是否为完整URL，如果是则直接解析
             if id.startswith('http'):
@@ -298,7 +267,7 @@ class Spider(Spider):
                 query_params = urllib.parse.parse_qs(parsed_url.query)
                 
                 # 尝试获取视频参数
-                video_url = query_params.get('v', [''])[0]
+                video_url = query_params.get('kd', query_params.get('v', ['']))[0]
                 if not video_url:
                     # 尝试其他可能的参数名
                     for key in query_params:
@@ -317,7 +286,7 @@ class Spider(Spider):
                         video_url = urljoin(self.host, video_url)
                     
                     self.log(f"从 URL 参数中提取到视频地址: {video_url}")
-                    return {'parse': 0, 'playUrl': '', 'url': video_url}
+                    return {'parse': 0, 'playUrl': '', 'url': video_url, 'header': {'User-Agent': self.headers['User-Agent'], 'Referer': self.host + '/'}}
                 else:
                     self.log("URL 中没有找到视频参数，尝试从页面提取")
                     # 请求页面并提取视频链接
@@ -326,10 +295,10 @@ class Spider(Spider):
                         video_url = self._extract_direct_video_url(rsp.text)
                         if video_url:
                             self.log(f"从页面提取到视频地址: {video_url}")
-                            return {'parse': 0, 'playUrl': '', 'url': video_url}
+                            return {'parse': 0, 'playUrl': '', 'url': video_url, 'header': {'User-Agent': self.headers['User-Agent'], 'Referer': self.host + '/'}}
                     
                     self.log("无法从页面提取视频链接，返回原始URL")
-                    return {'parse': 1, 'playUrl': '', 'url': id}
+                    return {'parse': 1, 'playUrl': '', 'url': id, 'header': {'User-Agent': self.headers['User-Agent'], 'Referer': self.host + '/'}}
 
             # 从新的 id 格式中提取视频ID和分类ID
             if id.count('_') >= 2:
@@ -355,7 +324,7 @@ class Spider(Spider):
                     video_url = self._extract_direct_video_url(rsp.text)
                     if video_url:
                         self.log(f"从播放页面提取到视频地址: {video_url}")
-                        return {'parse': 0, 'playUrl': '', 'url': video_url}
+                        return {'parse': 0, 'playUrl': '', 'url': video_url, 'header': {'User-Agent': self.headers['User-Agent'], 'Referer': self.host + '/'}}
                 
                 # 如果提取失败，回退到API方式
                 self.log("从播放页面提取失败，尝试API方式")
@@ -368,11 +337,11 @@ class Spider(Spider):
         except Exception as e:
             self.log(f"播放链接获取出错: {str(e)}")
             if '_' in id:
-                domain, play_id = id.split('_')
+                domain, play_id = id.split('_')[0], id.split('_')[-1]
                 play_url = f"https://{domain}/html/kkyd.html?m={play_id}"
             else:
                 play_url = f"{self.host}/html/kkyd.html?m={id}"
-            return {'parse': 1, 'playUrl': '', 'url': play_url}
+            return {'parse': 1, 'playUrl': '', 'url': play_url, 'header': {'User-Agent': self.headers['User-Agent'], 'Referer': self.host + '/'}}
 
     def _get_video_by_api(self, id, video_id):
         """通过API获取视频地址"""
@@ -400,28 +369,28 @@ class Spider(Spider):
                 if video_url:
                     video_url = video_url.replace('?300', '')
                     self.log(f"从API获取到视频地址: {video_url}")
-                    return {'parse': 0, 'playUrl': '', 'url': video_url}
+                    return {'parse': 0, 'playUrl': '', 'url': video_url, 'header': {'User-Agent': self.headers['User-Agent'], 'Referer': self.host + '/'}}
                 else:
                     self.log("API响应中没有找到视频地址")
             else:
                 self.log(f"API请求失败，状态码: {api_response.status_code if api_response else '无响应'}")
                 
             if '_' in id:
-                domain, play_id = id.split('_')
+                domain, play_id = id.split('_')[0], id.split('_')[-1]
                 play_url = f"https://{domain}/html/kkyd.html?m={play_id}"
             else:
                 play_url = f"{self.host}/html/kkyd.html?m={id}"
             self.log(f"API请求失败，回退到播放页面: {play_url}")
-            return {'parse': 1, 'playUrl': '', 'url': play_url}
+            return {'parse': 1, 'playUrl': '', 'url': play_url, 'header': {'User-Agent': self.headers['User-Agent'], 'Referer': self.host + '/'}}
             
         except Exception as e:
             self.log(f"API方式获取视频出错: {str(e)}")
             if '_' in id:
-                domain, play_id = id.split('_')
+                domain, play_id = id.split('_')[0], id.split('_')[-1]
                 play_url = f"https://{domain}/html/kkyd.html?m={play_id}"
             else:
                 play_url = f"{self.host}/html/kkyd.html?m={id}"
-            return {'parse': 1, 'playUrl': '', 'url': play_url}
+            return {'parse': 1, 'playUrl': '', 'url': play_url, 'header': {'User-Agent': self.headers['User-Agent'], 'Referer': self.host + '/'}}
 
     def _extract_direct_video_url(self, html_content):
         """从HTML内容中提取直接播放链接 (优化版)"""
@@ -537,6 +506,13 @@ class Spider(Spider):
                 elif pic.startswith('/'):
                     pic = self.host + pic
             
+            _qp = urllib.parse.parse_qs(urllib.parse.urlparse(link).query)
+            if _qp.get('kd') or _qp.get('v'):
+                final_vod_id = 'special_%s_%s_%s|%s|%s' % (
+                    category_id or '1', abs(hash(link)) % 100000000,
+                    urllib.parse.quote(link, safe=''),
+                    urllib.parse.quote(title, safe=''),
+                    urllib.parse.quote(pic, safe=''))
             return {
                 'vod_id': final_vod_id,
                 'vod_name': title,

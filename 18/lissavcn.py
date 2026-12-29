@@ -13,6 +13,7 @@ import http.cookiejar
 import gzip
 import zlib
 import ssl
+import requests
 
 try:
     from base.spider import Spider as SpiderBase
@@ -58,12 +59,8 @@ class Spider(SpiderBase):
             except Exception:
                 self.options = {}
 
-        # 启动优先从本地持久化缓存读取最新解析到的有效主站
-        cached_site = self.getCache("lissav_cn_dynamic_site_url")
-        if cached_site and cached_site.startswith("http"):
-            self.siteUrl = cached_site.strip().rstrip("/")
-        else:
-            self._refresh_site_url()
+        # 单域名直连(探站 madou8.pw/asian/zh-CN 200), 不再导航刷新
+        self.siteUrl = self.defaultHost
         return True
 
     def getName(self):
@@ -148,67 +145,15 @@ class Spider(SpiderBase):
             target_url = "https:" + target_url
         elif target_url.startswith("/"):
             target_url = self.siteUrl + target_url
-
-        headers = {
-            "User-Agent": self._ua,
-            "Referer": referer if referer else (self.siteUrl + "/asian/zh-CN"),
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-            "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
-            "Accept-Encoding": "gzip, deflate",
-            "Connection": "keep-alive",
-        }
-
-        last_err = ""
-        domain_retried = False
-
-        for attempt in range(2):
-            try:
-                req = urllib.request.Request(target_url, headers=headers)
-                with self.opener.open(req, timeout=8) as resp:
-                    code = resp.getcode()
-                    final_url = resp.geturl()
-                    raw = resp.read()
-                    enc = getattr(resp, "headers", {}).get("Content-Encoding", "")
-                    if raw.startswith(b"\x1f\x8b") or enc == "gzip":
-                        raw = gzip.decompress(raw)
-                    elif enc == "deflate":
-                        try:
-                            raw = zlib.decompress(raw)
-                        except Exception:
-                            raw = zlib.decompress(raw, -zlib.MAX_WBITS)
-                    try:
-                        text = raw.decode("utf-8")
-                    except Exception:
-                        text = raw.decode("latin1", errors="ignore")
-                    return {"code": code, "text": text, "err": "", "final_url": final_url}
-            except urllib.error.HTTPError as e:
-                last_err = "HTTP %s" % e.code
-                if e.code in (404, 451, 502, 503) and check_host and not domain_retried:
-                    old_host = urllib.parse.urlparse(self.siteUrl).netloc
-                    self.delCache("lissav_cn_dynamic_site_url")
-                    if self._refresh_site_url():
-                        domain_retried = True
-                        new_host = urllib.parse.urlparse(self.siteUrl).netloc
-                        target_url = target_url.replace(old_host, new_host)
-                        continue
-                if e.code in (451, 403, 429) and attempt == 0:
-                    continue
-                return {"code": e.code, "text": "", "err": str(e), "final_url": target_url}
-            except Exception as e:
-                last_err = str(e)
-                if check_host and not domain_retried:
-                    old_host = urllib.parse.urlparse(self.siteUrl).netloc
-                    self.delCache("lissav_cn_dynamic_site_url")
-                    if self._refresh_site_url():
-                        domain_retried = True
-                        new_host = urllib.parse.urlparse(self.siteUrl).netloc
-                        target_url = target_url.replace(old_host, new_host)
-                        continue
-                if attempt == 0:
-                    continue
-                return {"code": -1, "text": "", "err": str(e), "final_url": target_url}
-
-        return {"code": -1, "text": "", "err": last_err, "final_url": target_url}
+        headers = {"User-Agent": self._ua,
+                   "Referer": referer if referer else (self.siteUrl + "/asian/zh-CN")}
+        try:
+            r = requests.get(target_url, headers=headers, timeout=8, verify=False)
+            r.encoding = "utf-8"
+            return {"code": r.status_code, "text": r.text if r.status_code == 200 else "",
+                    "err": "", "final_url": r.url}
+        except Exception as e:
+            return {"code": -1, "text": "", "err": str(e), "final_url": target_url}
 
     def _fetch_json(self, target_url, referer=""):
         if not target_url:
@@ -217,34 +162,13 @@ class Spider(SpiderBase):
             target_url = "https:" + target_url
         elif target_url.startswith("/"):
             target_url = self.siteUrl + target_url
-
-        headers = {
-            "User-Agent": self._ua,
-            "Referer": referer if referer else (self.siteUrl + "/asian/zh-CN"),
-            "Accept": "application/json, text/javascript, */*; q=0.01",
-            "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
-            "X-Requested-With": "XMLHttpRequest",
-            "Accept-Encoding": "gzip, deflate",
-            "Connection": "keep-alive"
-        }
-
+        headers = {"User-Agent": self._ua,
+                   "Referer": referer if referer else (self.siteUrl + "/asian/zh-CN"),
+                   "Accept": "application/json, text/javascript, */*; q=0.01",
+                   "X-Requested-With": "XMLHttpRequest"}
         try:
-            req = urllib.request.Request(target_url, headers=headers)
-            with self.opener.open(req, timeout=8) as resp:
-                raw = resp.read()
-                enc = getattr(resp, "headers", {}).get("Content-Encoding", "")
-                if raw.startswith(b"\x1f\x8b") or enc == "gzip":
-                    raw = gzip.decompress(raw)
-                elif enc == "deflate":
-                    try:
-                        raw = zlib.decompress(raw)
-                    except Exception:
-                        raw = zlib.decompress(raw, -zlib.MAX_WBITS)
-                try:
-                    text = raw.decode("utf-8")
-                except Exception:
-                    text = raw.decode("latin1", errors="ignore")
-                return json.loads(text)
+            r = requests.get(target_url, headers=headers, timeout=8, verify=False)
+            return r.json()
         except Exception:
             return {}
 
@@ -502,13 +426,12 @@ class Spider(SpiderBase):
     def playerContent(self, flag, id, vipFlags):
         target_play_url = str(id).strip()
         return {
-            "parse": 0,
+            "parse": 0 if (".m3u8" in target_play_url or ".mp4" in target_play_url) else 1,
             "jx": 0,
             "url": target_play_url,
             "header": {
                 "User-Agent": self._ua,
                 "Referer": self.siteUrl + "/",
-                "Origin": self.siteUrl
             },
             "position": 1
         }

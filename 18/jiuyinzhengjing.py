@@ -16,14 +16,15 @@ from base.spider import Spider
 
 class Spider(Spider):
    session = requests.Session()
-   host = 'https://kkb1.sixnicejyzj.xyz'
+   host = 'https://kkb2.sixnicemxbc.cc'
    headers = {
        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
        'Accept-Language': 'zh-CN,zh;q=0.9',
-       'Referer': 'https://kkb1.sixnicejyzj.xyz/',
+       'Referer': 'https://kkb2.sixnicemxbc.cc/',
    }
 
+   def getDependence(self): return []
    def getName(self): return "jyzj"
    def isVideoFormat(self, url): return bool(url and ('.m3u8' in url or '.mp4' in url or '.ts' in url))
    def manualVideoCheck(self): return False
@@ -35,7 +36,7 @@ class Spider(Spider):
 
    def _fetch(self, url):
        try:
-           r = self.session.get(url, headers=self.headers, timeout=20, verify=False)
+           r = self.session.get(url, headers=self.headers, timeout=8, verify=False)
            r.encoding = 'utf-8'
            return r.text if r.status_code == 200 else ''
        except Exception:
@@ -43,30 +44,21 @@ class Spider(Spider):
 
    def homeContent(self, filter):
        classes = [
-           {'type_id': '1',  'type_name': '精品资源'},
-           {'type_id': '2',  'type_name': '特色仓库'},
-           {'type_id': '3',  'type_name': '必射精选'},
+           {'type_id': '1',  'type_name': '特色仓库'},
+           {'type_id': '2',  'type_name': '必射内容'},
+           {'type_id': '3',  'type_name': '热门片库'},
        ]
        return {'class': classes, 'filters': self._build_filters(), 'type': '影视'}
 
    def _build_filters(self):
-       filters = {}
-       filters['1'] = [{'key': 'sub', 'name': '子分类', 'value': [
-           {'n': '精品推荐', 'v': '6'}, {'n': '国产精品', 'v': '7'},
-           {'n': '主播秀色', 'v': '8'}, {'n': '日本有码', 'v': '9'}, {'n': '日本无码', 'v': '10'},
-           {'n': '中文字幕', 'v': '11'}, {'n': '童颜巨乳', 'v': '12'}, {'n': '性感人妻', 'v': '20'},
-       ]}]
-       filters['2'] = [{'key': 'sub', 'name': '子分类', 'value': [
-           {'n': '强奸乱伦', 'v': '13'}, {'n': '欧美情色', 'v': '14'},
-           {'n': '三级伦理', 'v': '15'}, {'n': '卡通动漫', 'v': '16'}, {'n': '丝袜OL', 'v': '21'},
-           {'n': '自拍偷拍', 'v': '22'}, {'n': '日本片商', 'v': '23'}, {'n': '剧情介绍', 'v': '24'},
-       ]}]
-       filters['3'] = [{'key': 'sub', 'name': '子分类', 'value': [
-           {'n': '网曝系列', 'v': '25'}, {'n': '麻豆传媒', 'v': '26'},
-           {'n': '明星换脸', 'v': '27'}, {'n': '国产乱伦', 'v': '28'}, {'n': '国产丝袜', 'v': '29'},
-           {'n': '国产SM', 'v': '30'}, {'n': '国产人妻', 'v': '31'}, {'n': '探花嫖娼', 'v': '32'},
-       ]}]
-       return filters
+       # 2026-12-29 探站新分类ID: 6国产乱伦 7探花嫖娼 8国产精品 9日本无码 10中文字幕 11精品推荐
+       # 12网曝系列 13三级伦理 14国产丝袜 15卡通动漫 16国产SM 25欧美情色 26丝袜OL 27国产人妻 28自拍偷拍 29日本片商 30主播秀色
+       subs = [('国产乱伦','6'),('探花嫖娼','7'),('国产精品','8'),('日本无码','9'),('中文字幕','10'),
+               ('精品推荐','11'),('网曝系列','12'),('三级伦理','13'),('国产丝袜','14'),('卡通动漫','15'),
+               ('国产SM','16'),('欧美情色','25'),('丝袜OL','26'),('国产人妻','27'),('自拍偷拍','28'),
+               ('日本片商','29'),('主播秀色','30')]
+       vals = [{'n': n, 'v': v} for n, v in subs]
+       return {k: [{'key': 'sub', 'name': '子分类', 'value': vals}] for k in ('1', '2', '3')}
 
    def homeVideoContent(self):
        text = self._fetch(self.host + '/')
@@ -93,7 +85,7 @@ class Spider(Spider):
            tid = sub
        tid_str = str(tid)
 
-       url = f'{self.host}/index.php/vod/type/id/{tid_str}-{page}.html' if page > 1 else f'{self.host}/index.php/vod/type/id/{tid_str}.html'
+       url = f'{self.host}/index.php/vod/type/id/{tid_str}/page/{page}.html' if page > 1 else f'{self.host}/index.php/vod/type/id/{tid_str}.html'
        text = self._fetch(url)
        return self._parse_list(text, page)
 
@@ -101,64 +93,23 @@ class Spider(Spider):
        items = []
        if not text:
            return self._empty_list(page)
-
        seen = set()
-       for li_block in re.finditer(r'<li[^>]*>(.*?)</li>', text, re.S):
-           block = li_block.group(1)
-
-           id_m = re.search(r'href="/index\.php/vod/detail/id/(\d+)\.html"', block)
-           if not id_m:
-               continue
-           vid = id_m.group(1)
+       # probed card: <a class="dx-card" href="/index.php/vod/play/id/{id}/sid/1/nid/1.html" title=".."><img src=pic alt=..><strong>title</strong>
+       for m in re.finditer(r'<a[^>]*href="/index\.php/vod/(?:play|detail)/id/(\d+)(?:/[^"]*)?"[^>]*title="([^"]*)"[^>]*>(.*?)</a>', text, re.S):
+           vid, title, inner = m.group(1), m.group(2).strip(), m.group(3)
            if vid in seen:
                continue
            seen.add(vid)
-
-           pic = ''
-           pic_m = re.search(r'<img[^>]+(?:src|data-original)="([^"]+)"', block)
-           if pic_m:
-               pic = pic_m.group(1).strip()
-               if any(k in pic for k in ['loading', 'blank', 'logo', 'icon']):
-                   pic = ''
-
-           title = ''
-           alt_m = re.search(r'<img[^>]+alt="([^"]+)"', block)
-           if alt_m:
-               title = alt_m.group(1).strip()
-               title = re.sub(r'海报剧照$', '', title)
-
+           pic_m = re.search(r'<img[^>]+src="([^"]+)"', inner)
+           pic = pic_m.group(1).strip() if pic_m else ''
+           if any(k in pic for k in ['loading', 'blank', 'logo', 'icon', 'nopic']):
+               pic = ''
            if not title:
-               atitle_m = re.search(r'<a[^>]+title="([^"]+)"', block)
-               if atitle_m:
-                   title = atitle_m.group(1).strip()
-
-           if not title:
-               h_m = re.search(r'<h[1-6][^>]*>(.*?)</h[1-6]>', block, re.S)
-               if h_m:
-                   title = re.sub(r'<[^>]+>', '', h_m.group(1)).strip()
-
-           if not title:
-               a_m = re.search(r'<a[^>]*>([^<]+)</a>', block)
-               if a_m:
-                   title = a_m.group(1).strip()
-
-           if not title:
-               title = f'未知标题{vid}'
-
-           items.append({
-               'vod_id': vid,
-               'vod_name': title,
-               'vod_pic': pic,
-               'vod_remarks': '',
-           })
-
-       return {
-           'list': items,
-           'page': page,
-           'pagecount': page + 1 if items else page,
-           'limit': len(items),
-           'total': page * len(items) + 1
-       }
+               alt_m = re.search(r'<img[^>]+alt="([^"]+)"', inner)
+               title = alt_m.group(1).strip() if alt_m else ('视频%s' % vid)
+           items.append({'vod_id': vid, 'vod_name': title, 'vod_pic': pic, 'vod_remarks': ''})
+       return {'list': items, 'page': page, 'pagecount': page + 1 if items else page,
+               'limit': len(items), 'total': page * len(items) + 1}
 
    def _empty_list(self, page):
        return {'list': [], 'page': page, 'pagecount': page, 'limit': 0, 'total': 0}
@@ -168,10 +119,12 @@ class Spider(Spider):
        return self._vod_detail(vid)
 
    def _vod_detail(self, vid):
-       url = f'{self.host}/index.php/vod/detail/id/{vid}.html'
+       url = f'{self.host}/index.php/vod/play/id/{vid}/sid/1/nid/1.html'
        text = self._fetch(url)
        if not text:
-           return {'list': []}
+           return {'list': [{'vod_id': vid, 'vod_name': '视频%s' % vid, 'vod_pic': '',
+                              'vod_play_from': '九阴争茎',
+                              'vod_play_url': '正片$/index.php/vod/play/id/%s/sid/1/nid/1.html' % vid}]}
 
        title = ''
        m = re.search(r'<ul[^>]*class="[^"]*detail-actor[^"]*"[^>]*>\s*<li>([^<]+)</li>', text, re.S)
@@ -280,9 +233,8 @@ class Spider(Spider):
 
    def playerContent(self, flag, id, vipFlags=None):
        if id.startswith('http'):
-           if '.m3u8' in id:
-               px = self._z9(id, self.host)
-               return {'parse': 0, 'url': px, 'header': json.dumps({'Referer': self.host})}
+           if '.m3u8' in id or '.mp4' in id:
+               return {'parse': 0, 'url': id, 'header': {'Referer': self.host + '/', 'User-Agent': self.headers['User-Agent']}}
            return {
                'parse': 0,
                'url': id,
@@ -343,9 +295,9 @@ class Spider(Spider):
                    except Exception:
                        pass
 
-       if m3u8 and '.m3u8' in m3u8:
-           m3u8 = self._z9(m3u8, self.host)
-
+       if not m3u8 or ('.m3u8' not in m3u8 and '.mp4' not in m3u8):
+           return {'parse': 1, 'url': url,
+                   'header': {'Referer': self.host + '/', 'User-Agent': self.headers['User-Agent']}}
        return {
            'parse': 0,
            'url': m3u8,

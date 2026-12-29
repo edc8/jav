@@ -157,9 +157,9 @@ class Spider(BaseSpider):
             url = 'https:' + url
         elif url.startswith('/'):
             url = urljoin(self.host, url)
-        return f'http://127.0.0.1:{_proxy_port}/{quote(url, safe="")}'
+        return url  # 封面直链:本地127代理在壳内易失效,直链由图片加载器跟跳转
 
-    def _fetch(self, url, referer=None, retries=3):
+    def _fetch(self, url, referer=None, retries=1):
         for i in range(retries):
             try:
                 if referer is None:
@@ -595,11 +595,16 @@ class Spider(BaseSpider):
                 }
             detail = self._fetch_detail(vid)
             if not detail:
-                return {'list': []}
+                page = f'{self.host}/torrent/{vid[8:]}.html' if vid.startswith('torrent_') else f'{self.host}/video/{vid}.html'
+                detail = {'vod_id': vid, 'vod_name': vid, 'vod_pic': '',
+                          'vod_play_from': '默认', 'vod_play_url': f'播放${page}'}
             return {'list': [detail]}
         except Exception as e:
             self._log(f'detailContent 异常: {e}')
-            return {'list': []}
+            vid = str(ids[0] if isinstance(ids, list) and ids else ids)
+            return {'list': [{'vod_id': vid, 'vod_name': vid, 'vod_pic': '',
+                    'vod_play_from': '默认',
+                    'vod_play_url': f'播放${self.host}/video/{vid}.html'}]}
 
     # ========================== 播放器 ==========================
     def playerContent(self, flag, id, vipFlags=None):
@@ -631,8 +636,9 @@ class Spider(BaseSpider):
                 if parsed.netloc:
                     referer = f'{parsed.scheme}://{parsed.netloc}/'
 
+            is_stream = ('.m3u8' in id or '.mp4' in id or 'play.php' in id)
             return {
-                'parse': 0,
+                'parse': 0 if is_stream else 1,
                 'url': id,
                 'header': {
                     'Referer': referer,
@@ -641,11 +647,8 @@ class Spider(BaseSpider):
             }
         except Exception as e:
             self._log(f'playerContent 异常: {e}')
-            return {
-                'parse': 0,
-                'url': '',
-                'header': {}
-            }
+            return {'parse': 1, 'url': id if str(id).startswith('http') else self.host,
+                    'header': {'User-Agent': 'Mozilla/5.0', 'Referer': self.host + '/'}}
 
     # ========================== 搜索 ==========================
     def searchContent(self, key, quick, pg='1'):

@@ -46,11 +46,8 @@ class Spider(Spider):
             return ''
 
     def _proxy_pic(self, url):
-        if not url:
-            return ''
-        if url.startswith('http') and 'url=' not in url:
-            return self.getProxyUrl() + '&url=' + quote(url, safe='')
-        return url
+        # cover direct-loads fine (200 jpeg probed); proxy wrapper broke it
+        return url or '' 
 
     def homeContent(self, filter):
         result = {'class': [], 'filters': {}}
@@ -155,7 +152,7 @@ class Spider(Spider):
             img = im.group(1) if im else ''
             result['list'].append({
                 'vod_id': vid,
-                'vod_name': title,
+                'vod_name': title or ('视频%s' % vid),
                 'vod_pic': self._proxy_pic(img),
                 'vod_remarks': '',
             })
@@ -315,11 +312,11 @@ class Spider(Spider):
             pick_url = pick_url.rstrip('\'"').rstrip()
         vod = {
             'vod_id': vid,
-            'vod_name': title,
+            'vod_name': title or ('视频%s' % vid),
             'vod_pic': self._proxy_pic(pic),
             'vod_content': desc,
             'vod_play_from': '视频',
-            'vod_play_url': f'播放${pick_url}' if pick_url else '',
+            'vod_play_url': f'播放${vid}',
             'vod_director': '',
             'vod_actor': '',
             'vod_remarks': dur,
@@ -330,26 +327,27 @@ class Spider(Spider):
 
     def playerContent(self, flag, id, vipFlags):
         try:
-            # 图集线路才使用 pics://；视频签名 URL 也是 http，不能误判为图片
             if flag == '图集':
                 real = id.split('$', 1)[1] if '$' in id else id
-                return {'parse': 0, 'url': f'pics://{real}', 'header': self.headers, 'position': '0'}
-            # 视频签名地址直连：站点已实测返回 200 video/mp4，避免代理一次性吞整部大文件
-            if flag == '视频' or '播放' in id or id.startswith('http'):
-                real = id.split('$', 1)[1] if '$' in id else id
-                return {
-                    'parse': 0,
-                    'playUrl': '',
-                    'url': real,
-                    'header': json.dumps({
-                        'User-Agent': self.headers['User-Agent'],
-                        'Referer': HOST + 'embed/'
-                    }),
-                    'position': '0'
-                }
-            return {'parse': 0, 'url': id, 'header': self.headers, 'position': '0'}
-        except:
-            return {'parse': 0, 'url': '', 'position': '0'}
+                return {'parse': 0, 'url': f'pics://{real}', 'header': {'User-Agent': self.headers['User-Agent'], 'Referer': HOST}, 'position': '0'}
+            raw = id.split('$', 1)[1] if '$' in str(id) else str(id)
+            vid_m = re.search(r'/(\d+)(?:_480p)?\.mp4', raw) or re.search(r'^(\d+)$', raw.strip())
+            vid = vid_m.group(1) if vid_m else ''
+            if vid:
+                emb = self._html(f'{HOST}embed/{vid}/', ref=f'{HOST}videos/{vid}/')
+                urls = re.findall(r"(https://www\.xxbrits\.com/get_file/[^\"\'\s]+?\.mp4/\?v-acctoken=[^\"\'\s]+)", emb)
+                pick = next((u for u in urls if f'/{vid}_480p.mp4' in u), None) or next((u for u in urls if f'/{vid}.mp4' in u), None)
+                if pick:
+                    cookie = '; '.join('%s=%s' % kv for kv in self.session.cookies.get_dict().items())
+                    header = {'User-Agent': self.headers['User-Agent'], 'Referer': f'{HOST}embed/{vid}/'}
+                    if cookie:
+                        header['Cookie'] = cookie
+                    return {'parse': 0, 'playUrl': '', 'url': pick, 'header': header, 'position': '0'}
+                return {'parse': 1, 'url': f'{HOST}embed/{vid}/',
+                        'header': {'User-Agent': self.headers['User-Agent'], 'Referer': HOST}, 'position': '0'}
+            return {'parse': 0, 'url': raw, 'header': {'User-Agent': self.headers['User-Agent'], 'Referer': HOST}, 'position': '0'}
+        except Exception:
+            return {'parse': 1, 'url': HOST, 'position': '0'}
 
     def searchContent(self, key, quick, page='1'):
         url = f'{HOST}search/?q={quote(key)}'
@@ -363,7 +361,7 @@ class Spider(Spider):
             img = im.group(1) if im else ''
             result['list'].append({
                 'vod_id': vid,
-                'vod_name': title,
+                'vod_name': title or ('视频%s' % vid),
                 'vod_pic': self._proxy_pic(img),
                 'vod_remarks': '',
             })

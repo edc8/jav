@@ -10,6 +10,7 @@ import http.cookiejar
 import gzip
 import zlib
 import ssl
+import requests
 
 try:
     from base.spider import Spider as SpiderBase
@@ -35,7 +36,7 @@ class Spider(SpiderBase):
         self.brandActor = "🦋 TG群: @tvshare23"
         self.brandDirector = "🦋 蝴蝶影视"
 
-        self.ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+        self.ua = "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
         
         self.classes = [
             {"type_id": "20", "type_name": "国产视频"},
@@ -90,29 +91,18 @@ class Spider(SpiderBase):
         return any(k in low for k in (".m3u8", ".mp4", ".flv", ".mkv", ".avi", ".ts"))
 
     def manualVideoCheck(self):
-        return False
+        return True
 
     def _get(self, url, referer=None):
         try:
-            headers = {
-                "User-Agent": self.ua,
-                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-                "Accept-Language": "zh-CN,zh;q=0.9",
-            }
-            if referer:
-                headers["Referer"] = referer
-            req = urllib.request.Request(url, headers=headers)
-            with self.opener.open(req, timeout=8) as resp:
-                self._last_url = resp.geturl()
-                data = resp.read()
-                if resp.headers.get("Content-Encoding") == "gzip":
-                    data = gzip.decompress(data)
-                elif resp.headers.get("Content-Encoding") == "deflate":
-                    try:
-                        data = zlib.decompress(data)
-                    except Exception:
-                        data = zlib.decompress(data, -zlib.MAX_WBITS)
-                return data.decode("utf-8", errors="ignore")
+            sess = getattr(self, "_sess", None) or requests.Session()
+            self._sess = sess
+            r = sess.get(url, headers={"User-Agent": self.ua, "Referer": referer or (self.siteUrl + "/")}, timeout=8, verify=False)
+            if r.status_code == 429:
+                import time as _t; _t.sleep(1.5)
+                r = sess.get(url, headers={"User-Agent": self.ua, "Referer": referer or (self.siteUrl + "/")}, timeout=8, verify=False)
+            self._last_url = r.url
+            return r.text if r.status_code == 200 else ""
         except Exception:
             return ""
 
@@ -134,34 +124,30 @@ class Spider(SpiderBase):
     def _parse(self, html):
         if not html:
             return []
+        covers = {}
+        for m in re.finditer(r'href="/(\d+)\.html"[^>]*style="background-image:\s*url\([\'"]?([^\'")]+)', html):
+            covers.setdefault(m.group(1), m.group(2))
         result = []
-        title_map = {}
-        for m in re.finditer(r'<a\s+[^>]*href="/(\d+)\.html"[^>]*>([^<]+)</a>', html):
-            vid = m.group(1)
-            if vid not in title_map:
-                title_map[vid] = m.group(2).strip()
-
         seen = set()
-        for m in re.finditer(r'<a\s+[^>]*href="/(\d+)\.html"[^>]*>', html):
-            vid = m.group(1)
-            if vid in seen:
-                continue
-            tag = m.group(0)
-            cover_m = re.search(r"background-image:\s*url\(['\"]?([^'\")]+)", tag)
-            if not cover_m:
+        for m in re.finditer(r'<h6[^>]*>\s*<a[^>]*href="/(\d+)\.html"[^>]*>([^<]+)</a>', html):
+            vid, title = m.group(1), m.group(2).strip()
+            if vid in seen or not title:
                 continue
             seen.add(vid)
-            
-            title = title_map.get(vid, "正片视频")
             clean_url = self._url("/%s.html" % vid)
             safe_id = "v_" + base64.urlsafe_b64encode(clean_url.encode("utf-8")).decode("utf-8").rstrip("=")
-
-            result.append({
-                "vod_id": safe_id,
-                "vod_name": self._unesc(title),
-                "vod_pic": cover_m.group(1),
-                "vod_remarks": "高清正片",
-            })
+            result.append({"vod_id": safe_id, "vod_name": self._unesc(title),
+                           "vod_pic": covers.get(vid, ""), "vod_remarks": "高清正片"})
+        if not result:  # search pages may lack h6: title links with text
+            for m in re.finditer(r'<a[^>]*href="/(\d+)\.html"[^>]*>([^<]{4,})</a>', html):
+                vid, title = m.group(1), m.group(2).strip()
+                if vid in seen:
+                    continue
+                seen.add(vid)
+                clean_url = self._url("/%s.html" % vid)
+                safe_id = "v_" + base64.urlsafe_b64encode(clean_url.encode("utf-8")).decode("utf-8").rstrip("=")
+                result.append({"vod_id": safe_id, "vod_name": self._unesc(title),
+                               "vod_pic": covers.get(vid, ""), "vod_remarks": "高清正片"})
         return result
 
     def _pagecount(self, html, prefix):
@@ -191,6 +177,9 @@ class Spider(SpiderBase):
         if not text:
             return ""
         text = text.replace("\\/", "/")
+        tm = re.search(r'<textarea[^>]*>(https?://[^<\s]+\.(?:m3u8|mp4)[^<\s]*)</textarea>', text, re.I)
+        if tm:
+            return html_lib.unescape(tm.group(1).strip())
         # 苹果CMS player_aaaa: url 字段, encrypt 1=URL编码 2=base64+URL编码
         pm = re.search(r'player_aaaa\s*=\s*(\{.*?\})\s*(?:;|</script>)', text, re.S)
         if pm:
@@ -215,6 +204,15 @@ class Spider(SpiderBase):
             m = re.search(pat, text, re.I)
             if m:
                 return self._abs(html_lib.unescape(m.group(1)))
+        for cand in re.findall(r'[A-Za-z0-9+/=_-]{40,}', text):
+            try:
+                dec = base64.b64decode(cand + "=" * (-len(cand) % 4)).decode("utf-8", "ignore")
+            except Exception:
+                continue
+            if ".m3u8" in dec or ".mp4" in dec:
+                mm = re.search(r'https?://[^\s"\'<>]+\.(?:m3u8|mp4)[^\s"\'<>]*', dec)
+                if mm:
+                    return mm.group(0)
         return ""
 
     def _resolve_play_url(self, detail_url, html_text):
@@ -232,21 +230,10 @@ class Spider(SpiderBase):
         return detail_url
 
     def homeContent(self, *args, **kwargs):
-        vod_list = []
-        try:
-            html = self._get(self.siteUrl + "/", referer=self.siteUrl + "/")
-            if html:
-                vod_list = self._parse(html)[:24]
-        except Exception:
-            vod_list = []
-        return {
-            "class": self.classes,
-            "filters": self.filters,
-            "list": vod_list,
-        }
+        return {"class": self.classes, "filters": self.filters, "list": []}
 
     def homeVideoContent(self, *args, **kwargs):
-        html = self._get(self.siteUrl + "/", referer=self.siteUrl + "/")
+        html = self._get(self._url("/vodtype/20.html"), referer=self.siteUrl + "/")
         lst = self._parse(html)[:24]
         return {"page": 1, "pagecount": 1, "limit": len(lst), "total": len(lst), "list": lst}
 
@@ -289,6 +276,10 @@ class Spider(SpiderBase):
 
                 html = self._get(detail_url, referer=self.siteUrl + "/")
                 if not html:
+                    id_m = re.search(r'/(\d+)\.html', detail_url)
+                    play = "%s/vodplay/%s/1/1.html" % (self.rawSite, id_m.group(1)) if id_m else detail_url
+                    result.append({"vod_id": str(raw_item), "vod_name": "正片视频", "vod_pic": "",
+                                   "vod_play_from": "高清线路", "vod_play_url": "正片高清$" + play})
                     continue
 
                 title = ""
@@ -359,7 +350,6 @@ class Spider(SpiderBase):
             "header": {
                 "User-Agent": self.ua,
                 "Referer": self.rawSite + "/",
-                "Origin": self.rawSite,
             },
         }
 

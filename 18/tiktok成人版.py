@@ -112,7 +112,7 @@ class Spider(SpiderBase):
     # ══════════════════════════════════════════════════════════
     # 1. 首页分类
     # ══════════════════════════════════════════════════════════
-    def homeContent(self, *args, **kwargs):
+    def homeContent(self, filter):
         classes = [
             {"type_name": "国产传媒", "type_id": "/vodtype/domestic-media/"},
             {"type_name": "日本AV", "type_id": "/vodtype/japanese-av/"},
@@ -137,6 +137,18 @@ class Spider(SpiderBase):
             target_url = self._fix_url(base_path)
 
         html = self._fetch(target_url)
+        # 分类/搜索页 ld+json ItemList 带准确片名/封面/slug,优先用
+        ld_videos = []
+        for _m in re.finditer(r'"@type"\s*:\s*"VideoObject"\s*,\s*"name"\s*:\s*"([^"]+)"[\s\S]*?"thumbnailUrl"\s*:\s*"([^"]*)"[\s\S]*?"contentUrl"\s*:\s*"([^"]+)"', html or ''):
+            _slug = _m.group(3).rstrip('/').split('/')[-1]
+            if not _slug:
+                continue
+            _pic = _m.group(2)
+            if _pic and "@" not in _pic:
+                _pic += "@Referer=" + self.siteUrl + "/"
+            ld_videos.append({"vod_id": self.siteUrl + "/vodplay/" + _slug + "/", "vod_name": _m.group(1), "vod_pic": _pic, "vod_remarks": "P.%d" % page})
+        if len(ld_videos) >= 5:
+            return {"list": ld_videos, "page": page, "pagecount": page + 1, "limit": len(ld_videos), "total": 9999}
         videos = []
         seen = set()
 
@@ -176,7 +188,7 @@ class Spider(SpiderBase):
                     clean_t = txt.strip()
                     # 必须包含中文字符，且排除已知噪音词
                     if re.search(r'[\u4e00-\u9fa5]', clean_t):
-                        if not any(k in clean_t for k in ["国产传媒", "日本AV", "无码视频", "中文字幕", "P.", "播放"]):
+                        if not any(k in clean_t for k in ["国产传媒", "日本AV", "无码视频", "中文字幕", "P.", "播放", "tiktok成人版"]):
                             title = clean_t
                             break
 
@@ -317,7 +329,6 @@ class Spider(SpiderBase):
             parsed_media = urllib.parse.urlparse(id)
             media_headers = {
                 "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-                "Origin": "%s://%s" % (parsed_media.scheme, parsed_media.netloc),
                 "Referer": self.siteUrl + "/"
             }
             return {
@@ -341,7 +352,6 @@ class Spider(SpiderBase):
                             "url": u,
                             "header": json.dumps({
                                 "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-                                "Origin": "%s://%s" % (parsed_u.scheme, parsed_u.netloc),
                                 "Referer": self.siteUrl + "/"
                             })
                         }
@@ -357,7 +367,6 @@ class Spider(SpiderBase):
                 "url": real_url,
                 "header": json.dumps({
                     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-                    "Origin": "%s://%s" % (parsed_u.scheme, parsed_u.netloc),
                     "Referer": self.siteUrl + "/"
                 })
             }

@@ -609,7 +609,6 @@ class Spider(BaseSpider):
                 result["header"] = json.dumps({
                     "Referer": self.host + "/",
                     "User-Agent": self.headers["User-Agent"],
-                    "Origin": self.host,
                 })
                 print(f"[{self.name}] 播放解析: -> {play_url[:60]}...")
                 return result

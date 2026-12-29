@@ -148,27 +148,13 @@ class Spider(Spider):
 
     def _fetch(self, url, ref=None):
         ref = ref or REFERER
-        if HAS_REQ:
-            try:
-                s = self._session()
-                r = s.get(url, headers={'User-Agent': UA_D, 'Referer': ref, 'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8', 'Accept-Language': 'zh-CN,zh;q=0.9', 'Upgrade-Insecure-Requests': '1'}, timeout=8)
-                b = r.content
-                if b and not self._chall(b):
-                    return b
-            except Exception:
-                pass
-        for hd in ({'User-Agent': UA_D, 'Referer': ref, 'Accept-Encoding': 'identity', 'Connection': 'close', 'Upgrade-Insecure-Requests': '1', 'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8', 'Accept-Language': 'zh-CN,zh;q=0.9'},
-                   {'User-Agent': UA_M, 'Referer': ref, 'Accept-Encoding': 'identity', 'Connection': 'close'},
-                   {'User-Agent': UA_A, 'Referer': ref, 'Accept-Encoding': 'identity', 'Connection': 'close'}):
-            b = self._httpclient(url, hd)
+        try:
+            r = requests.get(url, headers={'User-Agent': UA_D, 'Referer': ref}, timeout=8)
+            b = r.content
             if b and not self._chall(b):
                 return b
-        for hd in ({'User-Agent': UA_D, 'Referer': ref},
-                   {'User-Agent': UA_M, 'Referer': ref, 'Accept-Language': 'zh-TW,zh;q=0.9'},
-                   {'User-Agent': UA_A, 'Referer': ref}):
-            b = self._urllib(url, hd)
-            if b and not self._chall(b):
-                return b
+        except Exception:
+            pass
         return b''
 
     def _html(self, url):
@@ -244,12 +230,10 @@ class Spider(Spider):
         return ''
 
     def homeContent(self, filter=False):
-        h = self._html(SITE + '/')
-        # ===== 增量 4: 首页分类追加女优 =====
-        return {'class': [{'type_id': c[0], 'type_name': c[1]} for c in CATS + ACTOR_CATS], 'list': self._cards(h)[:30]}
+        return {'class': [{'type_id': c[0], 'type_name': c[1]} for c in CATS + ACTOR_CATS]}
 
     def homeVideoContent(self):
-        return self.homeContent(False)
+        return {'list': self._cards(self._html(SITE + '/'))[:30]}
 
     def categoryContent(self, tid, pg, filter=False, extend=''):
         try:
@@ -305,7 +289,8 @@ class Spider(Spider):
             url = str(vid) if str(vid).startswith('http') else SITE + str(vid)
             h = self._html(url)
             if not h:
-                return {'list': []}
+                return {'list': [{'vod_id': vid, 'vod_name': '鉴黄师', 'vod_pic': '',
+                                  'vod_play_from': 'Javrate', 'vod_play_url': '暂无影片$' + url}]}
             t = re.search(r'<title>([^<]+)</title>', h)
             name = H.unescape(t.group(1)).split('|')[0].strip() if t else str(vid)
             pic = ''
@@ -327,7 +312,8 @@ class Spider(Spider):
         else:
             h = self._dh(str(vid))
         if not h:
-            return {'list': []}
+            return {'list': [{'vod_id': vid, 'vod_name': '鉴黄师', 'vod_pic': '',
+                              'vod_play_from': 'Javrate', 'vod_play_url': '第1集$' + url}]}
         t = re.search(r'<title>([^<]+)</title>', h)
         name = H.unescape(t.group(1)).split('|')[0].strip() if t else str(vid)
         pic = ''
@@ -377,10 +363,11 @@ class Spider(Spider):
     def playerContent(self, flag, id, vipFlags=None):
         detail_url = id if id.startswith('http') else SITE + '/movie/detail/' + str(id) + '.html'
         src = self._resolve_source(detail_url)
+        header = {'User-Agent': UA_D, 'Referer': SITE + '/'}
         if not src:
-            return {'parse': 0, 'url': '', 'msg': '播放源获取失败'}
-        key = base64.urlsafe_b64encode(src.encode()).decode().rstrip('=') + '|' + detail_url
-        return {'parse': 0, 'url': 'http://127.0.0.1:9978/proxy?do=py&key=' + key, 'header': {'User-Agent': UA_D}}
+            return {'parse': 1, 'url': detail_url, 'header': header}
+        direct = bool(re.search(r'\.(m3u8|mp4)(\?|$)', src, re.I))
+        return {'parse': 0 if direct else 1, 'url': src, 'header': header}
 
     def _proxy_url(self, key, extra=''):
         return 'http://127.0.0.1:9978/proxy?do=py&key=' + key + extra

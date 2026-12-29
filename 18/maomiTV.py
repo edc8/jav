@@ -86,7 +86,7 @@ class Spider(BaseSpider):
             page = url if url.startswith("http") else self.BASE_URL + "/video/%s.html" % url
             play = self._extract_play(self._get(page))
             url = play or page
-        return {"parse": 0, "playUrl": "", "url": self._fix(url), "header": self.HEADERS}
+        return {"parse": 0, "playUrl": "", "url": self._fix(url), "header": {"User-Agent": self.HEADERS.get("User-Agent","Mozilla/5.0"), "Referer": self.BASE_URL + "/"}}
     def _classes(self, html):
         arr = []
         for tid, name in re.findall(r'href=["\']/list/(\d+)-1\.html["\'][^>]*>(.*?)</a>', html or "", re.S):

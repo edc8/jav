@@ -128,26 +128,15 @@ class Spider(Spider):
             time.sleep(wait)
         self._last_req = time.time()
 
-    def _get(self, url, timeout=8, tries=2):
-        for i in range(tries):
-            try:
-                self._throttle()
-                r = self._session.get(url, headers=self.headers,
-                                      timeout=timeout, verify=False)
-                r.encoding = 'utf-8'
-                if r.status_code == 200 and r.text:
-                    return r.text
-            except Exception:
-                pass
-            # 备用通道（TVBox 环境下 base.Spider.fetch）
-            try:
-                r = self.fetch(url, headers=self.headers, timeout=timeout)
-                txt = r.text if hasattr(r, 'text') else str(r)
-                if txt:
-                    return txt
-            except Exception:
-                pass
-            time.sleep(0.6 * (i + 1))
+    def _get(self, url, timeout=8, tries=1):
+        try:
+            r = self._session.get(url, headers=self.headers,
+                                  timeout=timeout, verify=False)
+            r.encoding = 'utf-8'
+            if r.status_code == 200 and r.text and 'Just a moment' not in r.text[:2000]:
+                return r.text
+        except Exception:
+            pass
         return ""
 
     # ================================================================ 工具
@@ -407,13 +396,7 @@ class Spider(Spider):
 
     # ================================================================ 接口
     def homeContent(self, filter=True):
-        try:
-            data = self._load_home()
-            return {"class": data["class"],
-                    "filters": data["filters"],
-                    "list": data["list"]}
-        except Exception:
-            return {"class": list(DEFAULT_CLASSES), "filters": {}, "list": []}
+        return {"class": list(DEFAULT_CLASSES), "filters": {}}
 
     def homeVideoContent(self):
         try:
@@ -464,10 +447,12 @@ class Spider(Spider):
             vid = re.sub(r'\D', '', vid)
             if not vid:
                 return {"list": []}
-
+            fallback = {"list": [{"vod_id": vid, "vod_name": "樱花动漫", "vod_pic": "",
+                                  "vod_play_from": "默认线路",
+                                  "vod_play_url": "第1集$/vodplay/%s-1-1.html" % vid}]}
             html = self._get("%s/vodhtml/%s.html" % (HOST, vid))
             if not html:
-                return {"list": []}
+                return fallback
 
             detail = self._s(html, r'<div class="stui-content__detail">([\s\S]*?)<div class="play-btn') \
                 or self._s(html, r'<div class="stui-content__detail">([\s\S]{0,4000})')
@@ -546,9 +531,13 @@ class Spider(Spider):
                 "vod_play_from": "$$$".join(play_from),
                 "vod_play_url": "$$$".join(play_url),
             }
+            if not play_url:
+                play_from, play_url = ["默认线路"], ["第1集$/vodplay/%s-1-1.html" % vid]
+                vod["vod_play_from"] = "$$$".join(play_from)
+                vod["vod_play_url"] = "$$$".join(play_url)
             return {"list": [vod]}
         except Exception:
-            return {"list": []}
+            return fallback
 
     def searchContent(self, key, quick=False, pg=1):
         try:

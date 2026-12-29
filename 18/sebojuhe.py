@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 import sys
+import requests
 sys.path.append('..')
 try:
     from base.spider import Spider as _BaseSpider
@@ -26,7 +27,7 @@ class Spider(_BaseSpider):
 
     def _get_json(self, url):
         try:
-            resp = self.fetch(url)
+            resp = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=8)
             data = resp.json()
             return data if isinstance(data, dict) else {}
         except Exception:
@@ -48,9 +49,7 @@ class Spider(_BaseSpider):
             address = str(item.get('address') or '')
             if not address:
                 continue
-            pic = str(item.get('xinimg') or '').replace(
-                "http://cdn.gcufbd.top/img/",
-                "https://slink.ltd/https://raw.githubusercontent.com/fish2018/lib/refs/heads/main/imgs/")
+            pic = str(item.get('xinimg') or '')
             videos.append({
                 "vod_id": "/" + address.lstrip('/'),
                 "vod_name": str(item.get('title') or address),
@@ -89,7 +88,7 @@ class Spider(_BaseSpider):
             "vod_name": "色播聚合",
             "vod_pic": "",
             "vod_play_from": 'sebo',
-            "vod_play_url": '#'.join(episodes),
+            "vod_play_url": '#'.join(episodes) if episodes else '直播$' + str(vid),
             "vod_content": 'https://github.com/fish2018',
         }]}
 
@@ -100,7 +99,7 @@ class Spider(_BaseSpider):
                 "total": len(videos), "list": videos}
 
     def playerContent(self, flag, id, vipFlags):
-        return {'parse': 0, 'url': id, 'header': {}}
+        return {'parse': 0, 'url': id, 'header': {'User-Agent': 'Mozilla/5.0', 'Referer': self.base_url + '/'}}
 
     def isVideoFormat(self, url):
         return bool(url) and any(x in str(url).lower()

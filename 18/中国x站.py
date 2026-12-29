@@ -215,12 +215,9 @@ class Spider(SpiderBase):
             {"type_name": "中文字幕", "type_id": "chinese-subtitles"}
         ]
 
-        res = self._fetch_safe("/")
-        rec_list = self._parse_cards(res.get("text", ""))
-
         return {
             "class": classes,
-            "list": rec_list
+            "list": []
         }
 
     def homeVideoContent(self):
@@ -332,12 +329,11 @@ class Spider(SpiderBase):
 
         play_headers = {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
-            "Accept": "*/*",
-            "Connection": "keep-alive"
+            "Referer": "https://chinaxmovie.com/"
         }
 
         return {
-            "parse": 0,
+            "parse": 0 if self.isVideoFormat(url) else 1,
             "playUrl": "",
             "url": url,
             "header": json.dumps(play_headers)

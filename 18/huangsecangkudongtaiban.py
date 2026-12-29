@@ -137,7 +137,7 @@ class Spider(BaseSpider):
         if url.startswith('http://127.0.0.1'): return url
         return f'http://127.0.0.1:{_proxy_port}/{quote(url, safe="")}'
 
-    def _fetch(self, url, referer=None, retries=3):
+    def _fetch(self, url, referer=None, retries=1):
         if not url.startswith('http'): url = urljoin(self.host, url)
         for attempt in range(retries):
             try:
@@ -167,18 +167,6 @@ class Spider(BaseSpider):
             except Exception as e:
                 self._log(f'请求失败 [{attempt+1}]: {url} - {e}')
             time.sleep(1)
-        # 备用域名切换
-        for h in self.HOSTS:
-            if h == self.host: continue
-            try:
-                new_url = urljoin(h, urlparse(url).path + ('?'+urlparse(url).query if urlparse(url).query else ''))
-                r = self.session.get(new_url, headers=self._get_headers(referer or h+'/'), timeout=8)
-                if r.status_code == 200 and len(r.text) > 1000:
-                    self.host = h
-                    r.encoding = 'utf-8'
-                    self._log(f'切换域名成功: {h} -> 长度:{len(r.text)}')
-                    return r.text
-            except: pass
         return ''
 
     @staticmethod
@@ -267,12 +255,8 @@ class Spider(BaseSpider):
 
     # ===== 首页/分类 =====
     def homeContent(self, filter):
-        text = self._fetch(self.host + '/')
-        if text and len(text) > 2000:
-            self._update_categories(text)
         cats = self._categories_cache
-        items = self._get_list(cats[0]['type_id'], 1) if cats else []
-        return {'class': cats, 'filters': {}, 'type': '影视', 'list': items, 'page': 1, 'pagecount': 1, 'limit': len(items), 'total': len(items)}
+        return {'class': cats, 'filters': {}, 'type': '影视', 'list': [], 'page': 1, 'pagecount': 1, 'limit': 0, 'total': 0}
 
     def homeVideoContent(self):
         if self._categories_cache:
@@ -385,12 +369,12 @@ class Spider(BaseSpider):
         if html:
             m = re.search(r'["\'](https?://[^\s"\'<>]+\.(?:m3u8|mp4)[^\s"\'<>]*)["\']', html)
             if m:
-                return {'parse': 0, 'url': m.group(1), 'header': {'Referer': self.host}}
+                return {'parse': 0, 'url': m.group(1), 'header': {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36', 'Referer': self.host + '/'}}
 
         if html:
             m3u8 = self._extract_player_aaaa(html)
             if m3u8:
-                return {'parse': 0, 'url': m3u8, 'header': {'Referer': self.host}}
+                return {'parse': 0, 'url': m3u8, 'header': {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36', 'Referer': self.host + '/'}}
 
         aid = asid = anid = ak = ''
         if 'aid=' in id:
@@ -434,7 +418,7 @@ class Spider(BaseSpider):
                 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
                 'Origin': self.host,
             })
-            for retry in range(3):
+            for retry in range(1):
                 try:
                     self._log(f'请求 count.php (重试{retry}): id={aid}, sid={asid}, nid={anid}')
                     r = self.session.post(count_url, data=data, headers=headers, timeout=8)
@@ -456,7 +440,7 @@ class Spider(BaseSpider):
                             real_url = base64.b64decode(resp['u']).decode('utf-8')
                             if real_url.startswith('http'):
                                 self._log(f'真实地址: {real_url}')
-                                return {'parse': 0, 'url': real_url, 'header': {'Referer': self.host}}
+                                return {'parse': 0, 'url': real_url, 'header': {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36', 'Referer': self.host + '/'}}
                         else:
                             self._log(f'count.php 返回错误: {resp}')
                 except Exception as e:
@@ -466,7 +450,7 @@ class Spider(BaseSpider):
         if html:
             all_urls = re.findall(r'(https?://[^\s"\'<>]+\.(?:m3u8|mp4|ts)[^\s"\'<>]*)', html)
             if all_urls:
-                return {'parse': 0, 'url': all_urls[0], 'header': {'Referer': self.host}}
+                return {'parse': 0, 'url': all_urls[0], 'header': {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36', 'Referer': self.host + '/'}}
 
         return {'parse': 1, 'url': detail_url, 'header': {'User-Agent': 'Mozilla/5.0', 'Referer': self.host}}
 

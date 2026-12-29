@@ -44,11 +44,13 @@ class Spider(BaseSpider):
         pg=int(pg or 1)
         tid=unquote(str(tid or "latest")).strip()
         if tid in ["latest","最新"]:
-            data=self._actors_all()
-            return {"page":pg,"pagecount":1,"limit":len(data),"total":len(data),"list":data}
+            url=self.host+self.lang+("/" if pg<=1 else "/"+str(pg)+"/")
+            data=self._list(url)
+            return {"page":pg,"pagecount":999 if data else pg,"limit":30,"total":999999,"list":data}
         if tid in ["recommend","推荐"]:
-            data=self._tags_all()
-            return {"page":pg,"pagecount":1,"limit":len(data),"total":len(data),"list":data}
+            url=self.host+self.lang+"/tag/"+quote("一週銷冠",safe="")+("/" if pg<=1 else "/"+str(pg))
+            data=self._list(url)
+            return {"page":pg,"pagecount":999 if data else pg,"limit":30,"total":999999,"list":data}
         if tid.startswith("actor/"):
             slug=tid[6:]
             url=self.host+self.lang+"/a/"+quote(slug,safe="")+("/" if pg<=1 else "/"+str(pg))
@@ -64,9 +66,8 @@ class Spider(BaseSpider):
         return {"page":pg,"pagecount":999 if data else pg,"limit":30,"total":999999,"list":data}
 
     def detailContent(self,ids):
-        vid=str(ids[0]).strip()
-        m=re.search(r"(\d+)",vid)
-        vid=m.group(1) if m else vid
+        vid=str(ids[0]).strip().strip("/")
+        vid=vid.split("/")[-1]
         h=self._get(self.host+self.lang+"/v/"+vid+"/")
         name=self._clean(self._m(h,r"<h1[^>]*>(.*?)</h1>")) or vid
         pic=self._m(h,r'<video[^>]+poster="([^"]+)"') or self.cdn+"/"+vid+"/cover.jpg"
@@ -79,19 +80,28 @@ class Spider(BaseSpider):
 
     def searchContent(self,key,quick=False,pg="1"):
         k=str(key or "").strip().lower()
+        for a,b in [("国","國"),("产","產"),("内","內"),("射","射"),("丝","絲"),("袜","襪"),("调","調"),("教","教"),("无","無"),("套","套"),("爱","愛"),("欢","歡"),("学","學"),("妹","妹"),("妇","婦"),("妻","妻"),("丝","絲")]:
+            k=k.replace(a,b)
         data=[]
-        for x in self._rss():
-            if k in x.get("vod_name","").lower() or k in x.get("type_name","").lower():
-                data.append(x)
+        try:
+            import json as _json
+            idx=_json.loads(self._get(self.host+self.lang+"/search-index.json") or "[]")
+        except Exception:
+            idx=[]
+        for it in idx:
+            if not isinstance(it,list) or len(it)<5:
+                continue
+            vid,title,actor,tags,dur=it[0],it[1],it[2],it[3],it[4]
+            hay=(str(title)+" "+str(actor)+" "+" ".join(tags or [])).lower()
+            if k and k in hay:
+                data.append({"vod_id":vid,"vod_name":title,"vod_pic":self.cdn+"/"+vid+"/cover.jpg","vod_remarks":dur,"type_name":",".join(tags or [])})
             if len(data)>=50:
                 break
-        return {"list":data}
+        return {"list":data,"page":1,"pagecount":1,"limit":50,"total":len(data)}
 
     def playerContent(self,flag,id,vipFlags):
-        vid=str(id).strip()
-        m=re.search(r"(\d+)",vid)
-        vid=m.group(1) if m else vid
-        return {"parse":0,"playUrl":"","url":self.cdn+"/"+vid+"/index.m3u8","header":{"User-Agent":self.ua,"Referer":self.host+self.lang+"/v/"+vid+"/","Origin":self.host}}
+        vid=str(id).strip().strip("/").split("/")[-1]
+        return {"parse":0,"playUrl":"","url":self.cdn+"/"+quote(vid,safe="")+"/index.m3u8","header":{"User-Agent":self.ua,"Referer":self.host+self.lang+"/v/"+vid+"/"}}
 
     def localProxy(self,param):
         try:
@@ -156,12 +166,7 @@ class Spider(BaseSpider):
         return re.sub(r"\s+"," ",re.sub(r"<.*?>","",s)).replace("&amp;","&").replace("&quot;",'"').replace("&#39;","'").strip()
 
     def _pic(self,u,vid=""):
-        u=u or self.cdn+"/"+str(vid)+"/cover.jpg"
-        try:
-            p=self.getProxyUrl()
-            return p+("&" if "?" in p else "?")+"url="+quote(u,safe="")
-        except Exception:
-            return u
+        return u or self.cdn+"/"+str(vid)+"/cover.jpg"
 
     def _classes(self):
         h=self._get(self.host+self.lang+"/tag/")
@@ -171,7 +176,7 @@ class Spider(BaseSpider):
             title=self._clean(name)
             if slug and title and title not in [x["type_name"] for x in arr]:
                 arr.append({"type_id":"tag/"+slug,"type_name":title})
-        return arr
+        return arr[:62]
 
     def _actors_all(self):
         h=self._get(self.host+self.lang+"/a/")
@@ -198,9 +203,9 @@ class Spider(BaseSpider):
     def _list(self,url):
         h=self._get(url)
         arr=[]
-        for c in re.split(r'<article class="card"',h,re.I)[1:]:
-            href=self._m(c,r'<a class="cover-link" href="([^"]+)"') or self._m(c,r'href="([^"]*/v/\d+/[^"]*)"')
-            m=re.search(r"/v/(\d+)/",href)
+        for c in re.split(r"<article class=\"card\"",h,flags=re.I)[1:]:
+            href=self._m(c,r'<a class="cover-link" href="([^"]+)"') or self._m(c,r'href="([^"]*/v/[^"/]+/[^"]*)"')
+            m=re.search(r"/v/([^/]+)/",href)
             if not m:
                 continue
             vid=m.group(1)

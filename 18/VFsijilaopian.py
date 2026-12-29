@@ -8,6 +8,7 @@ import json
 import base64
 import html as html_lib
 import urllib.request
+import requests
 import urllib.parse
 import http.cookiejar
 import gzip
@@ -60,47 +61,19 @@ class Spider(SpiderBase):
 
     def _fetch(self, target_url, referer=""):
         if not target_url:
-            return {"code": 0, "text": "", "err": "URL为空"}
-        if target_url.startswith("/"):
+            return {"code": 0, "text": "", "err": "URL为空", "final_url": ""}
+        if target_url.startswith("//"):
+            target_url = "https:" + target_url
+        elif target_url.startswith("/"):
             target_url = self.siteUrl + target_url
-
-        headers = {
-            "User-Agent": self._ua,
-            "Referer": referer if referer else (self.siteUrl + "/"),
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
-            "Accept-Language": "en-US,en;q=0.9",
-            "Connection": "close"
-        }
-
+        headers = {"User-Agent": self._ua,
+                   "Referer": referer if referer else (self.siteUrl + "/")}
         try:
-            req = urllib.request.Request(target_url, headers=headers)
-            with self.opener.open(req, timeout=8) as resp:
-                code = resp.getcode()
-                raw = resp.read()
-                if raw.startswith(b"\x1f\x8b"):
-                    raw = gzip.decompress(raw)
-                elif getattr(resp, "headers", {}).get("Content-Encoding") == "deflate":
-                    try:
-                        raw = zlib.decompress(raw)
-                    except Exception:
-                        raw = zlib.decompress(raw, -zlib.MAX_WBITS)
-                try:
-                    text = raw.decode("utf-8")
-                except Exception:
-                    text = raw.decode("latin1", errors="ignore")
-                return {"code": code, "text": text, "err": ""}
-        except urllib.error.HTTPError as e:
-            err_body = ""
-            try:
-                raw_err = e.read()
-                if raw_err.startswith(b"\x1f\x8b"):
-                    raw_err = gzip.decompress(raw_err)
-                err_body = raw_err.decode("utf-8", errors="ignore")
-            except Exception:
-                pass
-            return {"code": e.code, "text": err_body, "err": "HTTPError: %s" % str(e)}
+            r = requests.get(target_url, headers=headers, timeout=8)
+            r.encoding = "utf-8"
+            return {"code": r.status_code, "text": r.text, "err": "", "final_url": r.url}
         except Exception as e:
-            return {"code": -1, "text": "", "err": "Exception: %s" % str(e)}
+            return {"code": -1, "text": "", "err": str(e), "final_url": target_url}
 
     def _unesc(self, s):
         try:
@@ -163,7 +136,7 @@ class Spider(SpiderBase):
             title_m = re.search(r'title=["\']([^"\']+)["\']', block)
             if not title_m:
                 title_m = re.search(r'alt=["\']([^"\']+)["\']', block)
-            title = self._unesc(title_m.group(1)) if title_m else "经典影像"
+            title = self._unesc(title_m.group(1)) if title_m else self._unesc(re.sub(r'<[^>]+>', ' ', block)) or "经典影像"
 
             pic_m = re.search(r'<img[^>]+src=["\']([^"\']+)["\']', block, re.I)
             pic = pic_m.group(1).strip() if pic_m else ""
@@ -266,12 +239,15 @@ class Spider(SpiderBase):
 
     def playerContent(self, flag, id, vipFlags):
         url = id.strip()
+        for _d in ("d000d.com", "doood.com", "myvidplay.com"):
+            if _d in url:
+                url = url.replace(_d, "playmogo.com")
         if ".mp4" in url.lower() or ".m3u8" in url.lower():
             return {
                 "parse": 0,
                 "playUrl": "",
                 "url": url,
-                "header": json.dumps({"User-Agent": self._ua, "Referer": self.siteUrl + "/"})
+                "header": {"User-Agent": self._ua, "Referer": self.siteUrl + "/"}
             }
 
         res = self._fetch(url, referer=self.siteUrl + "/")
@@ -283,7 +259,7 @@ class Spider(SpiderBase):
                 "parse": 0,
                 "playUrl": "",
                 "url": m_direct.group(1),
-                "header": json.dumps({"User-Agent": self._ua, "Referer": url})
+                "header": {"User-Agent": self._ua, "Referer": url}
             }
 
         m_pass = re.search(r'/pass_md5/[^"\']+', iframe_html)
@@ -299,14 +275,14 @@ class Spider(SpiderBase):
                     "parse": 0,
                     "playUrl": "",
                     "url": final_stream,
-                    "header": json.dumps({"User-Agent": self._ua, "Referer": url})
+                    "header": {"User-Agent": self._ua, "Referer": url}
                 }
 
         return {
             "parse": 1,
             "playUrl": "",
             "url": url,
-            "header": json.dumps({"User-Agent": self._ua, "Referer": self.siteUrl + "/"})
+            "header": {"User-Agent": self._ua, "Referer": self.siteUrl + "/"}
         }
 
     def searchContent(self, key, quick, pg="1"):

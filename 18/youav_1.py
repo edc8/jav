@@ -45,7 +45,7 @@ class Spider(Spider):
         'Referer': 'https://youavhub.com/',
         'Connection': 'keep-alive'
     }
-    timeout = 10
+    timeout = 8
     page_size = 20
 
     def getName(self):
@@ -76,19 +76,48 @@ class Spider(Spider):
             print(f"[{self.name}] 请求失败 ({url}): {e}")
             return None
 
+    def _player_data(self, html):
+        if not html:
+            return {}
+        i = html.find('player_aaaa')
+        if i < 0:
+            return {}
+        j = html.find('{', i)
+        if j < 0:
+            return {}
+        depth = 0; in_str = False; esc = False
+        for k in range(j, len(html)):
+            c = html[k]
+            if in_str:
+                if esc: esc = False
+                elif c == '\\': esc = True
+                elif c == '"': in_str = False
+            else:
+                if c == '"': in_str = True
+                elif c == '{': depth += 1
+                elif c == '}':
+                    depth -= 1
+                    if depth == 0:
+                        try:
+                            return json.loads(html[j:k+1])
+                        except Exception:
+                            return {}
+        return {}
+
     def _parse_list(self, html):
         """解析页面中的卡片列表（兼容首页、分类页、搜索页）"""
         vod_list = []
+        seen = set()
         if not html:
             return vod_list
         
         soup = BeautifulSoup(html, 'html.parser')
-        items = soup.select('.vodlist_item, .searchlist_item, .pack-yg')
+        items = soup.select('.hl-list-item, .vodlist_item, .searchlist_item, .pack-yg')
         
         for item in items:
             # 1. 标题标签精准获取
             a_tag = (
-                item.select_one('.searchlist_titbox h4 a') or 
+                item.select_one('.hl-item-title a') or item.select_one('a.hl-item-thumb') or item.select_one('.searchlist_titbox h4 a') or 
                 item.select_one('a.vodlist_thumb') or 
                 item.select_one('a.searchlist_thumb') or 
                 item.select_one('.pack-yg-tit a') or 
@@ -104,7 +133,7 @@ class Spider(Spider):
             )
             
             # 3. 备注/角标信息
-            sub_tag = item.select_one('.pic_text, .pic-text, .vodlist_sub, .pack-subtitle')
+            sub_tag = item.select_one('.hl-pic-text, .pic_text, .pic-text, .vodlist_sub, .pack-subtitle')
             
             if a_tag:
                 href = a_tag.get('href', '')
@@ -136,7 +165,8 @@ class Spider(Spider):
                         
                 remarks = sub_tag.text.strip() if sub_tag else ''
                 
-                if vod_id and title:
+                if vod_id and title and str(vod_id) not in seen:
+                    seen.add(str(vod_id))
                     vod_list.append({
                         'vod_id': str(vod_id),
                         'vod_name': title,
@@ -157,8 +187,7 @@ class Spider(Spider):
                 })
             result['class'] = classes
 
-            html = self._get(self.base_url)
-            result['list'] = self._parse_list(html)
+            result['list'] = []
         except Exception as e:
             print(f"[{self.name}] 首页数据解析失败: {e}")
         return result
@@ -187,7 +216,7 @@ class Spider(Spider):
             if vod_id.startswith('http'):
                 url = vod_id
             elif vod_id.isdigit():
-                url = f"{self.base_url}/index.php/vod/play/id/{vod_id}/sid/1/nid/1/"
+                url = f"{self.base_url}/index.php/vod/play/id/{vod_id}/sid/1/nid/1.html"
             else:
                 url = urllib.parse.urljoin(self.base_url, vod_id)
             
@@ -196,14 +225,8 @@ class Spider(Spider):
                 soup = BeautifulSoup(html, 'html.parser')
                 
                 title, pic = "", ""
-                match = re.search(r'var\s+player_aaaa\s*=\s*(\{.*?\});', html, re.DOTALL)
-                if match:
-                    try:
-                        pdata = json.loads(match.group(1))
-                        vod_data = pdata.get("vod_data", {})
-                        title = vod_data.get("vod_name", "")
-                    except Exception:
-                        pass
+                pdata = self._player_data(html)
+                title = (pdata.get("vod_data") or {}).get("vod_name", "")
 
                 if not title:
                     title_el = soup.select_one('.play_namebox .title, h1, .vodlist_title')
@@ -254,8 +277,15 @@ class Spider(Spider):
                 vod['vod_play_from'] = '$$$'.join(play_from_list)
                 vod['vod_play_url'] = '$$$'.join(play_url_list)
                 result.append(vod)
+            if not result:
+                result.append({'vod_id': vod_id, 'vod_name': str(vod_id), 'vod_pic': '',
+                               'vod_play_from': '默认线路', 'vod_play_url': f'正片${url}'})
         except Exception as e:
             print(f"[{self.name}] 详情解析失败: {e}")
+            vid = ids[0] if isinstance(ids, list) and ids else str(ids)
+            result = [{'vod_id': vid, 'vod_name': str(vid), 'vod_pic': '',
+                       'vod_play_from': '默认线路',
+                       'vod_play_url': f'正片${self.base_url}/index.php/vod/play/id/{vid}/sid/1/nid/1.html'}]
         return {'list': result}
 
     def searchContent(self, key, quick=False, pg="1", *args):
@@ -274,29 +304,8 @@ class Spider(Spider):
             # 智能判断，防止客户端二次转码
             encoded_key = key if '%' in key else urllib.parse.quote(key)
             
-            session = requests.Session()
-            session.headers.update(self.headers)
-            
-            # 1. 预热访问首页拿 Cookie (verify=False)
-            try:
-                session.get(self.base_url, timeout=5, verify=False)
-            except Exception:
-                pass
-
-            # 2. 优先使用 MacCMS 万能穿透搜索路径
-            url = f"{self.base_url}/vodsearch/-------------/?wd={encoded_key}&page={pg}"
-            
-            resp = session.get(url, timeout=self.timeout, verify=False)
-            resp.encoding = 'utf-8'
-            html = resp.text
-
-            # 3. 兜底策略：如果万能路径未命中，切换回原生动态搜索路由
-            if not html or ('searchlist_item' not in html and 'vodlist_item' not in html and 'pack-yg' not in html):
-                alt_url = f"{self.base_url}/index.php/vod/search/?wd={encoded_key}&page={pg}"
-                resp = session.get(alt_url, timeout=self.timeout, verify=False)
-                resp.encoding = 'utf-8'
-                html = resp.text
-
+            url = f"{self.base_url}/index.php/vod/search/wd/{encoded_key}.html"
+            html = self._get(url)
             result['list'] = self._parse_list(html)
         except Exception as e:
             print(f"[{self.name}] 搜索解析失败: {e}")
@@ -317,11 +326,19 @@ class Spider(Spider):
             html = self._get(url)
             
             if html:
-                match = re.search(r'var\s+(?:player_a+a|player_data|MacPlayer)\s*=\s*(\{.*?\});', html, re.DOTALL)
-                if match:
+                player_info = self._player_data(html)
+                if player_info:
                     try:
-                        player_info = json.loads(match.group(1))
                         play_url = player_info.get('url', '')
+                        enc = player_info.get('encrypt', 0)
+                        if play_url and enc == 1:
+                            play_url = urllib.parse.unquote(play_url)
+                        elif play_url and enc == 2:
+                            import base64 as _b64
+                            try:
+                                play_url = urllib.parse.unquote(_b64.b64decode(play_url).decode('utf-8', 'ignore'))
+                            except Exception:
+                                pass
                         
                         if play_url:
                             play_url = urllib.parse.unquote(play_url).replace('\\/', '/')

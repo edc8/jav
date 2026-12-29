@@ -82,10 +82,7 @@ class Spider(BaseSpider):
 
     # ═════════ 首页 ═════════
     def homeContent(self, filter):
-        html = self.fetch(self.siteUrl + "/home/")
-        classes = list(self.main_categories)
-        videos = self._extract_videos(html)
-        return {"class": classes, "list": videos[:12]}
+        return {"class": list(self.main_categories)}
 
     # ═════════ 分类列表 ═════════
     def categoryContent(self, tid, pg, filter, extend):
@@ -152,14 +149,14 @@ class Spider(BaseSpider):
             url = f"{self.siteUrl}/star/{slug}/"
             html = self.fetch(url)
             if not html:
-                return {"list": []}
+                return {"list": [{"vod_id": str(vod_id), "vod_name": "JavFree", "vod_pic": "", "vod_play_from": "默认线路", "vod_play_url": "播放$" + self.siteUrl + "/"}]}
 
             name_match = re.search(r'<h1[^>]*>(.*?)</h1>', html, re.DOTALL)
             star_name = self._clean_title(re.sub(r'<[^>]+>', '', name_match.group(1))) if name_match else slug.replace('-', ' ').title()
 
             videos = self._extract_videos(html)
             if not videos:
-                return {"list": []}
+                return {"list": [{"vod_id": str(vod_id), "vod_name": "JavFree", "vod_pic": "", "vod_play_from": "默认线路", "vod_play_url": "播放$" + self.siteUrl + "/"}]}
 
             play_urls = []
             for i, v in enumerate(videos, 1):
@@ -184,7 +181,7 @@ class Spider(BaseSpider):
 
         html = self.fetch(url)
         if not html:
-            return {"list": []}
+            return {"list": [{"vod_id": str(vod_id), "vod_name": "JavFree", "vod_pic": "", "vod_play_from": "默认线路", "vod_play_url": "播放$" + self.siteUrl + "/"}]}
 
         title_match = re.search(r'<h1[^>]*>(.*?)</h1>', html, re.DOTALL)
         title = self._clean_title(re.sub(r'<[^>]+>', '', title_match.group(1))) if title_match else vod_id
@@ -262,22 +259,22 @@ class Spider(BaseSpider):
         id = 详情页 URL
         flag = 线路名称 (ServerTV, ServerHD, ServerVX, ServerST)
         """
-        header = "User-Agent=Mozilla/5.0"
+        header = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36", "Referer": self.siteUrl + "/"}
 
         if "k2s.cc" in id or "rapidgator" in id:
-            return {"parse": 0, "url": id, "header": header}
+            return {"parse": 1, "url": id, "header": header}
 
         detail_url = id
         if not detail_url.startswith("http"):
-            return {"parse": 0, "url": id, "header": header}
+            return {"parse": 1, "url": id, "header": header}
 
         html = self.fetch(detail_url)
         if not html:
-            return {"parse": 0, "url": id, "header": header}
+            return {"parse": 1, "url": id, "header": header}
 
         movie_match = re.search(r'movie\s*=\s*({[\s\S]+?});', html)
         if not movie_match:
-            return {"parse": 0, "url": id, "header": header}
+            return {"parse": 1, "url": id, "header": header}
 
         movie_str = movie_match.group(1)
         movie_id_match = re.search(r"id\s*:\s*['\"]([^'\"]+)['\"]", movie_str)
@@ -302,7 +299,7 @@ class Spider(BaseSpider):
                     break
 
         if not selected_sid or not movie_id:
-            return {"parse": 0, "url": id, "header": header}
+            return {"parse": 1, "url": id, "header": header}
 
         hash_b64 = epi_map[selected_sid]
 
@@ -345,7 +342,7 @@ class Spider(BaseSpider):
         except Exception as e:
             print(f"[playerContent] 错误: {e}")
 
-        return {"parse": 0, "url": id, "header": header}
+        return {"parse": 1, "url": id, "header": header}
 
     def _clean_title(self, text):
         text = text.replace("&#039;", "'").replace("&amp;", "&").replace("&quot;", '"').replace("&#8211;", "-")

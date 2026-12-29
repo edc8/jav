@@ -52,8 +52,7 @@ class Spider(Spider):
             if name: res.append({"vod_id":m.group(1),"vod_name":name,"vod_pic":self._fix(pic),"vod_remarks":""})
         return res
     def homeContent(self,filter):
-        h=self._get(self.host+"/banshu/")
-        return {"class":self.classes,"list":self._parse_list(h),"filters":{}}
+        return {"class":self.classes,"filters":{}}
     def categoryContent(self,tid,pg,filter,extend):
         pg=str(pg or "1"); u=f"{self.host}/vodtype/{tid}.html" if pg=="1" else f"{self.host}/vodtype/{tid}-{pg}/"
         li=self._parse_list(self._get(u))
@@ -82,4 +81,5 @@ class Spider(Spider):
                 except Exception: url=u
             if url==u:
                 m=re.search(r'(https?://[^\s"\']+\.(?:m3u8|mp4)[^\s"\']*)',h); url=m.group(1) if m else u
-        return {"parse":0,"url":self._fix(url),"header":json.dumps(self.headers,ensure_ascii=False)}
+        url=self._fix(url); direct=bool(re.search(r'\.(m3u8|mp4)(\?|$)',url,re.I))
+        return {"parse":0 if direct else 1,"url":url,"header":{"User-Agent":self.headers["User-Agent"],"Referer":self.host+"/"}}

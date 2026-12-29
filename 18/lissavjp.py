@@ -8,6 +8,7 @@ import json
 import base64
 import html as html_lib
 import urllib.request
+import requests
 import urllib.parse
 import http.cookiejar
 import gzip
@@ -30,7 +31,7 @@ class Spider(SpiderBase):
         super(Spider, self).__init__()
         # 发布导航站双活入口与默认兜底主站
         self.navUrls = ["https://x99dh.cc", "https://x99dh.one"]
-        self.defaultHost = "https://njav01.net"
+        self.defaultHost = "https://lissav.net"
         self.siteUrl = self.defaultHost
         self.siteName = "LissAV"  # 精准匹配卡片名，区分于 LissAV国产区
         self.tgGroup = "https://t.me/yingshifx1"
@@ -58,12 +59,7 @@ class Spider(SpiderBase):
             except Exception:
                 self.options = {}
 
-        # 启动优先从本地持久化缓存读取最新解析到的有效主站
-        cached_site = self.getCache("lissav_jp_dynamic_site_url")
-        if cached_site and cached_site.startswith("http"):
-            self.siteUrl = cached_site.strip().rstrip("/")
-        else:
-            self._refresh_site_url()
+        self.siteUrl = self.defaultHost
         return True
 
     def getName(self):
@@ -143,74 +139,21 @@ class Spider(SpiderBase):
 
         return False
 
-    def _fetch(self, target_url, referer="", check_host=True):
+    def _fetch(self, target_url, referer=""):
         if not target_url:
-            return {"code": 0, "text": "", "err": "", "final_url": ""}
+            return {"code": 0, "text": "", "err": "URL为空", "final_url": ""}
         if target_url.startswith("//"):
             target_url = "https:" + target_url
         elif target_url.startswith("/"):
             target_url = self.siteUrl + target_url
-
-        headers = {
-            "User-Agent": self._ua,
-            "Referer": referer if referer else (self.siteUrl + "/asian/zh-CN"),
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-            "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
-            "Accept-Encoding": "gzip, deflate",
-            "Connection": "keep-alive",
-        }
-
-        last_err = ""
-        domain_retried = False
-
-        for attempt in range(2):
-            try:
-                req = urllib.request.Request(target_url, headers=headers)
-                with self.opener.open(req, timeout=8) as resp:
-                    code = resp.getcode()
-                    final_url = resp.geturl()
-                    raw = resp.read()
-                    enc = getattr(resp, "headers", {}).get("Content-Encoding", "")
-                    if raw.startswith(b"\x1f\x8b") or enc == "gzip":
-                        raw = gzip.decompress(raw)
-                    elif enc == "deflate":
-                        try:
-                            raw = zlib.decompress(raw)
-                        except Exception:
-                            raw = zlib.decompress(raw, -zlib.MAX_WBITS)
-                    try:
-                        text = raw.decode("utf-8")
-                    except Exception:
-                        text = raw.decode("latin1", errors="ignore")
-                    return {"code": code, "text": text, "err": "", "final_url": final_url}
-            except urllib.error.HTTPError as e:
-                last_err = "HTTP %s" % e.code
-                if e.code in (404, 451, 502, 503) and check_host and not domain_retried:
-                    old_host = urllib.parse.urlparse(self.siteUrl).netloc
-                    self.delCache("lissav_jp_dynamic_site_url")
-                    if self._refresh_site_url():
-                        domain_retried = True
-                        new_host = urllib.parse.urlparse(self.siteUrl).netloc
-                        target_url = target_url.replace(old_host, new_host)
-                        continue
-                if e.code in (451, 403, 429) and attempt == 0:
-                    continue
-                return {"code": e.code, "text": "", "err": str(e), "final_url": target_url}
-            except Exception as e:
-                last_err = str(e)
-                if check_host and not domain_retried:
-                    old_host = urllib.parse.urlparse(self.siteUrl).netloc
-                    self.delCache("lissav_jp_dynamic_site_url")
-                    if self._refresh_site_url():
-                        domain_retried = True
-                        new_host = urllib.parse.urlparse(self.siteUrl).netloc
-                        target_url = target_url.replace(old_host, new_host)
-                        continue
-                if attempt == 0:
-                    continue
-                return {"code": -1, "text": "", "err": str(e), "final_url": target_url}
-
-        return {"code": -1, "text": "", "err": last_err, "final_url": target_url}
+        headers = {"User-Agent": self._ua,
+                   "Referer": referer if referer else (self.siteUrl + "/")}
+        try:
+            r = requests.get(target_url, headers=headers, timeout=8)
+            r.encoding = "utf-8"
+            return {"code": r.status_code, "text": r.text, "err": "", "final_url": r.url}
+        except Exception as e:
+            return {"code": -1, "text": "", "err": str(e), "final_url": target_url}
 
     def homeContent(self, filter):
         result = {
@@ -264,8 +207,6 @@ class Spider(SpiderBase):
                     img_src = cand
                     break
 
-            if not img_src:
-                continue
 
             title_m = re.search(r'(?:title|alt)=["\']([^"\']+)["\']', block, re.I)
             title = title_m.group(1).strip() if title_m else ""
@@ -395,36 +336,6 @@ class Spider(SpiderBase):
 
         play_lines = []
         if video_uid:
-            dispatch_url = "%s%s?video_uid=%s" % (self.siteUrl, stream_api, video_uid)
-            try:
-                headers = {
-                    "User-Agent": self._ua,
-                    "Referer": self.siteUrl + target_path,
-                    "Accept": "application/json, text/plain, */*",
-                    "Accept-Encoding": "gzip, deflate",
-                    "X-Requested-With": "XMLHttpRequest",
-                    "Connection": "keep-alive"
-                }
-                req = urllib.request.Request(dispatch_url, headers=headers)
-                with self.opener.open(req, timeout=8) as api_resp:
-                    raw = api_resp.read()
-                    if raw.startswith(b"\x1f\x8b"):
-                        raw = gzip.decompress(raw)
-                    json_data = json.loads(raw.decode("utf-8", errors="ignore"))
-                    playlist = json_data.get("playlist", [])
-                    idx = 1
-                    for item in playlist:
-                        u = item.get("url")
-                        sign = item.get("urlSign")
-                        if u:
-                            if sign:
-                                u += "#sign=" + sign
-                            play_lines.append("极速专线%d$%s" % (idx, u))
-                            idx += 1
-            except Exception:
-                pass
-
-        if not play_lines and video_uid:
             play_lines.append("默认专线$%s%s?video_uid=%s" % (self.siteUrl, stream_api, video_uid))
 
         full_desc = (
@@ -447,37 +358,34 @@ class Spider(SpiderBase):
                 "vod_remarks": "HD正片",
                 "vod_content": escaped_desc,
                 "vod_play_from": "LissAV专线",
-                "vod_play_url": "#".join(play_lines) if play_lines else "正片$http://127.0.0.1"
+                "vod_play_url": "#".join(play_lines) if play_lines else "正片$" + (self.siteUrl + target_path if target_path.startswith("/") else target_path)
             }]
         }
 
     def playerContent(self, flag, id, vipFlags):
         play_url = str(id).strip()
-        sign = ""
-
+        headers = {"User-Agent": self._ua, "Referer": self.siteUrl + "/"}
+        if "/api/video/stream" in play_url:
+            try:
+                r = requests.get(play_url, headers=dict(headers, **{"X-Requested-With": "XMLHttpRequest"}), timeout=8)
+                playlist = r.json().get("playlist", [])
+                for item in playlist:
+                    u = item.get("url")
+                    if u:
+                        sign = item.get("urlSign")
+                        if sign:
+                            headers["Accept"] = "*/*;sign=" + sign
+                        return {"parse": 0, "jx": 0, "url": u, "header": headers,
+                                "contentType": "application/x-mpegURL", "format": "hls"}
+            except Exception:
+                pass
+            return {"parse": 1, "url": self.siteUrl + "/asian/zh-CN", "header": headers}
         if "#sign=" in play_url:
-            parts = play_url.split("#sign=")
-            play_url = parts[0]
-            sign = parts[1]
-
-        headers = {
-            "User-Agent": self._ua,
-            "Referer": self.siteUrl + "/",
-            "Origin": self.siteUrl
-        }
-
-        if sign:
+            play_url, sign = play_url.split("#sign=", 1)
             headers["Accept"] = "*/*;sign=" + sign
-
-        return {
-            "parse": 0,
-            "jx": 0,
-            "url": play_url,
-            "header": headers,
-            "contentType": "application/x-mpegURL",
-            "format": "hls",
-            "position": 1
-        }
+        direct = bool(re.search(r'\.(m3u8|mp4)(\?|$)', play_url, re.I))
+        return {"parse": 0 if direct else 1, "jx": 0, "url": play_url, "header": headers,
+                "contentType": "application/x-mpegURL", "format": "hls"}
 
     def searchContent(self, key, quick, pg="1"):
         if not key:
@@ -486,7 +394,7 @@ class Spider(SpiderBase):
         page_num = int(pg) if str(pg).isdigit() else 1
         encoded_key = urllib.parse.quote(str(key).strip())
 
-        search_url = "/asian/zh-CN/search/videos/%s?page=%d" % (encoded_key, page_num)
+        search_url = "/asian/zh-CN/videos/search/%s?page=%d" % (encoded_key, page_num)
         res = self._fetch(search_url)
         cards = self._parse_vod_list(res.get("text", ""))
 

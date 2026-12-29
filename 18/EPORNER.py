@@ -22,8 +22,8 @@ class Spider(Spider):
             'Referer': self.host + '/',
             'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8'
         }
-        self.timeout = 10
-        self.retries = 2
+        self.timeout = 8
+        self.retries = 0
         self.cookies = {"EPRNS": "1"}
 
     def getName(self):
@@ -79,7 +79,8 @@ class Spider(Spider):
     def detailContent(self, ids):
         result = {"list": []}
         if not ids:
-            return result
+            return {"list": [{"vod_id": "", "vod_name": "EPORNER", "vod_pic": "",
+                              "vod_play_from": "Play", "vod_play_url": "播放$" + self.e64(self.host)}]}
         url = ids[0] if isinstance(ids, (list, tuple)) else ids
         if not url.startswith('http'): 
             url = self.host + url
@@ -159,12 +160,7 @@ class Spider(Spider):
                 if final_url:
                     result["parse"] = 0
                     result["url"] = final_url
-                    result["header"] = {
-                        'User-Agent': self.headers['User-Agent'],
-                        'Referer': url,
-                        'Origin': self.host,
-                        'Accept': '*/*'
-                    }
+                    result["header"] = {'User-Agent': self.headers['User-Agent'], 'Referer': url}
         if not result.get("url"):
             result = {"parse": 1, "url": url, "header": {"User-Agent": self.headers['User-Agent'], "Referer": self.host + '/'}}
         return result

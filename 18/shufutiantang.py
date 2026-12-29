@@ -180,7 +180,7 @@ class Spider(Spider):
         url = f'{self.host}/voddetail/{vid}/'
         text = self._fetch(url)
         if not text:
-            return {'list': []}
+            return {'list': [{'vod_id': vid, 'vod_name': '视频%s' % vid, 'vod_pic': '', 'vod_play_from': '主线路', 'vod_play_url': '正片$/vodplay/%s-1-1/' % vid}]}
 
         title = ''
         all_h1 = re.findall(r'<h1[^>]*>(.*?)</h1>', text, re.S)
@@ -362,16 +362,14 @@ class Spider(Spider):
         elif not m3u8.startswith('http'):
             m3u8 = urljoin(self.host, m3u8)
 
-        proxy_url = self._proxy_m3u8_url(m3u8, url)
         media_header = {
             'User-Agent': self.headers['User-Agent'],
             'Referer': url,
-            'Origin': self.host
         }
         return {
             'parse': 0,
             'playUrl': '',
-            'url': proxy_url,
+            'url': m3u8,
             'header': media_header,
             'position': '0'
         }

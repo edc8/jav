@@ -204,13 +204,11 @@ class Spider(BaseSpider):
         return sources, play_urls
 
     def _play(self, html_text):
-        m = re.search(r'var\s+player_data\s*=\s*(\{.*?\});', html_text, re.DOTALL)
-        if not m:
-            m = re.search(r'player_data\s*=\s*(\{.*?\});', html_text, re.DOTALL)
+        m = re.search(r'player_(?:data|aaaa)\s*=\s*(\{.*?\})\s*(?:</script>|;)', html_text, re.DOTALL)
         if m:
             try:
                 data = json.loads(m.group(1))
-                url = data.get("url", "")
+                url = str(data.get("url", "")).replace("\\/", "/")
                 encrypt = data.get("encrypt", "0")
                 if encrypt == "1" or encrypt == 1:
                     url = unquote(url)
@@ -305,10 +303,12 @@ class Spider(BaseSpider):
         self.seen.clear()
         for item in items:
             try:
-                a = item.xpath('.//dt/a | .//dd/a')[0]
-                tlist = a.xpath('.//h3/text() | ./@title | .//img/@alt')
-                title = self._clean(tlist[0]) if tlist else ""
-                hlist = item.xpath('.//dt/a/@href | .//dd/a/@href')
+                tlist = item.xpath('.//h3/text() | .//a/@title | .//img/@alt | .//dd//a/text()')
+                title = ""
+                for _t in tlist:
+                    if self._clean(_t):
+                        title = self._clean(_t); break
+                hlist = item.xpath('.//a[contains(@href,"/voddetail/")]/@href')
                 href = hlist[0] if hlist else ""
                 m = re.search(r'/voddetail/([0-9]+)/', href)
                 vid = m.group(1) if m else href
@@ -345,6 +345,9 @@ class Spider(BaseSpider):
         url = self.host + "/voddetail/" + str(vid) + "/"
         html_text = self._req(url)
         if not html_text:
+            result["list"].append({"vod_id": str(vid), "vod_name": str(vid), "vod_pic": "",
+                                   "vod_content": "", "vod_play_from": "默认线路",
+                                   "vod_play_url": "播放$" + self.host + "/vodplay/" + str(vid) + "-1-1/"})
             return result
 
         title = self._extract_title(html_text)
@@ -374,11 +377,11 @@ class Spider(BaseSpider):
         return result
 
     def playerContent(self, flag, id, vipFlags):
-        result = {"parse": 0, "playUrl": "", "url": "", "header": ""}
+        result = {"parse": 1, "playUrl": "", "url": id, "header": {"Referer": self.host + "/", "User-Agent": self.headers["User-Agent"]}}
 
         if self.isVideoFormat(id):
             result["url"] = id
-            result["header"] = json.dumps({"Referer": self.host + "/", "User-Agent": self.headers["User-Agent"]})
+            result["header"] = {"Referer": self.host + "/", "User-Agent": self.headers["User-Agent"]}
             return result
 
         if "/vodplay/" in id or "/play/" in id:
@@ -386,12 +389,13 @@ class Spider(BaseSpider):
             if html_text:
                 purl = self._play(html_text)
                 if purl:
+                    result["parse"] = 0
                     result["url"] = purl
-                    result["header"] = json.dumps({"Referer": self.host + "/", "User-Agent": self.headers["User-Agent"]})
+                    result["header"] = {"Referer": self.host + "/", "User-Agent": self.headers["User-Agent"]}
                     return result
             result["parse"] = 1
             result["url"] = id
-            result["header"] = json.dumps({"Referer": self.host + "/", "User-Agent": self.headers["User-Agent"]})
+            result["header"] = {"Referer": self.host + "/", "User-Agent": self.headers["User-Agent"]}
             return result
 
         if id.startswith("http"):
@@ -399,8 +403,9 @@ class Spider(BaseSpider):
             if html_text:
                 purl = self._play(html_text)
                 if purl:
+                    result["parse"] = 0
                     result["url"] = purl
-                    result["header"] = json.dumps({"Referer": self.host + "/", "User-Agent": self.headers["User-Agent"]})
+                    result["header"] = {"Referer": self.host + "/", "User-Agent": self.headers["User-Agent"]}
                     return result
 
         result["url"] = id

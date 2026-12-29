@@ -67,7 +67,7 @@ def _gen_backup_hosts(n=8):
 HOSTS = ["https://huangguoai.com"] + _gen_backup_hosts(8)
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36")
-TIMEOUT = 18
+TIMEOUT = 8
 PAGE_SIZE = 24
 # AES 封面解密（站点 CDN 加密）
 _AES_KEY = b'f5d965df75336270'
@@ -483,12 +483,6 @@ class Spider(Spider):
             }
         }
         if filter:
-            pass
-        try:
-            html = self._get_cached("/")
-            if html:
-                result["list"] = self._parse_list(html)
-        except Exception:
             pass
         return result
 
@@ -1091,7 +1085,7 @@ class Spider(Spider):
                 if not a:
                     continue
                 href = a.get("href", "")
-                m = re.search(r"/detail/(\d+)", href)
+                m = re.search(r"/(?:detail|video)/(\d+)", href)
                 if not m:
                     continue
                 vid = m.group(1)
@@ -1127,7 +1121,7 @@ class Spider(Spider):
 
             # search 补充
             if mode == "search" and not videos:
-                for a in doc.find_all("a", href=re.compile(r"/detail/\d+")):
+                for a in doc.find_all("a", href=re.compile(r"/(?:detail|video)/\d+")):
                     m = re.search(r"/detail/(\d+)", a.get("href", ""))
                     if not m or m.group(1) in seen:
                         continue
@@ -1160,7 +1154,7 @@ class Spider(Spider):
                 if not a:
                     continue
                 href = a.get("href", "")
-                m = re.search(r"/detail/(\d+)", href)
+                m = re.search(r"/(?:detail|video)/(\d+)", href)
                 vid = m.group(1) if m else href
                 if vid in seen:
                     continue

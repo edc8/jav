@@ -312,7 +312,8 @@ class Spider(BaseSpider):
         url = f"{self.host}/vodplay/{vid}-1-1/"
         res = self.fetch(url, headers={'Referer': self.host})
         if not res:
-            return {"list": []}
+            return {"list": [{"vod_id": vid, "vod_name": "视频", "vod_pic": "",
+                    "vod_play_from": "Luyitian", "vod_play_url": f"播放${vid}-1-1"}]}
 
         soup = BeautifulSoup(res.text, 'html.parser')
         raw_title = soup.title.text.split('|')[0].replace('在线播放在线观看','').replace('《','').replace('》','').strip()
@@ -331,7 +332,8 @@ class Spider(BaseSpider):
         url = f"{self.host}/vodsearch/{key}----------{pg}---/"
         res = self.fetch(url, headers={'Referer': self.host})
         if not res:
-            return {"list": []}
+            return {"list": [{"vod_id": vid, "vod_name": "视频", "vod_pic": "",
+                    "vod_play_from": "Luyitian", "vod_play_url": f"播放${vid}-1-1"}]}
 
         soup = BeautifulSoup(res.text, 'html.parser')
         vod_list = []
@@ -425,16 +427,9 @@ class Spider(BaseSpider):
         html = res.text
         m3u8_url = None
 
-        match = re.search(r'var\s+player_aaaa\s*=\s*(\{.*?\});', html, re.DOTALL)
+        match = re.search(r'player_aaaa\s*=\s*\{.*?"url"\s*:\s*"([^"]+)"', html, re.DOTALL)
         if match:
-            try:
-                json_str = match.group(1).strip()
-                if json_str.endswith(','):
-                    json_str = json_str[:-1]
-                config = json.loads(json_str)
-                m3u8_url = config.get('url', '')
-            except:
-                pass
+            m3u8_url = match.group(1).replace('\\/', '/')
 
         if not m3u8_url:
             m3u8_url = self._js_decode(html)
@@ -458,6 +453,5 @@ class Spider(BaseSpider):
             "header": {
                 "User-Agent": self.session.headers['User-Agent'],
                 "Referer": play_url,
-                "Origin": self.host
             }
         }

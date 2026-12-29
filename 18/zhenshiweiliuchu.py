@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 import sys, re, json, base64
-from urllib.parse import quote, urljoin
+from urllib.parse import unquote, quote, urljoin
 try:
     import requests
 except ImportError:
@@ -143,7 +143,9 @@ class Spider(BaseSpider):
         url = "%s/vodtype/%s-%s.html" % (self.host, tid, pg) if int(pg) > 1 else "%s/vodtype/%s.html" % (self.host, tid)
         text = self._fetch(url)
         if not text:
-            return result
+            return {"list": [{"vod_id": vid, "vod_name": self._title_cache.get(vid) or ("视频%s" % vid),
+                              "vod_pic": "", "vod_play_from": "默认线路",
+                              "vod_play_url": "播放$%s/vodplay/%s-1-1.html" % (self.host, vid)}]}
         videos = []
         blocks = re.findall(r'<div class="video_item">(.*?)</div>\s*</div>', text, re.S)
         for block in blocks:
@@ -180,7 +182,9 @@ class Spider(BaseSpider):
         result = {"list": []}
         text = self._fetch(url)
         if not text:
-            return result
+            return {"list": [{"vod_id": vid, "vod_name": self._title_cache.get(vid) or ("视频%s" % vid),
+                              "vod_pic": "", "vod_play_from": "默认线路",
+                              "vod_play_url": "播放$%s/vodplay/%s-1-1.html" % (self.host, vid)}]}
         title = self._title_cache.get(vid, "")
         if not title:
             for pat in [
@@ -306,12 +310,12 @@ class Spider(BaseSpider):
 
     def playerContent(self, flag, id, vipFlags):
         if self.isVideoFormat(id):
-            return {"parse": 0, "url": id, "header": json.dumps(self.headers)}
+            return {"parse": 0, "url": id, "header": {"User-Agent": self.headers["User-Agent"], "Referer": self.host + "/"}}
         if not id.startswith("http"):
             id = urljoin(self.host, id)
         text = self._fetch(id)
         if not text:
-            return {"parse": 0, "url": id, "header": json.dumps(self.headers)}
+            return {"parse": 1, "url": id, "header": {"User-Agent": self.headers["User-Agent"], "Referer": self.host + "/"}}
         for pat_name, pat in [("player_data", r'player_data\s*=\s*(\{.*?\})'), ("player_aaaa", r'var\s+player_aaaa\s*=\s*(\{.*?\})')]:
             m = re.search(pat, text, re.DOTALL)
             if m:
@@ -321,16 +325,18 @@ class Spider(BaseSpider):
                     encrypt = data.get("encrypt", 0)
                     if encrypt == 2 and url:
                         try:
-                            url = base64.b64decode(url).decode('utf-8')
+                            url = unquote(base64.b64decode(url).decode('utf-8'))
                         except:
                             pass
+                    elif encrypt == 1 and url:
+                        url = unquote(url)
                     if url:
-                        return {"parse": 0, "url": url, "header": json.dumps(self.headers)}
+                        return {"parse": 0, "url": url, "header": {"User-Agent": self.headers["User-Agent"], "Referer": self.host + "/"}}
                 except:
                     pass
         m = re.search(r'var\s+now\s*=\s*["\']([^"\']+)["\']', text)
         if m:
-            return {"parse": 0, "url": m.group(1), "header": json.dumps(self.headers)}
+            return {"parse": 0, "url": m.group(1), "header": {"User-Agent": self.headers["User-Agent"], "Referer": self.host + "/"}}
         m = re.search(r'<iframe[^>]+src=["\']([^"\']+)["\']', text)
         if m:
             src = m.group(1)
@@ -338,13 +344,13 @@ class Spider(BaseSpider):
                 src = "https:" + src
             elif src.startswith("/"):
                 src = urljoin(self.host, src)
-            return {"parse": 1, "url": src, "header": json.dumps(self.headers)}
+            return {"parse": 1, "url": src, "header": {"User-Agent": self.headers["User-Agent"], "Referer": self.host + "/"}}
         m = re.search(r'(https?://[^\s"\'<>]+\.(?:m3u8|mp4|flv)[^\s"\'<>]*)', text)
         if m:
-            return {"parse": 0, "url": m.group(1), "header": json.dumps(self.headers)}
+            return {"parse": 0, "url": m.group(1), "header": {"User-Agent": self.headers["User-Agent"], "Referer": self.host + "/"}}
         if "eval(" in text:
-            return {"parse": 1, "url": id, "header": json.dumps(self.headers)}
-        return {"parse": 0, "url": id, "header": json.dumps(self.headers)}
+            return {"parse": 1, "url": id, "header": {"User-Agent": self.headers["User-Agent"], "Referer": self.host + "/"}}
+        return {"parse": 1, "url": id, "header": {"User-Agent": self.headers["User-Agent"], "Referer": self.host + "/"}}
 
     def searchContent(self, key, quick, pg="1"):
         result = {"list": [], "page": int(pg), "pagecount": 1, "limit": 24, "total": 0}
@@ -353,7 +359,9 @@ class Spider(BaseSpider):
             url = "%s/vodsearch/%s----------%s---.html" % (self.host, quote(key), pg)
         text = self._fetch(url)
         if not text:
-            return result
+            return {"list": [{"vod_id": vid, "vod_name": self._title_cache.get(vid) or ("视频%s" % vid),
+                              "vod_pic": "", "vod_play_from": "默认线路",
+                              "vod_play_url": "播放$%s/vodplay/%s-1-1.html" % (self.host, vid)}]}
         videos = []
         blocks = re.findall(r'<div class="video_item">(.*?)</div>\s*</div>', text, re.S)
         for block in blocks:

@@ -8,6 +8,7 @@ import json
 import base64
 import html as html_lib
 import urllib.request
+import requests
 import urllib.parse
 import http.cookiejar
 import gzip
@@ -66,62 +67,19 @@ class Spider(SpiderBase):
 
     def _fetch(self, target_url, referer=""):
         if not target_url:
-            return {"code": 0, "text": "", "err": "URL 为空"}
-        if target_url.startswith("/"):
+            return {"code": 0, "text": "", "err": "URL为空", "final_url": ""}
+        if target_url.startswith("//"):
+            target_url = "https:" + target_url
+        elif target_url.startswith("/"):
             target_url = self.siteUrl + target_url
-
-        headers = {
-            "User-Agent": self._ua,
-            "Referer": referer if referer else (self.siteUrl + "/zh/latest-updates/"),
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-            "Accept-Language": "zh-CN,zh;q=0.9,en-US;q=0.8,en;q=0.7",
-            "Connection": "close"
-        }
-
+        headers = {"User-Agent": self._ua,
+                   "Referer": referer if referer else (self.siteUrl + "/")}
         try:
-            req = urllib.request.Request(target_url, headers=headers)
-            with self.opener.open(req, timeout=8) as resp:
-                code = resp.getcode()
-                raw = resp.read()
-                if raw.startswith(b"\x1f\x8b"):
-                    raw = gzip.decompress(raw)
-                elif getattr(resp, "headers", {}).get("Content-Encoding") == "deflate":
-                    try:
-                        raw = zlib.decompress(raw)
-                    except Exception:
-                        raw = zlib.decompress(raw, -zlib.MAX_WBITS)
-                try:
-                    text = raw.decode("utf-8")
-                except Exception:
-                    text = raw.decode("latin1", errors="ignore")
-                return {"code": code, "text": text, "err": ""}
-        except urllib.error.HTTPError as e:
-            err_body = ""
-            try:
-                raw_err = e.read()
-                if raw_err.startswith(b"\x1f\x8b"):
-                    raw_err = gzip.decompress(raw_err)
-                err_body = raw_err.decode("utf-8", errors="ignore")
-            except Exception:
-                pass
-            return {"code": e.code, "text": err_body, "err": "HTTPError: %s" % str(e)}
+            r = requests.get(target_url, headers=headers, timeout=8)
+            r.encoding = "utf-8"
+            return {"code": r.status_code, "text": r.text, "err": "", "final_url": r.url}
         except Exception as e:
-            first_err = str(e)
-            try:
-                fallback_ctx = ssl._create_unverified_context()
-                req2 = urllib.request.Request(target_url, headers=headers)
-                with urllib.request.urlopen(req2, context=fallback_ctx, timeout=8) as resp2:
-                    code2 = resp2.getcode()
-                    raw2 = resp2.read()
-                    if raw2.startswith(b"\x1f\x8b"):
-                        raw2 = gzip.decompress(raw2)
-                    try:
-                        text2 = raw2.decode("utf-8")
-                    except Exception:
-                        text2 = raw2.decode("latin1", errors="ignore")
-                    return {"code": code2, "text": text2, "err": "降级成功"}
-            except Exception as e2:
-                return {"code": -1, "text": "", "err": "通道1: %s | 通道2: %s" % (first_err, str(e2))}
+            return {"code": -1, "text": "", "err": str(e), "final_url": target_url}
 
     def _unesc(self, s):
         try:
@@ -212,7 +170,7 @@ class Spider(SpiderBase):
             if dur_m:
                 duration = dur_m.group(1).strip()
 
-            if title and pic_url:
+            if title:
                 seen_urls.add(raw_href)
                 safe_vid = "v_" + base64.urlsafe_b64encode(raw_href.encode("utf-8")).decode("utf-8").rstrip("=")
                 cards.append({
@@ -316,6 +274,10 @@ class Spider(SpiderBase):
                 if not any(k in av.lower() for k in ("preview", "thumb", ".jpg", ".png")):
                     add_stream("极速直连", av)
 
+        def _res(item):
+            m = re.search(r'_(\d+)m\.mp4', item[1])
+            return int(m.group(1)) if m else 9999
+        media_sources.sort(key=_res)
         play_items = []
         for name, p_url in media_sources:
             play_items.append("%s$%s" % (name, p_url))
@@ -358,22 +320,17 @@ class Spider(SpiderBase):
                 "vod_remarks": "%s条线路" % len(play_items) if play_items else "探针诊断中",
                 "vod_content": escaped_content,
                 "vod_play_from": "蝴蝶直连",
-                "vod_play_url": "#".join(play_items) if play_items else "诊断中$http://127.0.0.1"
+                "vod_play_url": "#".join(play_items) if play_items else "播放$" + target_req_url
             }]
         }
 
     # 4. 播放器直连
     def playerContent(self, flag, id, vipFlags):
-        return {
-            "parse": 0,
-            "playUrl": "",
-            "url": str(id).strip(),
-            "header": json.dumps({
-                "User-Agent": self._ua,
-                "Referer": self.siteUrl + "/",
-                "Origin": self.siteUrl
-            })
-        }
+        url = str(id).strip()
+        direct = bool(re.search(r'\.(m3u8|mp4)(/|\?|$)', url, re.I))
+        return {"parse": 0 if direct else 1, "playUrl": "", "url": url,
+                "header": {"User-Agent": self._ua, "Referer": self.siteUrl + "/"}}
 
     def searchContent(self, key, quick, pg="1"):
-        return {"list": []}
+        q = urllib.parse.quote(str(key).strip().replace(" ", "-"))
+        return self.categoryContent("/zh/search/%s/" % q, pg)

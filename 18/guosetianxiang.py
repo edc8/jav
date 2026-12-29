@@ -125,7 +125,7 @@ class Spider(Spider):
             "AppleWebKit/537.36 (KHTML, like Gecko) "
             "Chrome/120.0.0.0 Safari/537.36"
         )
-        self.timeout = 15
+        self.timeout = 8
         self.session = requests.Session()
         self.session.headers.update({
             "User-Agent": self.userAgent,
@@ -423,7 +423,13 @@ class Spider(Spider):
             return ""
         pic_base = self.pic_domain if self.pic_domain else self.siteUrl
         css_url = f"{pic_base}/pic/{serial_number}/thumbnail.css"
-        return f"http://xg3.mingapi.top/tvbox/php/国色天香_pic.php?url={quote(css_url)}"
+        try:
+            base = self.getProxyUrl()
+        except Exception:
+            base = ""
+        if base:
+            return base + "&action=proxy&type=cover&url=" + quote(css_url, safe="")
+        return css_url
 
     def m3u8_url(self, serial_number: str) -> str:
         if not serial_number:

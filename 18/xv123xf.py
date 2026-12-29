@@ -588,8 +588,7 @@ class Spider(SpiderBase):
 
         headers = {
             "User-Agent": self._ua,
-            "Referer": self.siteUrl + "/",
-            "Origin": self.siteUrl
+            "Referer": self.siteUrl + "/"
         }
 
         return {

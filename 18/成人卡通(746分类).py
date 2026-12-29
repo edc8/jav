@@ -15,6 +15,7 @@ import http.cookiejar
 import gzip
 import zlib
 import ssl
+import requests
 
 try:
     from base.spider import Spider as SpiderBase
@@ -331,11 +332,7 @@ class Spider(SpiderBase):
             except Exception:
                 self.options = {}
 
-        cached_host = self.getCache("cartoonporno_fastest_host")
-        if cached_host and str(cached_host).startswith("http"):
-            self.siteUrl = str(cached_host).strip().rstrip("/")
-        else:
-            self.siteUrl = self.defaultHost
+        self.siteUrl = self.defaultHost
         return True
 
     def getName(self):
@@ -475,7 +472,7 @@ class Spider(SpiderBase):
             self.setCache("cartoonporno_fastest_time", str(now_ts))
             return self.siteUrl
 
-    def _fetch(self, target_url, referer="", check_host=True, timeout=4):
+    def _fetch(self, target_url, referer="", check_host=True, timeout=8):
         if not target_url:
             return {"code": 0, "text": "", "bytes": b"", "err": "", "final_url": ""}
         if target_url.startswith("//"):
@@ -486,53 +483,46 @@ class Spider(SpiderBase):
             real_url = self.siteUrl + "/" + target_url
         else:
             real_url = target_url
-
-        headers = {
-            "User-Agent": self._ua,
-            "Referer": referer if referer else (self.siteUrl + "/"),
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
-            "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
-            "Accept-Encoding": "gzip, deflate",
-            "Connection": "keep-alive",
-            "Sec-Ch-Ua": '"Chromium";v="128", "Not;A=Brand";v="24", "Google Chrome";v="128"',
-            "Sec-Ch-Ua-Mobile": "?0",
-            "Sec-Ch-Ua-Platform": '"Windows"',
-            "Sec-Fetch-Dest": "document",
-            "Sec-Fetch-Mode": "navigate",
-            "Sec-Fetch-Site": "same-origin",
-            "Sec-Fetch-User": "?1",
-            "Upgrade-Insecure-Requests": "1"
-        }
-
         try:
-            req = urllib.request.Request(real_url, headers=headers)
-            with self.opener.open(req, timeout=timeout) as resp:
-                raw = resp.read()
-                enc = getattr(resp, "headers", {}).get("Content-Encoding", "").lower()
-                if raw.startswith(b"\x1f\x8b") or "gzip" in enc:
-                    raw = gzip.decompress(raw)
-                elif "deflate" in enc:
-                    try:
-                        raw = zlib.decompress(raw)
-                    except Exception:
-                        raw = zlib.decompress(raw, -zlib.MAX_WBITS)
-                try:
-                    text = raw.decode("utf-8")
-                except Exception:
-                    text = raw.decode("latin1", errors="ignore")
-                return {"code": resp.getcode(), "text": text, "bytes": raw, "err": "", "final_url": resp.geturl()}
-        except urllib.error.HTTPError as e:
-            if e.code in (404, 451, 500, 502, 503) and check_host:
-                self.delCache("cartoonporno_fastest_host")
-                self._auto_select_fastest_route(force=True)
-                return self._fetch(target_url, referer=referer, check_host=False, timeout=timeout)
-            return {"code": e.code, "text": "", "bytes": b"", "err": str(e), "final_url": real_url}
+            r = requests.get(real_url, headers={"User-Agent": self._ua, "Referer": referer or (self.siteUrl + "/")}, timeout=8, verify=False)
+            r.encoding = "utf-8"
+            return {"code": r.status_code, "text": r.text if r.status_code == 200 else "", "bytes": r.content, "err": "", "final_url": r.url}
         except Exception as e:
-            if check_host:
-                self.delCache("cartoonporno_fastest_host")
-                self._auto_select_fastest_route(force=True)
-                return self._fetch(target_url, referer=referer, check_host=False, timeout=timeout)
             return {"code": -1, "text": "", "bytes": b"", "err": str(e), "final_url": real_url}
+
+    def _proxy_pic(self, pic):
+        # cover CDN returns m3u8 without Referer; route via localProxy
+        if not pic or not pic.startswith("http"):
+            return pic or ""
+        try:
+            base = self.getProxyUrl()
+        except Exception:
+            base = ""
+        if base:
+            sep = "&" if "?" in base else "?do=py&"
+            return base + sep + "type=pic&url=" + quote(pic, safe="")
+        return pic
+
+    def _parse_items(self, html_text):
+        # real card: <a class="fdx" href=".../v/{id}/slug?hl=zh" title="..">...<img data-src="pic" data-vid>
+        items = []
+        seen = set()
+        for m in re.finditer(r'<a[^>]*href="([^"]*/v/(\d+)/[^"]*)"[^>]*title="([^"]*)"[^>]*>(.*?)</a>', html_text or "", re.S):
+            href, vid, title, inner = m.group(1), m.group(2), m.group(3), m.group(4)
+            if vid in seen:
+                continue
+            seen.add(vid)
+            pic_m = re.search(r'data-src="([^"]+)"', inner)
+            pic = pic_m.group(1) if pic_m else ""
+            if pic.startswith("//"):
+                pic = "https:" + pic
+            dur_m = re.search(r'item-time[^>]*>\s*([0-9:]+)\s*<', inner)
+            title = html_lib.unescape(title).strip() or ("视频 %s" % vid)
+            pack_id = "%s@@%s@@%s@@%s" % (vid, quote(title), quote(href), quote(pic))
+            items.append({"vod_id": pack_id, "vod_name": title, "vod_pic": self._proxy_pic(pic),
+                          "vod_remarks": format_remarks(BRAND_NAME, dur_m.group(1) if dur_m else ""),
+                          "style": {"type": "rect", "ratio": 1.78}})
+        return items
 
     def homeContent(self, filter):
         classes = [
@@ -647,92 +637,8 @@ class Spider(SpiderBase):
         else:
             target_url = "/%s/?%s" % (actual_route, query_str)
 
-        res = self._fetch(target_url, timeout=4)
-        html_text = res.get("text", "")
-
-        clean_html = re.sub(r'<header[\s\S]*?</header>', '', html_text, flags=re.I)
-        clean_html = re.sub(r'<nav[\s\S]*?</nav>', '', clean_html, flags=re.I)
-        clean_html = re.sub(r'<footer[\s\S]*?</footer>', '', clean_html, flags=re.I)
-
-        raw_items = []
-        if 'data-vid=' in clean_html:
-            splits = re.split(r'(?=<[^>]+data-vid=[\'"][^\'"]+[\'"])', clean_html)
-            raw_items = splits[1:] if len(splits) > 1 else []
-
-        if not raw_items:
-            raw_items = re.findall(r'(<(?:div|li|article)[^>]+class=["\'][^"\']*(?:item|video|thumb|card|col)[^"\']*["\'][\s\S]*?</(?:div|li|article)>)', clean_html, re.I)
-
-        v_list = []
-        for idx, block in enumerate(raw_items):
-            vid_m = re.search(r'data-vid=["\'](\d+)["\']', block)
-            vid = vid_m.group(1) if vid_m else ""
-
-            data_s_m = re.search(r'data-s=["\']([^"\']+)["\']', block)
-            data_i_m = re.search(r'data-i=["\']([^"\']+)["\']', block)
-            data_u_m = re.search(r'data-u=["\']([^"\']+)["\']', block)
-            data_q_m = re.search(r'data-q=["\']([^"\']+)["\']', block)
-
-            href_m = re.search(r'<a[^>]+href=["\']([^"\']+)["\']', block)
-            raw_href = href_m.group(1).strip() if href_m else ""
-
-            if data_s_m and data_i_m and data_u_m:
-                s_val = data_s_m.group(1).rstrip("/") + "/"
-                i_val = data_i_m.group(1).strip("/")
-                u_val = data_u_m.group(1).strip()
-                q_val = data_q_m.group(1).strip() if data_q_m else "?hl=zh"
-                detail_path = "%s%s%s%s" % (s_val, i_val, u_val, q_val)
-            elif "/v-" in raw_href or "/v/" in raw_href:
-                detail_path = raw_href
-            else:
-                detail_path = raw_href
-
-            if not vid:
-                url_num_m = re.search(r'/(\d+)[^/]*$', raw_href)
-                vid = url_num_m.group(1) if url_num_m else ("%s_%d" % (slug, idx))
-
-            title = ""
-            title_m = re.search(r'title=["\']([^"\']+)["\']', block)
-            if title_m:
-                title = title_m.group(1).strip()
-            if not title:
-                alt_m = re.search(r'alt=["\']([^"\']+)["\']', block)
-                if alt_m:
-                    title = alt_m.group(1).strip()
-            if not title:
-                text_cand = re.findall(r'<a[^>]+>([\s\S]*?)</a>', block)
-                for t in text_cand:
-                    ct = re.sub(r'<[^>]+>', '', t).strip()
-                    if len(ct) > 2:
-                        title = ct
-                        break
-
-            pic = ""
-            pic_m = re.search(r'<img[^>]+(?:data-src|data-original|src)=["\']([^"\']+)["\']', block, re.I)
-            if pic_m:
-                pic = pic_m.group(1).strip()
-                if pic.startswith("//"):
-                    pic = "https:" + pic
-                elif pic.startswith("/"):
-                    pic = urllib.parse.urljoin(self.siteUrl, pic)
-
-            final_title = title or ("视频 %s" % vid)
-            pack_id = "%s@@%s@@%s@@%s" % (vid, quote(final_title), quote(detail_path), quote(pic))
-
-            duration = ""
-            dur_m = re.search(r'(?:class=["\'][^"\']*(?:duration|time|length)[^"\']*["\'][^>]*>|>)\s*(\d{1,2}:\d{2}(?::\d{2})?)\s*<', block, re.I)
-            if dur_m:
-                duration = dur_m.group(1).strip()
-
-            remarks = format_remarks(BRAND_NAME, duration)
-
-            v_list.append({
-                "vod_id": pack_id,
-                "vod_name": final_title,
-                "vod_pic": pic,
-                "vod_remarks": remarks,
-                "style": {"type": "rect", "ratio": 1.78}
-            })
-
+        res = self._fetch(target_url, timeout=8)
+        v_list = self._parse_items(res.get("text", ""))
         return {
             "page": page_idx,
             "pagecount": page_idx + 1 if len(v_list) >= 20 else page_idx,
@@ -752,7 +658,7 @@ class Spider(SpiderBase):
         full_stream_url = ""
 
         if detail_path:
-            res = self._fetch(detail_path, referer=self.siteUrl + "/videos?hl=zh", timeout=4)
+            res = self._fetch(detail_path, referer=self.siteUrl + "/videos?hl=zh", timeout=8)
             html_text = res.get("text", "")
 
             source_m = re.findall(r'<source[^>]+src=["\']([^"\']+)["\']', html_text, re.I)
@@ -780,7 +686,7 @@ class Spider(SpiderBase):
                 if m3u8_matches:
                     full_stream_url = m3u8_matches[0].strip()
 
-        play_target = full_stream_url if full_stream_url else raw_id
+        play_target = full_stream_url if full_stream_url else (detail_path if detail_path.startswith("http") else self.siteUrl + "/" + detail_path.lstrip("/"))
 
         full_desc = (
             "【🔥 官方交流群: %s】\n"
@@ -791,7 +697,7 @@ class Spider(SpiderBase):
             "线路: 蝴蝶专线 完整长片正片"
         ) % (self.tgGroup, self.siteUrl, title, vid)
 
-        clean_pic = pic_url if (pic_url.startswith("http://") or pic_url.startswith("https://")) else ""
+        clean_pic = self._proxy_pic(pic_url) if (pic_url.startswith("http://") or pic_url.startswith("https://")) else ""
 
         return {
             "list": [{
@@ -811,30 +717,25 @@ class Spider(SpiderBase):
         }
 
     def playerContent(self, flag, id, vipFlags):
-        target_play_url = str(id).strip()
-
-        if target_play_url.startswith("//"):
-            target_play_url = "https:" + target_play_url
-        elif target_play_url.startswith("/"):
-            target_play_url = self.siteUrl + target_play_url
-
-        if target_play_url.startswith("http"):
-            low_u = target_play_url.lower()
-            if ".m3u8" not in low_u and ".mp4" not in low_u and ".flv" not in low_u and ".mkv" not in low_u:
-                sep = "&" if "?" in target_play_url else "?"
-                target_play_url = target_play_url + sep + "format=.m3u8"
-
-        headers = {
-            "User-Agent": self._ua,
-            "Referer": self.siteUrl + "/"
-        }
-
-        return {
-            "parse": 0,
-            "jx": 0,
-            "url": target_play_url,
-            "header": headers
-        }
+        target = str(id).strip()
+        if "@@" in target:  # packed id leaked through: recover detail path
+            parts = target.split("@@")
+            target = unquote(parts[2]) if len(parts) > 2 else ""
+        if target.startswith("//"):
+            target = "https:" + target
+        elif target.startswith("/"):
+            target = self.siteUrl + target
+        headers = {"User-Agent": self._ua, "Referer": self.siteUrl + "/"}
+        if target.startswith("http") and (".mp4" in target.lower() or ".m3u8" in target.lower()) and "p320-180" not in target:
+            return {"parse": 0, "jx": 0, "url": target, "header": headers}
+        if target.startswith("http"):
+            html_text = self._fetch(target, timeout=8).get("text", "")
+            for cand in re.findall(r'<source[^>]+src=["\']([^"\']+)["\']', html_text, re.I) + \
+                        re.findall(r'["\'](https?://[^"\']+\.mp4[^"\']*)["\']', html_text, re.I):
+                if "p320-180" not in cand and "preview" not in cand:
+                    return {"parse": 0, "jx": 0, "url": html_lib.unescape(cand), "header": headers}
+            return {"parse": 1, "jx": 0, "url": target, "header": headers}
+        return {"parse": 1, "jx": 0, "url": self.siteUrl + "/videos?hl=zh", "header": headers}
 
     def searchContent(self, key, quick, pg="1"):
         page_idx = int(pg or 1)
@@ -842,92 +743,8 @@ class Spider(SpiderBase):
         if page_idx > 1:
             search_url += "&page=%d" % page_idx
 
-        res = self._fetch(search_url, timeout=4)
-        html_text = res.get("text", "")
-
-        clean_html = re.sub(r'<header[\s\S]*?</header>', '', html_text, flags=re.I)
-        clean_html = re.sub(r'<nav[\s\S]*?</nav>', '', clean_html, flags=re.I)
-        clean_html = re.sub(r'<footer[\s\S]*?</footer>', '', clean_html, flags=re.I)
-
-        raw_items = []
-        if 'data-vid=' in clean_html:
-            splits = re.split(r'(?=<[^>]+data-vid=[\'"][^\'"]+[\'"])', clean_html)
-            raw_items = splits[1:] if len(splits) > 1 else []
-
-        if not raw_items:
-            raw_items = re.findall(r'(<(?:div|li|article)[^>]+class=["\'][^"\']*(?:item|video|thumb|card|col)[^"\']*["\'][\s\S]*?</(?:div|li|article)>)', clean_html, re.I)
-
-        v_list = []
-        for idx, block in enumerate(raw_items):
-            vid_m = re.search(r'data-vid=["\'](\d+)["\']', block)
-            vid = vid_m.group(1) if vid_m else ""
-
-            data_s_m = re.search(r'data-s=["\']([^"\']+)["\']', block)
-            data_i_m = re.search(r'data-i=["\']([^"\']+)["\']', block)
-            data_u_m = re.search(r'data-u=["\']([^"\']+)["\']', block)
-            data_q_m = re.search(r'data-q=["\']([^"\']+)["\']', block)
-
-            href_m = re.search(r'<a[^>]+href=["\']([^"\']+)["\']', block)
-            raw_href = href_m.group(1).strip() if href_m else ""
-
-            if data_s_m and data_i_m and data_u_m:
-                s_val = data_s_m.group(1).rstrip("/") + "/"
-                i_val = data_i_m.group(1).strip("/")
-                u_val = data_u_m.group(1).strip()
-                q_val = data_q_m.group(1).strip() if data_q_m else "?hl=zh"
-                detail_path = "%s%s%s%s" % (s_val, i_val, u_val, q_val)
-            elif "/v-" in raw_href or "/v/" in raw_href:
-                detail_path = raw_href
-            else:
-                detail_path = raw_href
-
-            if not vid:
-                url_num_m = re.search(r'/(\d+)[^/]*$', raw_href)
-                vid = url_num_m.group(1) if url_num_m else ("search_%d" % idx)
-
-            title = ""
-            title_m = re.search(r'title=["\']([^"\']+)["\']', block)
-            if title_m:
-                title = title_m.group(1).strip()
-            if not title:
-                alt_m = re.search(r'alt=["\']([^"\']+)["\']', block)
-                if alt_m:
-                    title = alt_m.group(1).strip()
-            if not title:
-                text_cand = re.findall(r'<a[^>]+>([\s\S]*?)</a>', block)
-                for t in text_cand:
-                    ct = re.sub(r'<[^>]+>', '', t).strip()
-                    if len(ct) > 2:
-                        title = ct
-                        break
-
-            pic = ""
-            pic_m = re.search(r'<img[^>]+(?:data-src|data-original|src)=["\']([^"\']+)["\']', block, re.I)
-            if pic_m:
-                pic = pic_m.group(1).strip()
-                if pic.startswith("//"):
-                    pic = "https:" + pic
-                elif pic.startswith("/"):
-                    pic = urllib.parse.urljoin(self.siteUrl, pic)
-
-            final_title = title or ("视频 %s" % vid)
-            pack_id = "%s@@%s@@%s@@%s" % (vid, quote(final_title), quote(detail_path), quote(pic))
-
-            duration = ""
-            dur_m = re.search(r'(?:class=["\'][^"\']*(?:duration|time|length)[^"\']*["\'][^>]*>|>)\s*(\d{1,2}:\d{2}(?::\d{2})?)\s*<', block, re.I)
-            if dur_m:
-                duration = dur_m.group(1).strip()
-
-            remarks = format_remarks(BRAND_NAME, duration)
-
-            v_list.append({
-                "vod_id": pack_id,
-                "vod_name": final_title,
-                "vod_pic": pic,
-                "vod_remarks": remarks,
-                "style": {"type": "rect", "ratio": 1.78}
-            })
-
+        res = self._fetch(search_url, timeout=8)
+        v_list = self._parse_items(res.get("text", ""))
         return {
             "page": page_idx,
             "pagecount": page_idx + 1 if len(v_list) >= 20 else page_idx,
@@ -943,4 +760,14 @@ class Spider(SpiderBase):
         return ""
 
     def localProxy(self, params):
+        try:
+            url = unquote(str((params or {}).get("url", "")))
+            if url.startswith("http"):
+                r = requests.get(url, headers={"User-Agent": self._ua, "Referer": self.siteUrl + "/"}, timeout=8, verify=False)
+                if r.status_code == 200 and r.content[:2] == b"\xff\xd8":
+                    return [200, "image/jpeg", r.content]
+                if r.status_code == 200:
+                    return [200, r.headers.get("Content-Type", "image/jpeg"), r.content]
+        except Exception:
+            pass
         return [404, "text/plain; charset=utf-8", b"Proxy not configured"]

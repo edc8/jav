@@ -21,11 +21,7 @@ class Spider(Spider):
         return "MADOUYY"
 
     def init(self, extend=""):
-        self.hosts = [
-            "https://mdyy6c5c5ce5.1010941.xyz",
-            "https://mdyy.cc",
-            "https://www.mdyy.cc",
-        ]
+        self.hosts = ["https://mdyy6c5c5ce5.1010941.xyz"]
         self.host = self.hosts[0]
         self.session = requests.Session()
         self.session.headers.update({
@@ -156,14 +152,16 @@ class Spider(Spider):
 
     def detailContent(self, ids):
         vid = ids[0] if isinstance(ids, list) else ids
-        vid = re.sub(r'\D', '', vid)
+        vid = re.sub(r'\D', '', str(vid))
         if not vid:
             return {"list": []}
-
+        fallback = {"list": [{"vod_id": vid, "vod_name": "麻豆影院", "vod_pic": "",
+                              "vod_play_from": "默认线路",
+                              "vod_play_url": f"播放${self.host}/index.php/vod/detail/id/{vid}.html"}]}
         detail_url = f"/index.php/vod/role/id/{vid}.html"
         html = self._fetch(detail_url)
         if not html:
-            return {"list": []}
+            return fallback
 
         soup = BeautifulSoup(html, "html.parser")
 
@@ -334,17 +332,15 @@ class Spider(Spider):
 
     def playerContent(self, flag, id, vipFlags=None):
         if not id:
-            return {"parse": 1, "url": "", "header": ""}
+            return {"parse": 1, "url": self.host + "/", "header": {"Referer": self.host + "/"}}
 
         # 已经是直链
         if self.isVideoFormat(id):
             return {
                 "parse": 0,
-                "url": self.源天纹(id, self.host + "/"),
-                "header": json.dumps({
-                    "User-Agent": self.session.headers["User-Agent"],
-                    "Referer": self.host + "/",
-                })
+                "url": id,
+                "header": {"User-Agent": self.session.headers["User-Agent"],
+                           "Referer": self.host + "/"}
             }
 
         # 请求播放页（/detail/ 或 /play/）
@@ -353,18 +349,16 @@ class Spider(Spider):
             return {
                 "parse": 1,
                 "url": id,
-                "header": json.dumps({"Referer": self.host + "/"})
+                "header": {"User-Agent": self.session.headers["User-Agent"], "Referer": self.host + "/"}
             }
 
         real_url = self._parse_player_page(html)
         if real_url and self.isVideoFormat(real_url):
             return {
                 "parse": 0,
-                "url": self.源天纹(real_url, self.host + "/"),
-                "header": json.dumps({
-                    "User-Agent": self.session.headers["User-Agent"],
-                    "Referer": self.host + "/",
-                })
+                "url": real_url,
+                "header": {"User-Agent": self.session.headers["User-Agent"],
+                           "Referer": self.host + "/"}
             }
 
         # 兜底 WebView
