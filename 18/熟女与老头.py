@@ -24,7 +24,7 @@ class Spider(BaseSpider):
         return "熟女与老头"
 
     def init(self, extend=""):
-        self.host = "https://www.mzdmm1.top"
+        self.host = "https://www.mzdmm15.top"
         self.prefix = "/go"
         self.headers = {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
