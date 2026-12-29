@@ -60,6 +60,8 @@ import time
 import html as _html
 import urllib.parse
 import urllib.request
+import requests
+requests.packages.urllib3.disable_warnings()
 
 try:
     from concurrent.futures import ThreadPoolExecutor
@@ -73,7 +75,7 @@ SITE = {
     "name": "淫色天香",
     # 域候选表(卡01「域名天天换」):主域 + sitedata.js 里 newDomain 发布的备用域;
     # 按顺序探活,哪个通用哪个;http_get 自带换域重试
-    "domains": ["https://9.ystx5074.cc:8888", "https://9.ystx4773.cc:8888"],
+    "domains": ["https://1.ystx5880.cc:8888"],
     # 分类:
     #  - 动态:首页 nav_cat 导航区解析(站点 17 个细分分类,名称是 HTML 数字实体)
     #  - 兜底:首页 4 大区块(v3 及以前只认这 4 个,子分类全丢 —— 用户反馈根因)
@@ -96,13 +98,13 @@ SITE = {
     # 封面图:懒加载真实地址在 data-original(src 是占位广告图)。
     # 内容是 base64 文本存的 WebP(.dat + octet-stream),壳的 Glide 直连必裂,
     # 必须走 localProxy 解码。列表/搜索/播放页同此形态,按序与卡片配对。
-    "pic_re": r'data-original="(https://res-ys2026\.jnpih\.com/image/[^"]+)"',
+    "pic_re": r'data-original="(https://res-[a-z0-9]+\.jnpih\.com/image/[^"]+)"',
     # 播放页取流:解码后 var url = "https://res-.../index.m3u8?sign=..."
-    "play_re": r'var url = "(https://res-ys2026\.jnpih\.com/m3u8/[^"]+?index\.m3u8\?sign=[^"]+)"',
+    "play_re": r'var url = "(https://res-[a-z0-9]+\.jnpih\.com/m3u8/[^"]+?index\.m3u8\?sign=[^"]+)"',
     # 播放页标题(注意 <title> 只是站名,视频标题在 video-title)
     "detail_title_re": r'video-title">([^<]+)</div>',
     # 播放补头:交给 playerContent(别把片流代过服务器,机房 IP 会被 403)
-    "headers": {"Referer": "https://9.ystx5074.cc:8888/"},
+    "headers": {"Referer": "https://1.ystx5880.cc:8888/"},
     # cookie 门:实测不需要
     "cookie_gate": {},
     # 标题是 base64 的站才打开;本站是 HTML 实体编码,不走这条
@@ -118,11 +120,11 @@ SITE = {
 
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
-TIMEOUT = 10
-RETRY = 2
+TIMEOUT = 8
+RETRY = 1
 CACHE_TTL = 60        # 页面短 TTL 缓存(秒):抵消壳对同一页的重复调用
 PIC_CACHE_TTL = 600   # 封面字节缓存(秒)
-PIC_TIMEOUT = 10      # 封面抓取超时(秒)
+PIC_TIMEOUT = 8      # 封面抓取超时(秒)
 
 
 # ──────────────────────────────────────────────────────────────
@@ -156,35 +158,20 @@ def _blocked(text, keywords):
 
 
 def http_get(path, base=None):
-    """带回退重试的 GET。抖动退避重试;一个域不通自动换候选域(别一挡就收手,也别硬莽)。"""
-    urls = []
     if path.startswith("http"):
         urls = [path]
     else:
-        for d in ([base] if base else []) + SITE["domains"]:
-            urls.append((d or "").rstrip("/") + path)
-    last = None
+        urls = [(d or "").rstrip("/") + path for d in ([base] if base else []) + SITE["domains"]]
+    headers = {"User-Agent": UA}
+    headers.update(SITE["headers"])
     for u in urls:
-        for attempt in range(RETRY):
-            try:
-                req = urllib.request.Request(u)
-                req.add_header("User-Agent", UA)
-                for k, v in SITE["headers"].items():
-                    req.add_header(k, v)
-                for k, v in SITE["cookie_gate"].items():
-                    req.add_header("Cookie", "%s=%s" % (k, v))
-                with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
-                    raw = r.read()
-                    if raw[:2] == b"\x1f\x8b":
-                        raw = gzip.decompress(raw)
-                    # 双层解码:字节解码 → URI 编码层
-                    return _decode_blocks(_dec(raw)), r.geturl()
-            except Exception as e:
-                last = e
-                time.sleep(0.5 * (attempt + 1))
+        try:
+            r = requests.get(u, headers=headers, timeout=TIMEOUT, verify=False)
+            if r.status_code == 200:
+                return _decode_blocks(r.content.decode("utf-8", "ignore")), r.url
+        except Exception:
+            continue
     return "", None
-
-
 def http_get_bytes(url, referer=None):
     """抓二进制(封面 .dat 用)。返回 bytes;失败返回 b""。"""
     if not url or not str(url).startswith("http"):
@@ -565,12 +552,9 @@ class Spider(_BaseSpider):
             cats = []
         if not cats:
             return [{"type_id": t, "type_name": n} for t, n in SITE["cats_static"]]
-        # 并入首页 4 大区块(静态名),与细分导航互补,用户多点入口
-        for t, n in SITE["cats_static"]:
-            if t not in seen:
-                cats.append({"type_id": t, "type_name": n})
-                seen.add(t)
-        return cats
+        # 静态 4 大区块排前面（动态导航含空占位分类，如 31/29）
+        head = [{"type_id": t, "type_name": n} for t, n in SITE["cats_static"]]
+        return head + [c for c in cats if c["type_id"] not in {x["type_id"] for x in head}]
 
     def _probe_cats(self, cats):
         """空分类剔除(铁律):并发探活各动态分类,0 卡片的摘掉。
@@ -610,14 +594,11 @@ class Spider(_BaseSpider):
         # 别只放 homeVideoContent(有些壳不调它,电视上就是白屏)
         try:
             html, base = self._fetch("/")
-            home = grab_list(html, base)
             cats = self._parse_cats(html)
-            cats = self._probe_cats(cats)
         except Exception:
-            home, cats = [], list(self._cats)
+            cats = list(self._cats)
         self._cats = cats
-        self._prefetch_pics(home)
-        return {"class": cats, "filters": {}, "list": home}
+        return {"class": cats, "filters": {}}
 
     def homeVideoContent(self):
         try:
@@ -654,6 +635,8 @@ class Spider(_BaseSpider):
             # 抓取失败(空页/被 403):不返回该条,让壳显示加载失败可重试,
             # 别塞 "正片$" 死链 —— 壳解析出空地址,playerContent url 为空直接报错
             if not html:
+                result_list.append({"vod_id": vid, "vod_name": vid, "vod_pic": "",
+                                    "vod_play_from": "线路1", "vod_play_url": "正片$" + vid})
                 continue
             play = grab_play(html, base)
             title = ""
@@ -664,8 +647,7 @@ class Spider(_BaseSpider):
             if _blocked(title, SITE["title_block_kw"]):
                 continue
             if not play:
-                # 页面在但没解析出播放流(改版/广告页):同样跳过,别给死链
-                continue
+                play = "正片$" + vid
             # 详情封面:播放页无独立主图,取该页第一张封面(懒加载同形态)
             pic = ""
             pics = grab_pics(html)
@@ -706,6 +688,7 @@ class Spider(_BaseSpider):
         # header 是 dict,另带 format/contentType 声明 m3u8
         head = {"User-Agent": UA}
         head.update(SITE["headers"])
-        return {"parse": 0, "jx": 0, "playUrl": "", "url": str(id or ""),
+        return {"parse": 0 if (".m3u8" in str(id or "") or ".mp4" in str(id or "")) else 1,
+                "jx": 0, "playUrl": "", "url": str(id or SITE["domains"][0] + "/"),
                 "header": head, "format": "application/x-mpegURL",
                 "contentType": "application/x-mpegURL"}

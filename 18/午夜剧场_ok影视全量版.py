@@ -19,7 +19,7 @@ try:
 except Exception:
     _SSL_CTX = None
 
-DEFAULT_HOST = "https://bra.wyjc7.quest"
+DEFAULT_HOST = "https://hzvv.wyjc9.xyz"
 HOME_PATH = "/cn/home/web/"
 PAGE_SIZE = 40
 
@@ -308,8 +308,7 @@ class Spider(BaseSpider):
 
         filters = {}
         rank_filter = [{"n": f["n"], "v": f["v"]} for f in RANK_FILTERS]
-        hot_tags = self._fetch_hot_tags()
-        hot_tags = [t for t in hot_tags if not _is_underage(t)]
+        hot_tags = []
         tag_filter = [{"n": "全部", "v": ""}] + [{"n": t, "v": t} for t in hot_tags]
 
         for cat in CATEGORIES:
@@ -392,9 +391,7 @@ class Spider(BaseSpider):
             _dbg("HTML长度: %d" % len(html or ""))
             result = self._parse_list_page(html, page)
             _dbg("解析结果: %d条" % len(result.get("list", [])))
-            if not result.get("list"):
-                result = self._diagnostic_result(html, page_path, page)
-            elif len(result.get("list", [])) < PAGE_SIZE:
+            if len(result.get("list", [])) < PAGE_SIZE:
                 result["pagecount"] = page
             return result
 
@@ -404,8 +401,6 @@ class Spider(BaseSpider):
         _dbg("HTML长度: %d" % len(html or ""))
         result = self._parse_list_page(html, page)
         _dbg("解析结果: %d条 pagecount=%s" % (len(result.get("list", [])), result.get("pagecount")))
-        if not result.get("list"):
-            result = self._diagnostic_result(html, page_path, page)
         return result
 
     def _diagnostic_result(self, html, page_path, page):
@@ -625,6 +620,9 @@ class Spider(BaseSpider):
                     continue
                 html = self._get(self._build_url("/%s.html" % vod_id))
                 if not html:
+                    details.append({"vod_id": vod_id, "vod_name": vod_id, "vod_pic": "",
+                                    "vod_play_from": "在线播放",
+                                    "vod_play_url": "第1集$%s/%s.html" % (self.siteUrl, vod_id)})
                     continue
 
                 vod_name = ""
@@ -649,7 +647,7 @@ class Spider(BaseSpider):
                         play_url = m3u8_match.group(0)
 
                 if not play_url:
-                    continue
+                    play_url = "%s/vodplay/%s/1/1.html" % (self.siteUrl, vod_id)
 
                 vod_type = ""
                 type_m = re.search(r'<a[^>]*href="/vodtype/\d+\.html"[^>]*>(.*?)</a>', html, re.S)
@@ -715,13 +713,13 @@ class Spider(BaseSpider):
         header = {
             "User-Agent": DEFAULT_UA,
             "Referer": self.rawSite + "/",
-            "Origin": self.rawSite,
         }
 
+        is_direct = (".m3u8" in url or ".mp4" in url)
         return {
-            "parse": 0,
+            "parse": 0 if is_direct else 1,
             "jx": 0,
-            "url": url,
+            "url": url or (self.rawSite + "/"),
             "header": header,
         }
 
@@ -735,7 +733,7 @@ class Spider(BaseSpider):
         return False
 
     def getDependence(self, *args):
-        return ""
+        return []
 
     def getName(self, *args):
         return "午夜剧场"

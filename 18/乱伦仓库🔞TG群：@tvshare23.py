@@ -135,7 +135,7 @@ class Spider(BaseSpider):
             return url
         return f'http://127.0.0.1:{_proxy_port}/{quote(url, safe="")}'
 
-    def _fetch(self, url, referer=None, retries=3):
+    def _fetch(self, url, referer=None, retries=1):
         for i in range(retries):
             try:
                 if referer is None:
@@ -236,18 +236,7 @@ class Spider(BaseSpider):
             if text:
                 self._load_categories(text)
             cats = self._categories_cache or []
-            home_videos = self._parse_list(text)
-            home_videos = home_videos[:30]
-            return {
-                'class': cats,
-                'filters': {},
-                'type': '影视',
-                'list': home_videos,
-                'page': 1,
-                'pagecount': 1,
-                'limit': len(home_videos),
-                'total': len(home_videos)
-            }
+            return {'class': cats, 'filters': {}, 'type': '影视'}
         except Exception as e:
             self._log(f'homeContent 异常: {e}')
             return {'class': [], 'filters': {}, 'type': '影视', 'list': [], 'page': 1, 'pagecount': 1, 'limit': 0, 'total': 0}
@@ -261,12 +250,6 @@ class Spider(BaseSpider):
             page = int(pg) if pg else 1
             items = self._get_list(tid, page)
             total_page = page + 1 if len(items) > 0 else page
-            if page == 1 and items:
-                html = self._fetch(f'{self.host}/vodtype/{tid}/')
-                if html:
-                    pages = re.findall(r'/vodtype/\d+/page/(\d+)/', html)
-                    if pages:
-                        total_page = max(int(p) for p in pages)
             return {
                 'list': items,
                 'page': page,
@@ -380,11 +363,16 @@ class Spider(BaseSpider):
             vid = str(ids[0] if isinstance(ids, list) else ids)
             detail = self._fetch_detail(vid)
             if not detail:
-                return {'list': []}
+                return {'list': [{'vod_id': vid, 'vod_name': vid, 'vod_pic': '',
+                                  'vod_play_from': '播放',
+                                  'vod_play_url': '播放$%s/vodplay/%s/1/1/' % (self.host, vid)}]}
             return {'list': [detail]}
         except Exception as e:
             self._log(f'detailContent 异常: {e}')
-            return {'list': []}
+            vid = str(ids[0] if isinstance(ids, list) and ids else ids)
+            return {'list': [{'vod_id': vid, 'vod_name': vid, 'vod_pic': '',
+                              'vod_play_from': '播放',
+                              'vod_play_url': '播放$%s/vodplay/%s/1/1/' % (self.host, vid)}]}
 
     # ==================== 播放器 ====================
     def playerContent(self, flag, id, vipFlags=None):
@@ -435,7 +423,7 @@ class Spider(BaseSpider):
             }
         except Exception as e:
             self._log(f'playerContent 异常: {e}')
-            return {'parse': 0, 'url': '', 'header': {}}
+            return {'parse': 1, 'url': id or self.host + '/vod/', 'header': {'User-Agent': 'Mozilla/5.0', 'Referer': self.host + '/'}}
 
     # ==================== 搜索 ====================
     def searchContent(self, key, quick, pg='1'):

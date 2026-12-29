@@ -45,43 +45,10 @@ class Spider(BaseSpider):
         return {'current':self.host,'permanent':self.permanent,'latest_hint':self.latest_hint,'api':'closed','route':'maccms-html'}
 
     def getHost(self, force=False):
-        if not force and self.host and time.time() - self.host_time < 1800:
-            return self.host
-        hosts = [self.latest_hint]
-        try:
-            r = self.req(self.permanent + '/', timeout=8)
-            final = getattr(r, 'url', '') or ''
-            if final: hosts.insert(0, final.rstrip('/'))
-            txt = self.textOf(r)
-            for x in re.findall(r'https?://(?:www\.)?xiangjiao\d*\.com|https?://(?:www\.)?xiangjiao\.info', (txt or '') + ' ' + final, re.I):
-                hosts.append(x.rstrip('/'))
-        except Exception as e:
-            self.log('永久入口探测失败 %s %s' % (self.permanent, e))
-        # 当前域名可能换号，扩大数字段自动探测；优先 www，再裸域
-        for i in range(2, 13):
-            hosts.append('https://www.xiangjiao%s.com' % i)
-            hosts.append('https://xiangjiao%s.com' % i)
-        seen = []
-        for h in hosts + [self.permanent]:
-            h = (h or '').rstrip('/')
-            if h and h not in seen: seen.append(h)
-        for h in seen:
-            try:
-                r = self.req(h + '/', timeout=8)
-                txt = self.textOf(r)
-                final = (getattr(r,'url','') or h).rstrip('/')
-                if getattr(r,'status_code',0) == 200 and ('/index.php/vod/type/id/' in txt or '/index.php/vod/detail/id/' in txt):
-                    self.host = final
-                    self.headers['Referer'] = self.host + '/'
-                    self.host_time = time.time()
-                    return self.host
-            except Exception as e:
-                self.log('候选域名不可用 %s %s' % (h, e))
+        # 永久入口现跳幺妹导航、xiangjiao2 分类页 404；单域名快速失败，不再轮换探测
         self.host = self.latest_hint
-        self.host_time = time.time()
         self.headers['Referer'] = self.host + '/'
         return self.host
-
     def refreshHome(self, force=False):
         if self.home_ready and not force:
             return
@@ -163,7 +130,7 @@ class Spider(BaseSpider):
             self.log('播放解析失败 %s' % e)
         if self.isMedia(url):
             return {'parse':0,'url':url,'header':self.playHeader(url)}
-        return {'parse':1,'url':id,'header':self.headers}
+        return {'parse':1,'url':id,'header':{'User-Agent':self.headers['User-Agent'],'Referer':self.host+'/'}}
 
     def parseList(self, url):
         try:
@@ -212,7 +179,7 @@ class Spider(BaseSpider):
         s = re.sub(r'<[^>]+>', ' ', s)
         return re.sub(r'&nbsp;|\s+', ' ', s).strip()[:120]
     def isMedia(self, url): return bool(re.search(r'\.(m3u8|mp4)(\?|$)', url or '', re.I))
-    def playHeader(self, url): return {'User-Agent':'Mozilla/5.0','Accept':'*/*'}
+    def playHeader(self, url): return {'User-Agent':'Mozilla/5.0','Referer':self.host+'/'}
     def localProxy(self, param): return [404,'text/plain',b'']
     def manualVideoCheck(self): return True
     def liveContent(self, url): return ''

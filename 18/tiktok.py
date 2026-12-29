@@ -11,6 +11,8 @@ import urllib.request
 import urllib.parse
 from urllib.parse import urlparse, quote, unquote
 import http.cookiejar
+import requests
+requests.packages.urllib3.disable_warnings()
 import gzip
 import zlib
 import ssl
@@ -109,79 +111,32 @@ class Spider(SpiderBase):
     def _fetch(self, target_url, referer="", headers_extra=None):
         if not target_url.startswith("http"):
             target_url = urllib.parse.urljoin(self.siteUrl + "/", target_url)
-
-        target_url = safe_quote_url(target_url)
-        host = urllib.parse.urlsplit(target_url).netloc
-
-        headers = {
-            "Host": host,
-            "User-Agent": self._ua,
-            "Referer": referer if referer else (self.siteUrl + "/"),
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
-            "Accept-Language": "en-US,en;q=0.9,zh-CN;q=0.8,zh;q=0.7",
-            "Accept-Encoding": "gzip, deflate",
-            "Sec-Ch-Ua": '"Chromium";v="128", "Not;A=Brand";v="24", "Google Chrome";v="128"',
-            "Sec-Ch-Ua-Mobile": "?0",
-            "Sec-Ch-Ua-Platform": '"Windows"',
-            "Sec-Fetch-Dest": "document",
-            "Sec-Fetch-Mode": "navigate",
-            "Sec-Fetch-Site": "none",
-            "Sec-Fetch-User": "?1",
-            "Upgrade-Insecure-Requests": "1",
-            "Connection": "keep-alive"
-        }
+        headers = {"User-Agent": self._ua,
+                   "Referer": referer if referer else (self.siteUrl + "/")}
         if headers_extra:
             headers.update(headers_extra)
-
-        last_err = ""
-        for attempt in range(2):
-            try:
-                req = urllib.request.Request(target_url, headers=headers)
-                with self.opener.open(req, timeout=8) as resp:
-                    code = resp.getcode()
-                    final_url = resp.geturl()
-                    raw = resp.read()
-                    enc = getattr(resp, "headers", {}).get("Content-Encoding", "")
-                    if raw.startswith(b"\x1f\x8b") or enc == "gzip":
-                        raw = gzip.decompress(raw)
-                    elif enc == "deflate":
-                        try:
-                            raw = zlib.decompress(raw)
-                        except Exception:
-                            raw = zlib.decompress(raw, -zlib.MAX_WBITS)
-                    text = raw.decode("utf-8", errors="ignore")
-                    return {"code": code, "text": text, "bytes": raw, "final_url": final_url, "err": "", "headers": dict(resp.headers)}
-            except urllib.error.HTTPError as e:
-                last_err = "HTTP %s" % e.code
-                err_raw = ""
-                try:
-                    err_raw = e.read().decode("utf-8", errors="ignore")
-                except Exception:
-                    pass
-                return {"code": e.code, "text": err_raw, "bytes": b"", "final_url": target_url, "err": str(e), "headers": {}}
-            except Exception as e:
-                last_err = str(e)
-                if attempt < 1 and any(k in last_err for k in ("EOF", "violation", "handshake", "reset")):
-                    self._build_opener()
-                    continue
-                return {"code": -1, "text": "", "bytes": b"", "final_url": target_url, "err": last_err, "headers": {}}
-
-        return {"code": -1, "text": "", "bytes": b"", "final_url": target_url, "err": last_err, "headers": {}}
+        try:
+            r = requests.get(target_url, headers=headers, timeout=(3, 6), verify=False)
+            return {"code": r.status_code, "text": r.text, "bytes": r.content,
+                    "final_url": r.url, "err": "", "headers": dict(r.headers)}
+        except Exception as e:
+            return {"code": -1, "text": "", "bytes": b"", "final_url": target_url,
+                    "err": str(e), "headers": {}}
 
     def homeContent(self, filter):
         classes = [
             {"type_name": "🔥 热门推荐", "type_id": "all"},
-            {"type_name": "📱 Teen 18+", "type_id": "teen-18plus"},
-            {"type_name": "🍑 巨乳大翘臀", "type_id": "big-tits"},
-            {"type_name": "🎀 业余自拍", "type_id": "amateur"},
             {"type_name": "🌸 亚洲精选", "type_id": "asian"},
-            {"type_name": "💄 熟女人妻", "type_id": "milf"},
             {"type_name": "🍑 极品后庭", "type_id": "anal"},
+            {"type_name": "💄 熟女人妻", "type_id": "milf"},
+            {"type_name": "🎀 业余自拍", "type_id": "amateur"},
             {"type_name": "✨ 动漫二次元", "type_id": "hentai-animated"},
             {"type_name": "🍫 欧美金发", "type_id": "blonde"},
-            {"type_name": "💃 拉丁热舞", "type_id": "latina"},
             {"type_name": "🖤 黑人珍珠", "type_id": "ebony"},
-            {"type_name": "👳 印度风情", "type_id": "indian"}
+            {"type_name": "👳 印度风情", "type_id": "indian"},
+            {"type_name": "💃 拉丁热舞", "type_id": "latina"},
+            {"type_name": "束缚调教", "type_id": "bdsm"},
+            {"type_name": "角色扮演", "type_id": "cosplay"}
         ]
         return {"class": classes}
 
@@ -195,17 +150,17 @@ class Spider(SpiderBase):
 
         clean_text = text.replace(r'\"', '"').replace(r'\/', '/')
 
-        pattern = r'\{[^{}]*?"path"\s*:\s*"(https?://pub-9e425fd7f7a04b7aa301eafe26f84f84\.r2\.dev/videos/[^"]+\.mp4)"[^{}]*?\}'
+        pattern = r'"path"\s*:\s*"(https?://[^"]+?\.mp4)"(?:\s*,\s*"thumbnail_url"\s*:\s*"([^"]+)")?'
         blocks = re.findall(pattern, clean_text)
         seen_paths = set()
 
-        for path in blocks:
+        for path, thumb_url in blocks:
             clean_path = path.strip()
             if clean_path in seen_paths:
                 continue
             seen_paths.add(clean_path)
 
-            thumb = clean_path.rsplit('.', 1)[0] + '_thumb.webp'
+            thumb = thumb_url or (clean_path.rsplit('.', 1)[0] + '_thumb.webp')
 
             m_id = re.search(r'/([^/]+)\.mp4', clean_path)
             v_id = m_id.group(1) if m_id else str(len(seen_paths))
@@ -217,7 +172,7 @@ class Spider(SpiderBase):
             })
 
         if not videos:
-            direct_urls = re.findall(r'(https?://pub-9e425fd7f7a04b7aa301eafe26f84f84\.r2\.dev/videos/[a-zA-Z0-9_\-\+/]+\.mp4)', clean_text)
+            direct_urls = re.findall(r'(https?://media\.porntok\.io/videos/[a-zA-Z0-9_\-\+/]+\.mp4)', clean_text)
             for d_url in direct_urls:
                 if d_url not in seen_paths:
                     seen_paths.add(d_url)
@@ -239,7 +194,7 @@ class Spider(SpiderBase):
         if raw_tid == "all" or not raw_tid:
             req_url = self.siteUrl
         else:
-            req_url = "%s/tag/%s" % (self.siteUrl, quote(raw_tid))
+            req_url = "%s/category/%s" % (self.siteUrl, quote(raw_tid))
 
         res = self._fetch(req_url)
         html_body = res.get("text", "")
@@ -304,19 +259,7 @@ class Spider(SpiderBase):
         clicked_title = payload.get("title", "")
         clicked_link = payload.get("link", "")
         clicked_screen = payload.get("screen", "")
-
-        if clicked_cat == "all" or not clicked_cat:
-            req_url = self.siteUrl
-        else:
-            req_url = "%s/tag/%s" % (self.siteUrl, quote(clicked_cat))
-
-        res = self._fetch(req_url)
-        raw_videos = self._extract_videos(res.get("text", ""))
-
-        if not raw_videos and clicked_cat != "all":
-            res = self._fetch(self.siteUrl)
-            raw_videos = self._extract_videos(res.get("text", ""))
-
+        raw_videos = []
         video_stream_list = []
         seen_paths = set()
 
@@ -375,7 +318,18 @@ class Spider(SpiderBase):
         }
 
     def searchContent(self, key, quick, pg="1"):
-        return {"page": 1, "pagecount": 1, "limit": 0, "total": 0, "list": []}
+        res = self._fetch("%s/discover?q=%s" % (self.siteUrl, quote(key or "")))
+        cards = []
+        for idx, item in enumerate(self._extract_videos(res.get("text", ""))):
+            payload = {"id": item["id"], "title": "PornTok 短视频 %02d" % (idx + 1),
+                       "link": item["path"], "screen": item["thumbnail_url"],
+                       "category": "all", "idx": idx}
+            cards.append({"vod_id": "ptok@@" + base64.urlsafe_b64encode(
+                json.dumps(payload).encode("utf-8")).decode("utf-8"),
+                "vod_name": payload["title"], "vod_pic": item["thumbnail_url"],
+                "vod_remarks": ""})
+        return {"page": 1, "pagecount": 1, "limit": len(cards),
+                "total": len(cards), "list": cards}
 
     def action(self, action):
         return {"msg": "ok"}

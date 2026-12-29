@@ -120,10 +120,6 @@ class Spider(Spider):
         # 选择所有包含 /video/ 的 a 标签
         for a in soup.select('a[href^="/video/"]'):
             try:
-                # 检查是否有 thumb-overlay（避免广告）
-                overlay = a.find('div', class_='thumb-overlay')
-                if not overlay:
-                    continue
 
                 video_url = a.get('href')
                 if not video_url or video_url in seen:
@@ -145,7 +141,7 @@ class Spider(Spider):
 
                 # 封面图
                 img = a.find('img')
-                pic = img.get('src') if img else ''
+                pic = (img.get('data-src') or img.get('src') or '') if img else ''
                 if pic.startswith('//'):
                     pic = 'https:' + pic
 
@@ -212,8 +208,10 @@ class Spider(Spider):
             vid = ids[0]
             url = self.host + "/video/" + vid
             html = self._fetch(url)
-            if not html:
-                return {"list": []}
+            if not html or "Just a moment" in html or "One moment, please" in html:
+                return {"list": [{"vod_id": vid, "vod_name": str(vid), "vod_pic": "",
+                                  "vod_play_from": "NaughtyMachinima",
+                                  "vod_play_url": "播放$" + url}]}
 
             soup = BeautifulSoup(html, "html.parser")
 
@@ -266,7 +264,10 @@ class Spider(Spider):
             }
         except Exception as e:
             self._log(f"detailContent异常: {e}")
-            return {"list": []}
+            vid = ids[0] if ids else ""
+            return {"list": [{"vod_id": vid, "vod_name": str(vid), "vod_pic": "",
+                              "vod_play_from": "NaughtyMachinima",
+                              "vod_play_url": "播放$" + self.host + "/video/" + str(vid)}]}
 
     # ---------- 提取视频播放地址 ----------
     def _extract_video(self, html):
@@ -342,7 +343,7 @@ class Spider(Spider):
 
     # ---------- 辅助 ----------
     def isVideoFormat(self, url):
-        return False
+        return bool(url and (".m3u8" in url or ".mp4" in url or ".webm" in url))
 
     def manualVideoCheck(self):
         return False

@@ -6,6 +6,7 @@ import sys
 import re
 import json
 import requests
+import hashlib
 from urllib.parse import urljoin, quote
 from bs4 import BeautifulSoup
 sys.path.append('..')
@@ -80,12 +81,35 @@ class Spider(Spider):
             ]
 
     def _fetch(self, url, headers=None):
-        """请求页面"""
+        """请求页面；遇 CDN PoW 工作量验证自动解算后重试"""
         try:
             h = headers or self.session.headers
             resp = self.session.get(url, headers=h, timeout=8)
             resp.encoding = "utf-8"
-            return resp.text
+            text = resp.text
+            m = re.search(r'id="__cdnlah_pow_config"[^>]*>(\{.*?\})</script>', text, re.S)
+            if m:
+                cfg = json.loads(m.group(1))
+                seed = str(cfg.get("seed", ""))
+                diff = int(cfg.get("difficulty", 0))
+                prefix = "0" * diff
+                nonce = 0
+                while seed and diff:
+                    nonce_hex = "%016x" % nonce
+                    if hashlib.sha256((seed + nonce_hex).encode()).hexdigest()[:diff] == prefix:
+                        break
+                    nonce += 1
+                data = {"seed": seed, "nonce": "%016x" % nonce,
+                        "redirect": cfg.get("redirect", "/"),
+                        "challenge_cookie": cfg.get("challenge_cookie", "")}
+                if cfg.get("metadata_field"):
+                    data[cfg["metadata_field"]] = cfg.get("metadata_token", "")
+                self.session.post(self.host + cfg.get("verify_path", "/__cdnlah/pow/verify"),
+                                  data=data, headers=h, timeout=8)
+                resp = self.session.get(url, headers=h, timeout=8)
+                resp.encoding = "utf-8"
+                text = resp.text
+            return text
         except Exception as e:
             print(f"[请求] 失败: {e}")
             return ""
@@ -203,7 +227,8 @@ class Spider(Spider):
         url = self.host + vid
         html = self._fetch(url)
         if not html:
-            return {"list": []}
+            return {"list": [{"vod_id": vid, "vod_name": vid, "vod_pic": "",
+                              "vod_play_from": "Pornlulu", "vod_play_url": "播放$" + url}]}
         soup = BeautifulSoup(html, "html.parser")
 
         # 标题

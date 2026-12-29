@@ -13,6 +13,8 @@ import http.cookiejar
 import gzip
 import zlib
 import ssl
+import requests
+requests.packages.urllib3.disable_warnings()
 
 try:
     from base.spider import Spider as SpiderBase
@@ -212,48 +214,17 @@ class Spider(SpiderBase):
 
     def _fetch(self, target_url, referer=""):
         if not target_url:
-            return {"code": 0, "text": "", "err": "URL 为空"}
+            return {"code": 0, "text": "", "err": ""}
         if target_url.startswith("/"):
-            target_url = self.siteUrl + target_url
-
-        headers = {
-            "User-Agent": self._ua,
-            "Referer": referer if referer else (self.siteUrl + "/"),
-            "Accept": "application/json,text/html,*/*",
-            "Accept-Language": "zh-CN,zh;q=0.9",
-            "Connection": "close"
-        }
-
+            target_url = self.siteUrl.rstrip("/") + target_url
+        headers = {"User-Agent": self._ua,
+                   "Referer": referer if referer else (self.siteUrl + "/")}
         try:
-            req = urllib.request.Request(target_url, headers=headers)
-            with self.opener.open(req, timeout=8) as resp:
-                code = resp.getcode()
-                raw = resp.read()
-                if raw.startswith(b"\x1f\x8b"):
-                    raw = gzip.decompress(raw)
-                elif getattr(resp, "headers", {}).get("Content-Encoding") == "deflate":
-                    try:
-                        raw = zlib.decompress(raw)
-                    except Exception:
-                        raw = zlib.decompress(raw, -zlib.MAX_WBITS)
-                try:
-                    text = raw.decode("utf-8")
-                except Exception:
-                    text = raw.decode("latin1", errors="ignore")
-                return {"code": code, "text": text, "err": ""}
-        except urllib.error.HTTPError as e:
-            err_body = ""
-            try:
-                raw_err = e.read()
-                if raw_err.startswith(b"\x1f\x8b"):
-                    raw_err = gzip.decompress(raw_err)
-                err_body = raw_err.decode("utf-8", errors="ignore")
-            except Exception:
-                pass
-            return {"code": e.code, "text": err_body, "err": "HTTPError: %s" % str(e)}
+            r = requests.get(target_url, headers=headers, timeout=(3, 6), verify=False)
+            r.encoding = "utf-8"
+            return {"code": r.status_code, "text": r.text, "err": ""}
         except Exception as e:
-            return {"code": -1, "text": "", "err": "Exception: %s" % str(e)}
-
+            return {"code": -1, "text": "", "err": str(e)}
     def _unesc(self, s):
         try:
             return html_lib.unescape(s or "").strip()
@@ -422,10 +393,11 @@ class Spider(SpiderBase):
                 if info.get("play_url"):
                     play_target = info["play_url"].strip()
 
+        is_direct = ".m3u8" in play_target or ".mp4" in play_target
         return {
-            "parse": 0,
+            "parse": 0 if is_direct else 1,
             "playUrl": "",
-            "url": play_target,
+            "url": play_target if play_target.startswith("http") else self.siteUrl + "/",
             "header": json.dumps({
                 "User-Agent": self._ua,
                 "Referer": self.siteUrl + "/"

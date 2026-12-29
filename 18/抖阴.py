@@ -1,5 +1,6 @@
 # coding=utf-8
 import json, time, ssl, re, base64, random
+import html as html_lib
 from base.spider import Spider
 import requests
 from Crypto.Cipher import AES
@@ -29,15 +30,11 @@ class Spider(Spider):
             pass
         self.aes_key = b"f5d965df75336270"
         self.aes_iv = b"97b60394abc2fbe1"
-        self.host = ""
-        self._host_cache_time = 0
-        self._resolve_domain()
+        self.host = "https://dys18.com"
+        self._host_cache_time = time.time()
+        self.headers.update({"Referer": self.host + "/"})
 
     def _get_host(self):
-        if self.host and self._host_cache_time:
-            if time.time() - self._host_cache_time < 1800:
-                return self.host
-        self._resolve_domain()
         return self.host
 
     def _resolve_domain(self):
@@ -209,7 +206,7 @@ class Spider(Spider):
 
     def _parse_video_list(self, html):
         result = []
-        items = re.findall(r'<li>\s*<div class="video-item">(.*?)</li>', html, re.DOTALL)
+        items = re.findall(r'<li[^>]*>\s*<div class="video-item[^"]*"[^>]*>(.*?)</li>', html, re.DOTALL)
         for item in items:
             if 'rel="sponsored"' in item or 'checkNum' in item:
                 continue
@@ -220,7 +217,7 @@ class Spider(Spider):
             vid = href_m.group(2)
             kind = "av" if "/av/detail/" in href else "video"
             du_m = re.search(r'data-url="([^"]+)"', item)
-            data_url = du_m.group(1) if du_m else ""
+            data_url = html_lib.unescape(du_m.group(1)) if du_m else ""
             if not data_url:
                 continue
             alt_m = re.search(r'alt="([^"]*)"', item)
@@ -228,7 +225,7 @@ class Spider(Spider):
             img_m = re.search(r'data-src="([^"]+)"', item)
             img = self._img_proxy(img_m.group(1)) if img_m else ""
             duration = ""
-            dur_m = re.search(r'<span class="text-sm ml-auto">([^<]+)</span>', item)
+            dur_m = re.search(r'<span class="ui-card-duration">([^<]+)</span>', item) or re.search(r'<span class="text-sm ml-auto">([^<]+)</span>', item)
             if dur_m:
                 duration = dur_m.group(1).strip()
             if not duration:
@@ -402,9 +399,7 @@ class Spider(Spider):
             elif cid == "av_tag":
                 pass
             filters[cid] = f
-        html = self._req(f"{self.host}/video/drqp/best-recently/1")
-        vods = self._parse_video_list(html)
-        return {"class": classes, "list": vods, "filters": filters}
+        return {"class": classes, "filters": filters}
 
     def homeVideoContent(self):
         html = self._req(f"{self.host}/video/drqp/best-recently/1")
@@ -503,10 +498,13 @@ class Spider(Spider):
             data_url = ""
             vid = mid
         else:
-            return {"list": []}
+            return {"list": [{"vod_id": raw_id, "vod_name": raw_id, "vod_pic": "",
+                              "vod_play_from": "m3u8", "vod_play_url": "正片$" + self.host + "/"}]}
         html = self._req(url)
         if not html:
-            return {"list": []}
+            play = ("正片$" + data_url) if data_url else ("正片$" + url)
+            return {"list": [{"vod_id": f"{kind}:{vid}", "vod_name": vid, "vod_pic": "",
+                              "vod_play_from": "m3u8", "vod_play_url": play}]}
         title = ""
         m = re.search(r'"title"\s*:\s*"([^"]+)"', html)
         if m:
@@ -559,7 +557,7 @@ class Spider(Spider):
         if not play_url:
             du = re.search(r'data-url="([^"]+)"', html)
             if du:
-                play_url = f"正片${du.group(1)}"
+                play_url = f"正片${html_lib.unescape(du.group(1))}"
         if kind == "melon":
             body_m = re.search(r'<article[^>]*>(.*?)</article>', html, re.DOTALL)
             if body_m:
@@ -586,12 +584,12 @@ class Spider(Spider):
             "type_name": ", ".join(tags[:5]) if tags else "",
             "vod_remarks": remarks,
             "vod_content": vod_content,
-            "vod_play_from": "m3u8" if play_url else "",
-            "vod_play_url": play_url,
+            "vod_play_from": "m3u8",
+            "vod_play_url": play_url or ("正片$" + url),
         }]}
 
     def playerContent(self, flag, id, vipFlags):
-        url = id
+        url = html_lib.unescape(str(id or ""))
         if url.startswith("/"):
             url = f"{self.host}{url}"
         return {
@@ -727,7 +725,10 @@ class Spider(Spider):
     def _img_proxy(self, img_url):
         if not img_url:
             return ""
-        return f"{self.getProxyUrl()}&url={self._e64(img_url)}&type=img"
+        proxy = self.getProxyUrl()
+        if not proxy:
+            return img_url
+        return f"{proxy}&url={self._e64(img_url)}&type=img"
 
     def localProxy(self, param):
         if param.get("type") == "img":

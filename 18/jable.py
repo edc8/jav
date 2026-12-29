@@ -14,6 +14,8 @@ import http.cookiejar
 import gzip
 import zlib
 import ssl
+import requests
+requests.packages.urllib3.disable_warnings()
 
 try:
     from base.spider import Spider as SpiderBase
@@ -52,7 +54,7 @@ class Spider(SpiderBase):
         return []
     def __init__(self):
         super(Spider, self).__init__()
-        self.defaultHost = "https://www.thisav.my"
+        self.defaultHost = "https://www.missav06.net"
         self.baseHost = self.defaultHost
         self.navUrls = ["https://x99dh.cc", "https://x99dh.one"]
         self.tgGroup = "https://t.me/yingshifx1"
@@ -86,7 +88,7 @@ class Spider(SpiderBase):
             except Exception:
                 self.options = {}
 
-        self._get_active_host()
+        self.baseHost = self.defaultHost
         return True
 
     def getName(self):
@@ -176,61 +178,13 @@ class Spider(SpiderBase):
             target_url = "https:" + target_url
         elif target_url.startswith("/"):
             target_url = self.baseHost + target_url
-
-        headers = {
-            "User-Agent": self._ua,
-            "Referer": referer if referer else (self.baseHost + "/"),
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
-            "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
-            "Accept-Encoding": "gzip, deflate",
-            "Connection": "keep-alive",
-        }
-
-        last_err = ""
-        for attempt in range(2):
-            try:
-                req = urllib.request.Request(target_url, headers=headers)
-                with self.opener.open(req, timeout=8) as resp:
-                    code = resp.getcode()
-                    final_url = resp.geturl()
-                    raw = resp.read()
-                    enc = getattr(resp, "headers", {}).get("Content-Encoding", "")
-                    if raw.startswith(b"\x1f\x8b") or enc == "gzip":
-                        raw = gzip.decompress(raw)
-                    elif enc == "deflate":
-                        try:
-                            raw = zlib.decompress(raw)
-                        except Exception:
-                            raw = zlib.decompress(raw, -zlib.MAX_WBITS)
-                    try:
-                        text = raw.decode("utf-8")
-                    except Exception:
-                        text = raw.decode("latin1", errors="ignore")
-                    return {"code": code, "text": text, "err": "", "final_url": final_url}
-            except urllib.error.HTTPError as e:
-                last_err = "HTTP %s" % e.code
-                if e.code in (404, 502, 503) and check_host and attempt == 0:
-                    self.delCache("thisav_live_host")
-                    self._get_active_host()
-                    target_url = re.sub(r'https?://[^/]+', self.baseHost, target_url)
-                    continue
-                err_raw = ""
-                try:
-                    err_raw = e.read().decode("utf-8", errors="ignore")
-                except Exception:
-                    pass
-                return {"code": e.code, "text": err_raw, "err": str(e), "final_url": target_url}
-            except Exception as e:
-                last_err = str(e)
-                if attempt == 0 and check_host:
-                    self.delCache("thisav_live_host")
-                    self._get_active_host()
-                    target_url = re.sub(r'https?://[^/]+', self.baseHost, target_url)
-                    continue
-                return {"code": -1, "text": "", "err": str(e), "final_url": target_url}
-
-        return {"code": -1, "text": "", "err": last_err, "final_url": target_url}
-
+        headers = {"User-Agent": self._ua,
+                   "Referer": referer if referer else (self.baseHost + "/")}
+        try:
+            r = requests.get(target_url, headers=headers, timeout=(3, 6), verify=False)
+            return {"code": r.status_code, "text": r.text, "err": "", "final_url": r.url}
+        except Exception as e:
+            return {"code": -1, "text": "", "err": str(e), "final_url": target_url}
     def homeContent(self, filter):
         classes = [
             {"type_name": "中文字幕", "type_id": "/dm278/cn/chinese-subtitle"},
@@ -565,7 +519,7 @@ class Spider(SpiderBase):
             if raw_pic.startswith("//"):
                 raw_pic = "https:" + raw_pic
 
-            proxy_pic = "%s@Referer=%s/@User-Agent=%s" % (raw_pic, self.baseHost, quote(self._ua))
+            proxy_pic = raw_pic
 
             dur_m = re.search(r'(\d{1,2}:\d{2}(?::\d{2})?)', ch)
             dur = ("自建影视 · %s" % dur_m.group(1)) if dur_m else "自建影视"
@@ -652,7 +606,8 @@ class Spider(SpiderBase):
         res = self._fetch(target_url)
         html_text = res.get("text", "")
         if not html_text:
-            return {"list": []}
+            return {"list": [{"vod_id": target_url, "vod_name": target_url, "vod_pic": "",
+                              "vod_play_from": "官方原线", "vod_play_url": "正片$" + target_url}]}
 
         title_m = re.search(r'<title>(.*?)</title>', html_text, re.I)
         raw_title = title_m.group(1).strip() if title_m else "精彩视频"
@@ -661,7 +616,7 @@ class Spider(SpiderBase):
         poster_m = re.search(r'<meta\s+property=["\']og:image["\']\s+content=["\']([^"\']+)["\']', html_text, re.I)
         vod_pic = poster_m.group(1).strip() if poster_m else ""
 
-        packer_m = re.search(r"}\s*\(\s*['\"]([\s\S]*?)['\"]\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*['\"]([^'\"]+)['\"]\.split\(['\"]\|['\"]\)", html_text)
+        packer_m = re.search(r"}\s*\(\s*'((?:\\.|[^'\\])*)'\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*'([^']+)'\.split\('\|'\)", html_text)
 
         from_list = []
         url_list = []
@@ -673,9 +628,9 @@ class Spider(SpiderBase):
             k = packer_m.group(4).split("|")
             unpacked_code = unpack_packer(p, a, c, k)
 
-            source_1080 = re.search(r"source1280\s*=\s*['\"]([^'\"]+)['\"]", unpacked_code)
-            source_720 = re.search(r"source842\s*=\s*['\"]([^'\"]+)['\"]", unpacked_code)
-            source_auto = re.search(r"source\s*=\s*['\"]([^'\"]+)['\"]", unpacked_code)
+            source_1080 = re.search(r"source1280\s*=\s*\\?['\"]([^'\"]+)\\?['\"]", unpacked_code)
+            source_720 = re.search(r"source842\s*=\s*\\?['\"]([^'\"]+)\\?['\"]", unpacked_code)
+            source_auto = re.search(r"source\s*=\s*\\?['\"]([^'\"]+)\\?['\"]", unpacked_code)
 
             proxy_prefix = "%s/jmpres/\\1/" % self.baseHost
 
@@ -733,10 +688,9 @@ class Spider(SpiderBase):
         play_url = str(id).strip()
         headers = {
             "User-Agent": self._ua,
-            "Referer": self.baseHost + "/",
-            "Accept": "*/*"
+            "Referer": self.baseHost + "/"
         }
-        is_page = not play_url.endswith(".m3u8") and not play_url.endswith(".mp4")
+        is_page = ".m3u8" not in play_url and ".mp4" not in play_url
         return {
             "parse": 1 if is_page else 0,
             "jx": 0,

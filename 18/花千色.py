@@ -13,6 +13,8 @@ import http.cookiejar
 import gzip
 import zlib
 import ssl
+import requests
+requests.packages.urllib3.disable_warnings()
 
 try:
     from base.spider import Spider as SpiderBase
@@ -26,7 +28,7 @@ class Spider(SpiderBase):
         return []
     def __init__(self):
         super(Spider, self).__init__()
-        self.siteUrl = "https://eetftz.hqs2.homes"
+        self.siteUrl = "https://flpc.gotqianse.courses"
         self.tgGroup = "https://t.me/yingshifx1"
         self.brandActor = "🎬 TG群: @yingshifx1"
         self.brandDirector = "🎬 自建影视"
@@ -52,58 +54,19 @@ class Spider(SpiderBase):
             urllib.request.HTTPSHandler(context=ctx)
         )
 
-    def _fetch(self, target_url):
+    def _fetch(self, target_url, referer=""):
         if not target_url:
             return {"code": 0, "text": "", "err": ""}
         if target_url.startswith("/"):
             target_url = self.siteUrl.rstrip("/") + target_url
-
-        headers = {
-            "User-Agent": self._ua,
-            "Referer": self.siteUrl + "/hqs/",
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
-            "Accept-Language": "zh-CN,zh;q=0.9,en-US;q=0.8,en;q=0.7",
-            "Sec-Ch-Ua": '"Chromium";v="126", "Not?A_Brand";v="8", "Android Chrome";v="126"',
-            "Sec-Ch-Ua-Mobile": "?1",
-            "Sec-Ch-Ua-Platform": '"Android"',
-            "Sec-Fetch-Dest": "document",
-            "Sec-Fetch-Mode": "navigate",
-            "Sec-Fetch-Site": "same-origin",
-            "Sec-Fetch-User": "?1",
-            "Upgrade-Insecure-Requests": "1"
-        }
-
+        headers = {"User-Agent": self._ua,
+                   "Referer": referer if referer else (self.siteUrl + "/")}
         try:
-            opener = self._build_opener()
-            req = urllib.request.Request(target_url, headers=headers)
-            with opener.open(req, timeout=8) as resp:
-                code = resp.getcode()
-                raw = resp.read()
-                if raw.startswith(b"\x1f\x8b"):
-                    raw = gzip.decompress(raw)
-                elif getattr(resp, "headers", {}).get("Content-Encoding") == "deflate":
-                    try:
-                        raw = zlib.decompress(raw)
-                    except Exception:
-                        raw = zlib.decompress(raw, -zlib.MAX_WBITS)
-                try:
-                    text = raw.decode("utf-8")
-                except Exception:
-                    text = raw.decode("latin1", errors="ignore")
-                return {"code": code, "text": text, "err": ""}
-        except urllib.error.HTTPError as e:
-            err_body = ""
-            try:
-                raw_err = e.read()
-                if raw_err.startswith(b"\x1f\x8b"):
-                    raw_err = gzip.decompress(raw_err)
-                err_body = raw_err.decode("utf-8", errors="ignore")
-            except Exception:
-                pass
-            return {"code": e.code, "text": err_body, "err": "HTTPError: %s" % str(e)}
+            r = requests.get(target_url, headers=headers, timeout=(3, 6), verify=False)
+            r.encoding = "utf-8"
+            return {"code": r.status_code, "text": r.text, "err": ""}
         except Exception as e:
-            return {"code": -1, "text": "", "err": "Exception: %s" % str(e)}
-
+            return {"code": -1, "text": "", "err": str(e)}
     def _unesc(self, s):
         try:
             return html_lib.unescape(s or "").strip()
@@ -237,7 +200,9 @@ class Spider(SpiderBase):
                 play_path = raw_id
 
             if not play_path:
-                return {"list": []}
+                return {"list": [{"vod_id": raw_id, "vod_name": "精彩视频", "vod_pic": "",
+                                  "vod_play_from": "蝴蝶专线",
+                                  "vod_play_url": "正片$" + self.siteUrl + "/"}]}
 
             res = self._fetch(play_path)
             html_text = res.get("text", "")
@@ -276,7 +241,11 @@ class Spider(SpiderBase):
             else:
                 vod_content = "%s\n\n%s\n\n暂无详细简介，欢迎加入官方群交流！" % (group_info, custom_notice)
 
-            final_play_url = decrypted_url if (decrypted_url and decrypted_url.startswith("http")) else "http://127.0.0.1"
+            if decrypted_url and decrypted_url.startswith("http") and (".m3u8" in decrypted_url or ".mp4" in decrypted_url):
+                final_play_url = decrypted_url
+            else:
+                id_m = re.search(r"/(\d+)\.html", play_path)
+                final_play_url = (self.siteUrl + "/vodplay/%s/1/1.html" % id_m.group(1)) if id_m else (self.siteUrl + (play_path if play_path.startswith("/") else "/" + play_path))
 
             return {
                 "list": [{
@@ -292,13 +261,36 @@ class Spider(SpiderBase):
                 }]
             }
         except Exception:
-            return {"list": []}
+            return {"list": [{"vod_id": str(ids), "vod_name": "精彩视频", "vod_pic": "",
+                              "vod_play_from": "蝴蝶专线",
+                              "vod_play_url": "正片$" + self.siteUrl + "/"}]}
 
     # 4. 播放器直连：parse: 0
     def playerContent(self, flag, id, vipFlags):
         real_url = str(id).strip()
+        if ".m3u8" not in real_url and ".mp4" not in real_url:
+            try:
+                res = self._fetch(real_url)
+                txt = res.get("text", "")
+                m = re.search(r'(https?://[^\s"\'<>]+\.(?:m3u8|mp4)[^\s"\'<>]*)', txt)
+                if m:
+                    real_url = m.group(1).replace("\\/", "/")
+                else:
+                    pm = re.search(r'player_aaaa\s*=\s*(\{.*?\})\s*</script>', txt, re.S)
+                    if pm:
+                        pj = json.loads(pm.group(1))
+                        u = str(pj.get("url", ""))
+                        enc = str(pj.get("encrypt", "0"))
+                        if enc == "1":
+                            u = urllib.parse.unquote(u)
+                        elif enc == "2":
+                            u = urllib.parse.unquote(base64.b64decode(u).decode("utf-8", "ignore"))
+                        if u.startswith("http"):
+                            real_url = u
+            except Exception:
+                pass
         return {
-            "parse": 0,
+            "parse": 0 if (".m3u8" in real_url or ".mp4" in real_url) else 1,
             "playUrl": "",
             "url": real_url,
             "header": json.dumps({
@@ -308,4 +300,30 @@ class Spider(SpiderBase):
         }
 
     def searchContent(self, key, quick, pg="1"):
-        return {"list": []}
+        path = "/s/%s.html" % urllib.parse.quote(key or "")
+        if str(pg) not in ("1", ""):
+            path = "/s/%s-%s.html" % (urllib.parse.quote(key or ""), pg)
+        res = self._fetch(path)
+        html_text = res.get("text", "")
+        vod_list, seen = [], set()
+        for full_a, v_href, inner in re.findall(r'(<a[^>]+href=["\']([^"\']*(?:/\d+\.html)[^"\']*)["\'][^>]*>([\s\S]*?)</a>)', html_text, re.I):
+            if v_href in seen or "vodtype" in v_href:
+                continue
+            title = ""
+            alt_m = re.search(r'<img[^>]+alt=["\']([^"\']+)["\']', inner, re.I)
+            if alt_m:
+                title = alt_m.group(1).strip()
+            if not title:
+                tm = re.search(r'title=["\']([^"\']+)["\']', full_a, re.I)
+                title = tm.group(1).strip() if tm else re.sub(r'<[^>]+>', '', inner).strip()
+            if not title or title.lower() == "play":
+                continue
+            pic = ""
+            img_m = re.search(r'<img[^>]+(?:data-original|data-src|src)=["\']([^"\']+)["\']', inner, re.I)
+            if img_m and not img_m.group(1).startswith("data:image"):
+                pic = img_m.group(1)
+            seen.add(v_href)
+            vod_list.append({"vod_id": "v_" + base64.urlsafe_b64encode(v_href.encode()).decode().rstrip("="),
+                             "vod_name": self._unesc(title), "vod_pic": pic, "vod_remarks": "高清"})
+        return {"list": vod_list, "page": int(pg) if str(pg).isdigit() else 1,
+                "pagecount": 99, "limit": len(vod_list), "total": 99}

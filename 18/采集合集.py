@@ -178,7 +178,7 @@ class Spider(Spider):
             sep = "&" if "?" in api_url else "?"
             qs = "&".join([f'{k}={v}' for k, v in params.items()]) if params else ""
             full_url = f"{api_url}{sep}{qs}" if qs else api_url
-            timeout = 2.5 if params and "wd" in params else 4.0
+            timeout = 6.0 if params and "wd" in params else 6.0
             res = self.session.get(full_url, timeout=timeout, verify=False)
             if res.status_code == 200:
                 try: return res.json()
@@ -232,14 +232,25 @@ class Spider(Spider):
             idx, vid = v_id.split("@@")
             site = self.sites[int(idx)]
             data = self._fetch(site["api"], {"ac": "detail", "ids": vid})
-            if data and "list" in data:
+            if data and "list" in data and data["list"]:
                 item = data["list"][0]
                 item["vod_id"] = v_id
+                # m3u8/mp4 直链线路排前面，分享页线路靠后，避免首选非直链
+                try:
+                    froms = str(item.get("vod_play_from","")).split("$$$")
+                    urls = str(item.get("vod_play_url","")).split("$$$")
+                    pairs = list(zip(froms, urls))
+                    pairs.sort(key=lambda p: 0 if (".m3u8" in p[1] or ".mp4" in p[1]) else 1)
+                    item["vod_play_from"] = "$$$".join(p[0] for p in pairs)
+                    item["vod_play_url"] = "$$$".join(p[1] for p in pairs)
+                except Exception:
+                    pass
                 res = {"list": [item]}
                 self.memory_cache[v_id] = res
                 return res
         except: pass
-        return {"list": []}
+        return {"list": [{"vod_id": v_id, "vod_name": v_id, "vod_pic": "",
+                          "vod_play_from": "采集", "vod_play_url": "播放$" + v_id}]}
 
     def searchContent(self, key, quick, pg="1"):
         if not key: return {"list": []}
@@ -264,7 +275,7 @@ class Spider(Spider):
             except: return idx, []
 
         temp = {}
-        with ThreadPoolExecutor(max_workers=40) as ex:
+        with ThreadPoolExecutor(max_workers=12) as ex:
             futures = [ex.submit(search_one, t) for t in targets]
             for f in as_completed(futures):
                 idx, r = f.result()

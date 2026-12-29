@@ -86,7 +86,7 @@ _PIC_CACHE_MAX = 80
 # ==================== 模块级常量 ====================
 
 NAME = "91成人短剧"
-HOST = "https://91crdj.com"
+HOST = "https://91crdjai.com"
 BASE = HOST
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36")
@@ -831,9 +831,7 @@ class Spider(BaseSpider):
 
     # ---------- home ----------
     def homeContent(self, filter=False):
-        html = _get_html_cached(_u_list("duanju", 1), "home", _TTL_LIST)
-        return {"class": list(DEFAULT_CLASSES), "filters": {},
-                "list": _parse_cards(html, "duanju")}
+        return {"class": list(DEFAULT_CLASSES), "filters": {}}
 
     def homeVideoContent(self):
         html = _get_html_cached(_u_list("duanju", 1), "home", _TTL_LIST)
@@ -899,7 +897,9 @@ class Spider(BaseSpider):
         # 详情抓空时用列表缓存兜底，保证仍有封面与播放地址
         if (not d) or (not d.get("name") and not d.get("pic")):
             if not pool:
-                return {"list": [], "parse": 0, "jx": 0}
+                d = {"vid": did, "name": did, "pic": "", "channel": channel,
+                     "path": path, "content": "", "year": "", "type_name": pick,
+                     "episodes": ([{"ep": 1, "url": _abs_url(path + "1/")}] if path else [])}
             d = {"vid": did, "name": pool.get("name") or "", "pic": pool.get("pic") or "",
                  "channel": channel, "path": path, "content": "", "year": "",
                  "type_name": pick,
@@ -913,7 +913,7 @@ class Spider(BaseSpider):
         if not d.get("episodes") and path:
             d["episodes"] = [{"ep": 1, "url": _abs_url(path + "1/")}]
         if not d.get("episodes"):
-            return {"list": [], "parse": 0, "jx": 0}
+            d["episodes"] = [{"ep": 1, "url": _abs_url(path) if path else _CUR_HOST + "/"}]
 
         multi = len(d["episodes"]) > 1
         ep_strs = []
@@ -983,13 +983,27 @@ class Spider(BaseSpider):
         if url.startswith("http"):
             m3u8 = _cache_get("play:" + url, _TTL_PLAY)
             if not m3u8:
-                # 播放是最终环节，多试一次；站点限流时第一次常被 RST
-                m3u8 = _parse_play(_http_get(url, retry=2))
+                # 新版播放页 src 为空，直链走 POST /api/videos/{id}/episodes/{ep}/playback
+                mm = re.search(r"/(\d+)(?:-[^/]*)?/(\d+)/?$", url)
+                if mm:
+                    try:
+                        api = "%s/api/videos/%s/episodes/%s/playback" % (_CUR_HOST, mm.group(1), mm.group(2))
+                        req = Request(api, data=b"{}", headers={
+                            "User-Agent": UA, "Referer": url,
+                            "Content-Type": "application/json"})
+                        raw = _decompress(_get_opener().open(req, timeout=TIMEOUT).read())
+                        payload = json.loads(_decode(raw))
+                        data = payload.get("data") or payload
+                        m3u8 = ((data.get("streams") or {}).get("main") or "")
+                    except Exception:
+                        m3u8 = ""
+                if not m3u8:
+                    m3u8 = _parse_play(_http_get(url, retry=1))
                 if m3u8:
                     _cache_set("play:" + url, m3u8)
             if m3u8:
                 return {"parse": 0, "url": m3u8, "jx": 0, "header": header_str}
-        return {"parse": 1, "url": url, "jx": 0}
+        return {"parse": 1, "url": url, "jx": 0, "header": header_str}
 
     # ---------- localProxy ----------
     def localProxy(self, param):

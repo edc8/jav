@@ -153,37 +153,18 @@ class Spider(Spider):
     def _nm_post(self, path, data=None):
         url = self.nm_api + path
         payload = json.dumps(data or {}, ensure_ascii=True).encode("utf-8")
-        responses = []
-        if self.nm_session:
-            try:
-                responses.append(self.nm_session.post(url, data=payload, timeout=8))
-            except Exception:
-                pass
-        post_fn = getattr(self, "post", None)
-        if callable(post_fn):
-            try:
-                responses.append(post_fn(url, data=payload, headers=self.nm_headers))
-            except Exception:
-                pass
         try:
-            responses.append(self.fetch(url, headers=self.nm_headers, data=payload, method="POST"))
+            if self.nm_session:
+                response = self.nm_session.post(url, data=payload, timeout=8)
+            else:
+                request = Request(url, data=payload, headers=self.nm_headers, method="POST")
+                response = urlopen(request, timeout=8).read()
+            obj = json.loads(self._rsp_text(response) or "{}")
+            if isinstance(obj, dict) and obj.get("code") == 10000:
+                return obj.get("data") or {}
         except Exception:
             pass
-        if not responses:
-            try:
-                request = Request(url, data=payload, headers=self.nm_headers, method="POST")
-                responses.append(urlopen(request, timeout=8).read())
-            except Exception:
-                pass
-        for response in responses:
-            try:
-                obj = json.loads(self._rsp_text(response) or "{}")
-                if isinstance(obj, dict) and obj.get("code") == 10000:
-                    return obj.get("data") or {}
-            except Exception:
-                continue
         return {}
-
     def _nm_load_config(self):
         data = self._nm_post("/config/load")
         config = data.get("config") or {}
@@ -1002,7 +983,7 @@ class Spider(Spider):
             info = data.get("info") or {}
             path = str(info.get("url_m3u8") or "").strip()
             if not path:
-                return {"parse": 0, "url": "", "header": {}}
+                return {"parse": 1, "url": self.nm_host + "/h5/", "header": {"User-Agent": self.nm_headers["User-Agent"], "Referer": self.nm_host + "/h5/"}}
             if not self.nm_night_video_host:
                 self._nm_load_config()
             base = (self.nm_night_video_host or self.nm_video_host).rstrip("/")
@@ -1019,13 +1000,13 @@ class Spider(Spider):
 
         # ── 玄天普通播放 ──
         if "|" not in text:
-            return {"parse": 0, "url": "", "header": {}}
+            return {"parse": 1, "url": self.nm_host + "/h5/", "header": {"User-Agent": self.nm_headers["User-Agent"], "Referer": self.nm_host + "/h5/"}}
         vod_id, set_no = text.rsplit("|", 1)
         data = self._nm_post("/video/set-info", {"id": vod_id, "set": self._page(set_no)})
         info = data.get("info") or {}
         path = str(info.get("url_m3u8") or "").strip()
         if not path:
-            return {"parse": 0, "url": "", "header": {}}
+            return {"parse": 1, "url": self.nm_host + "/h5/", "header": {"User-Agent": self.nm_headers["User-Agent"], "Referer": self.nm_host + "/h5/"}}
         if not self.nm_video_host:
             self._nm_load_config()
         url = path if path.startswith("http") else urljoin((self.nm_video_host or self.nm_api_host) + "/", path)
