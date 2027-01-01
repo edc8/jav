@@ -28,9 +28,28 @@ class Spider(Spider):
         return []
 
     def _get(self, url):
-        r = requests.get(url, headers={"User-Agent": UA}, timeout=8)
+        if not hasattr(self, "_s"):
+            self._s = requests.Session()
+            self._s.headers.update({"User-Agent": UA,
+                                    "Accept-Encoding": "gzip"})
+        r = self._s.get(url, timeout=8)
         r.encoding = "utf-8"
         return r.text
+
+    def _get_until(self, url, needle):
+        # 流式读，读到目标就断开，不等整页下完
+        if not hasattr(self, "_s"):
+            self._s = requests.Session()
+            self._s.headers.update({"User-Agent": UA,
+                                    "Accept-Encoding": "gzip"})
+        buf = ""
+        with self._s.get(url, timeout=8, stream=True) as r:
+            for chunk in r.iter_content(8192, decode_unicode=True):
+                if chunk:
+                    buf += chunk
+                    if needle in buf:
+                        break
+        return buf
 
     def _parse_list(self, html):
         out, seen = [], set()
@@ -85,7 +104,9 @@ class Spider(Spider):
 
     def playerContent(self, flag, id, vipFlags=None):
         try:
-            html = self._get(id)
+            vid = re.search(r"/video\.([^/]+)/", id)
+            page = (HOST + "/embedframe/" + vid.group(1)) if vid else id
+            html = self._get_until(page, "setVideoUrlHigh")
             m = re.search(r"setVideoUrlHigh\('([^']+)'", html) or \
                 re.search(r"setVideoUrlLow\('([^']+)'", html)
             if m:
